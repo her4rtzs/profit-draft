@@ -1,0 +1,1033 @@
+/* ==========================================================================
+   ProFit — Unified Mobile & Tablet Responsive Overrides (web/mobile.css)
+   Loaded LAST on every page so all responsive fixes live in one reviewable,
+   easy-to-undo stylesheet instead of competing across 6+ legacy CSS files.
+
+   Breakpoints audited: 360px, 390px, 768px, 1024px (plus 640px card stack,
+   980px staff/trainer tablet switch).
+   ========================================================================== */
+
+:root {
+  --mob-tap: 44px;
+  --mob-input-fs: 16px;
+  --mob-gutter: 12px;
+  --mob-modal-max-h: 90dvh;
+  --mob-safe-top: env(safe-area-inset-top, 0px);
+  --mob-safe-bottom: env(safe-area-inset-bottom, 0px);
+  --mob-safe-left: env(safe-area-inset-left, 0px);
+  --mob-safe-right: env(safe-area-inset-right, 0px);
+  --mob-card-radius: 16px;
+  --mob-card-bg: var(--card, #111827);
+  --mob-card-border: var(--border, rgba(255, 255, 255, 0.12));
+  --mob-label-color: var(--muted, #94a3b8);
+}
+
+html:not(.dark) body:not(.dark),
+html[data-theme="light"] {
+  --mob-card-bg: var(--card, #ffffff);
+  --mob-card-border: var(--border, #e2e8f0);
+  --mob-label-color: var(--muted, #64748b);
+}
+
+/* ==========================================================================
+   1. SHARED OVERFLOW GUARD & FLEX/GRID SHRINK SAFETY
+   ========================================================================== */
+
+html,
+body {
+  overflow-x: hidden;
+  max-width: 100%;
+}
+
+img,
+svg,
+video,
+canvas,
+iframe {
+  max-width: 100%;
+}
+
+.dashboard,
+.main-content,
+.app,
+.main,
+.content,
+.member-main,
+.member-content,
+.fn-card,
+.tw-card,
+.pp-browse-card,
+.st-shell,
+.st-stack {
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* Prevent closed off-canvas drawers from leaking focus or bounds on tablet/phone */
+@media (max-width: 1024px) {
+  body.member-home:not(.member-side-drawer) .member-sidebar {
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  body.member-home.member-side-drawer .member-sidebar {
+    visibility: visible;
+    pointer-events: auto;
+  }
+}
+
+@media (max-width: 980px) {
+  body[data-portal="trainer"]:not(.sidebar-open):not(.drawer-open) .sidebar:not(.open):not(.is-open) {
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  body[data-portal="trainer"].sidebar-open .sidebar,
+  body[data-portal="trainer"].drawer-open .sidebar,
+  body[data-portal="trainer"] .sidebar.open,
+  body[data-portal="trainer"] .sidebar.is-open {
+    visibility: visible;
+    pointer-events: auto;
+  }
+}
+
+/* ==========================================================================
+   2. SHARED iOS ZOOM GUARD (16px INPUTS) & 44px TAP TARGETS (<= 768px)
+   ========================================================================== */
+
+@media (max-width: 768px) {
+  /* Prevent iOS Safari from auto-zooming on form focus */
+  html body input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="range"]):not([type="file"]):not([type="color"]):not([type="button"]):not([type="submit"]):not([type="reset"]),
+  html body select,
+  html body textarea {
+    font-size: var(--mob-input-fs) !important;
+  }
+
+  /* Comfortable 44px minimum height on interactive buttons & button-like controls */
+  html body button:not(.c-dot):not(.mb-status-dot):not(.pf-inline-dot):not([aria-hidden="true"]),
+  html body .btn,
+  html body a.btn,
+  html body [role="button"]:not(.stepper-label),
+  html body input[type="submit"],
+  html body input[type="button"],
+  html body .fn-btn-gold,
+  html body .fn-btn-dark,
+  html body .fn-danger,
+  html body .pay-danger,
+  html body .csh-btn,
+  html body .csh-btn-gold,
+  html body .csh-btn-dark,
+  html body .csh-mini-gold,
+  html body .tr-btn-gold,
+  html body .tr-add-btn,
+  html body .tr-spec-btn,
+  html body .tw-btn,
+  html body .tw-btn-primary,
+  html body .tw-filter-pill,
+  html body .st-save-btn,
+  html body .pf-pw-outline,
+  html body .ntf-read-all,
+  html body .faq-tab,
+  html body .fn-tabs .tab,
+  html body .pp-page-tab,
+  html body .pp-status-btn,
+  html body .pp-view-toggle button,
+  html body .chip-row .chip,
+  html body .chip,
+  html body .nav-link,
+  html body .st-sidenav a,
+  html body .pf-pwa-hint button {
+    min-height: var(--mob-tap) !important;
+    box-sizing: border-box;
+  }
+
+  /* Icon-only and compact square action buttons: 44x44 minimum */
+  html body .theme-toggle,
+  html body .notification,
+  html body.pf-staff #themeToggle,
+  html body.pf-staff #notificationToggle,
+  html body.pf-staff .topbar-actions .theme-toggle,
+  html body.pf-staff .topbar-actions .notification,
+  html body.pf-staff .topbar-actions .notification-wrap,
+  html body.pf-staff .topbar-actions .topbar-avatar,
+  html body.member-home #memberTheme,
+  html body.member-home #notificationToggle,
+  html body.member-home #memberTopAvatar,
+  html body.member-home .pp-icon-btn,
+  html body[data-portal="trainer"] #themeBtn,
+  html body[data-portal="trainer"] #bellBtn,
+  html body[data-portal="trainer"] #accountBtn,
+  html body[data-portal="trainer"] .tw-date-btn,
+  html body[data-portal="trainer"] .tw-chart-nav-btn,
+  html body .icon-btn,
+  html body .member-top-avatar,
+  html body .member-top-menu,
+  html body .modal-close,
+  html body .ann-modal-close,
+  html body .csh-modal-close,
+  html body .tr-modal-close,
+  html body #stHelpClose,
+  html body #pfNetClose,
+  html body .csh-menu-trigger,
+  html body.pf-staff #trViewGrid,
+  html body.pf-staff #trViewList,
+  html body .tr-view-btn,
+  html body.pf-staff .stepper-btn,
+  html body .stepper-btn,
+  html body .jn-eye,
+  html body #qrScanClose,
+  html body #profileAvaBadge,
+  html body .c-arrow {
+    width: var(--mob-tap) !important;
+    min-width: var(--mob-tap) !important;
+    max-width: none !important;
+    height: var(--mob-tap) !important;
+    min-height: var(--mob-tap) !important;
+  }
+
+  /* Inline editable year/month label in chart steppers */
+  html body .stepper-label.is-editable {
+    min-height: var(--mob-tap) !important;
+    min-width: var(--mob-tap) !important;
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    padding: 0 8px;
+  }
+
+  /* Ensure <a> buttons wrap nicely rather than overflowing 360px */
+  html body a.btn,
+  html body .fn-btn-gold,
+  html body .fn-btn-dark,
+  html body .tw-btn,
+  html body .tw-btn-primary,
+  html body .csh-btn-gold,
+  html body .csh-btn-dark {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+}
+
+/* ==========================================================================
+   3. SHARED MODALS & DRAWERS (<= 640px)
+   Full-width on phones, max-height: 90dvh, internal scroll, safe-area padding
+   ========================================================================== */
+
+@media (max-width: 640px) {
+  html body .pay-modal,
+  html body .modal-backdrop,
+  html body .modal-back,
+  html body .ann-modal-backdrop,
+  html body .tr-modal-backdrop,
+  html body .st-modal-backdrop,
+  html body .tr-help-backdrop,
+  html body .jn-legal-backdrop,
+  html body .wl-install-modal,
+  html body .wl-lightbox,
+  html body #mbQrModal,
+  html body #qrScanModal {
+    padding: var(--mob-gutter) var(--mob-gutter) calc(var(--mob-gutter) + var(--mob-safe-bottom)) !important;
+    box-sizing: border-box !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  html body .pay-modal-card,
+  html body .modal-card,
+  html body .modal,
+  html body .ann-modal,
+  html body .ann-modal-sm,
+  html body.pf-staff .csh-modal,
+  html body.pf-staff .csh-modal.csh-modal-wide,
+  html body .csh-modal,
+  html body .csh-modal-wide,
+  html body.pf-staff .tr-modal,
+  html body.pf-staff .tr-modal.tr-modal-wide,
+  html body .tr-modal,
+  html body .tr-modal-wide,
+  html body .jn-legal-modal,
+  html body .st-modal,
+  html body .tr-help-modal,
+  html body .wl-install-dialog,
+  html body #mbQrModal > div,
+  html body #qrScanModal > div,
+  html body #pfLogoutConfirm {
+    width: 100% !important;
+    max-width: calc(100vw - 24px) !important;
+    height: auto !important;
+    max-height: var(--mob-modal-max-h) !important;
+    overflow: auto !important;
+    -webkit-overflow-scrolling: touch;
+    margin-left: auto !important;
+    margin-right: auto !important;
+    box-sizing: border-box !important;
+  }
+
+  /* Override tall inner forms that overflowed modal cards on 360px */
+  html body .tr-modal-form,
+  html body .csh-modal-form,
+  html body .ann-modal-form,
+  html body .modal-body {
+    max-width: 100% !important;
+    min-width: 0 !important;
+  }
+
+  html body .tr-modal-grid-2,
+  html body .tr-modal-row,
+  html body .modal-grid-2,
+  html body .modal-row {
+    grid-template-columns: 1fr !important;
+  }
+
+  html body .pay-modal-actions,
+  html body .modal-foot,
+  html body .ann-modal-foot,
+  html body .csh-modal-actions,
+  html body .tr-modal-actions,
+  html body .jn-legal-foot {
+    flex-wrap: wrap !important;
+    gap: 10px !important;
+    padding-bottom: max(4px, var(--mob-safe-bottom));
+  }
+
+  html body .pay-modal-actions > *,
+  html body .modal-foot > *,
+  html body .csh-modal-actions > *,
+  html body .tr-modal-actions > * {
+    flex: 1 1 auto;
+    min-height: var(--mob-tap) !important;
+  }
+
+  /* Slide-over drawers (Settings / Activity / Plan Prices / Gym Profile) */
+  html body #pfActivityDrawer,
+  html body #planPricesDrawer,
+  html body #gymProfileDrawer,
+  html body .pf-drawer,
+  html body .st-drawer {
+    width: 100% !important;
+    max-width: 100vw !important;
+    max-height: 100dvh !important;
+    overflow-y: auto !important;
+    padding-bottom: calc(20px + var(--mob-safe-bottom)) !important;
+    box-sizing: border-box !important;
+  }
+
+  /* Notification dropdown panel fits cleanly inside 360px */
+  html body .notification-panel,
+  html body .npanel {
+    left: var(--mob-gutter) !important;
+    right: var(--mob-gutter) !important;
+    width: auto !important;
+    max-width: calc(100vw - 24px) !important;
+    max-height: min(75dvh, 560px) !important;
+    overflow-y: auto !important;
+  }
+}
+
+/* ==========================================================================
+   4. SHARED STACKED-CARD TABLES UNDER 640px
+   Converts every data table into clean, labeled stacked cards with zero
+   horizontal overflow (matching existing staff card design).
+   ========================================================================== */
+
+@media (max-width: 640px) {
+  /* Table wrappers lose fixed scroll boxes & frames when rows become cards */
+  html body .pf-table-wrap,
+  html body .fn-table-scroll,
+  html body .tw-table-wrap,
+  html body .csh-table-wrap,
+  html body .table-wrapper {
+    overflow: visible !important;
+    max-width: 100% !important;
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    border-radius: 0 !important;
+  }
+
+  html body .pf-table,
+  html body .fn-table,
+  html body .tw-table,
+  html body .csh-table,
+  html body .ci-table {
+    display: block !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    border-collapse: separate !important;
+    border-spacing: 0 !important;
+  }
+
+  html body .pf-table thead,
+  html body .fn-table thead,
+  html body .tw-table thead,
+  html body .csh-table thead,
+  html body .ci-table thead {
+    display: none !important;
+  }
+
+  html body .pf-table tbody,
+  html body .fn-table tbody,
+  html body .tw-table tbody,
+  html body .csh-table tbody,
+  html body .ci-table tbody {
+    display: grid !important;
+    gap: 10px !important;
+    width: 100% !important;
+  }
+
+  html body .pf-table tbody tr,
+  html body .fn-table tbody tr,
+  html body .tw-table tbody tr,
+  html body .csh-table tbody tr,
+  html body .ci-table tbody tr {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 8px !important;
+    width: 100% !important;
+    height: auto !important;
+    padding: 14px !important;
+    border: 1px solid var(--mob-card-border) !important;
+    border-radius: var(--mob-card-radius) !important;
+    background: var(--mob-card-bg) !important;
+    box-sizing: border-box !important;
+  }
+
+  html body .pf-table tbody td,
+  html body .fn-table tbody td,
+  html body .tw-table tbody td,
+  html body .csh-table tbody td,
+  html body .ci-table tbody td {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 12px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    height: auto !important;
+    padding: 4px 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+    white-space: normal !important;
+    word-break: break-word !important;
+    text-align: right !important;
+    box-sizing: border-box !important;
+  }
+
+  /* Empty-state and skeleton colspan rows stay full width without card labels */
+  html body .pf-table tbody td[colspan],
+  html body .fn-table tbody td[colspan],
+  html body .tw-table tbody td[colspan],
+  html body .csh-table tbody td[colspan],
+  html body .ci-table tbody td[colspan] {
+    display: block !important;
+    text-align: center !important;
+    justify-content: center !important;
+  }
+
+  html body .pf-table tbody td[colspan]::before,
+  html body .fn-table tbody td[colspan]::before,
+  html body .tw-table tbody td[colspan]::before,
+  html body .csh-table tbody td[colspan]::before,
+  html body .ci-table tbody td[colspan]::before,
+  html body tr.pf-skel td::before,
+  html body tr.fn-review-empty td::before {
+    content: none !important;
+    display: none !important;
+  }
+
+  /* Shared label styling for both JS data-label and CSS column labels */
+  html body .pf-table tbody td:not([colspan])::before,
+  html body .fn-table tbody td:not([colspan])::before,
+  html body .tw-table tbody td:not([colspan])::before,
+  html body .csh-table tbody td:not([colspan])::before,
+  html body .ci-table tbody td:not([colspan])::before {
+    content: attr(data-label);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--mob-label-color);
+    text-align: left;
+    flex: 0 0 auto;
+    margin-right: 8px;
+  }
+
+  /* Action cells align cleanly and wrap buttons */
+  html body .pf-table tbody td:last-child:not([colspan]),
+  html body .fn-table tbody td:last-child:not([colspan]),
+  html body .tw-table tbody td:last-child:not([colspan]),
+  html body .csh-table tbody td:last-child:not([colspan]) {
+    flex-wrap: wrap !important;
+    padding-top: 8px !important;
+    margin-top: 2px;
+    border-top: 1px dashed var(--mob-card-border) !important;
+  }
+
+  /* Reports tfoot summary card */
+  html body .fn-table tfoot {
+    display: block !important;
+    margin-top: 10px;
+  }
+
+  html body .fn-table tfoot tr {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 10px;
+    padding: 12px 14px !important;
+    border: 1px solid var(--mob-card-border) !important;
+    border-radius: var(--mob-card-radius) !important;
+    background: var(--mob-card-bg) !important;
+  }
+
+  html body .fn-table tfoot td {
+    display: block !important;
+    border: 0 !important;
+    padding: 0 !important;
+  }
+
+  /* --- Per-table CSS column labels (for tables without JS data-label) --- */
+
+  /* member-home.html: Attendance history (Date, Location, Status) */
+  #attendanceHistoryRoot .pf-table tbody td:not([colspan]):nth-child(1)::before { content: "Date"; }
+  #attendanceHistoryRoot .pf-table tbody td:not([colspan]):nth-child(2)::before { content: "Location"; }
+  #attendanceHistoryRoot .pf-table tbody td:not([colspan]):nth-child(3)::before { content: "Status"; }
+
+  /* member-home.html: Payments history (Reference, Plan, Date, Method, Amount, Status, Receipt) */
+  #paymentsHistoryRoot .pf-table tbody td:not([colspan]):nth-child(1)::before { content: "Reference"; }
+  #paymentsHistoryRoot .pf-table tbody td:not([colspan]):nth-child(2)::before { content: "Plan"; }
+  #paymentsHistoryRoot .pf-table tbody td:not([colspan]):nth-child(3)::before { content: "Date"; }
+  #paymentsHistoryRoot .pf-table tbody td:not([colspan]):nth-child(4)::before { content: "Method"; }
+  #paymentsHistoryRoot .pf-table tbody td:not([colspan]):nth-child(5)::before { content: "Amount"; }
+  #paymentsHistoryRoot .pf-table tbody td:not([colspan]):nth-child(6)::before { content: "Status"; }
+  #paymentsHistoryRoot .pf-table tbody td:not([colspan]):nth-child(7)::before { content: "Receipt"; }
+
+  /* payments.html: Subscription monitor */
+  .fn-table--sub tbody td:not([colspan]):nth-child(1)::before { content: "Member"; }
+  .fn-table--sub tbody td:not([colspan]):nth-child(2)::before { content: "Ends"; }
+  .fn-table--sub tbody td:not([colspan]):nth-child(3)::before { content: "Remaining"; }
+  .fn-table--sub tbody td:not([colspan]):nth-child(4)::before { content: "Status"; }
+  .fn-table--sub tbody td:not([colspan]):nth-child(5)::before { content: "Action"; }
+
+  /* payments.html: Payment history */
+  .fn-table--hist tbody td:not([colspan]):nth-child(1)::before { content: "Reference"; }
+  .fn-table--hist tbody td:not([colspan]):nth-child(2)::before { content: "Member"; }
+  .fn-table--hist tbody td:not([colspan]):nth-child(3)::before { content: "Plan"; }
+  .fn-table--hist tbody td:not([colspan]):nth-child(4)::before { content: "Method"; }
+  .fn-table--hist tbody td:not([colspan]):nth-child(5)::before { content: "Date paid"; }
+  .fn-table--hist tbody td:not([colspan]):nth-child(6)::before { content: "Amount"; }
+  .fn-table--hist tbody td:not([colspan]):nth-child(7)::before { content: "Actions"; }
+
+  /* payments.html: Payments for review */
+  .fn-table--review tbody td:not([colspan]):nth-child(1)::before { content: "Member"; }
+  .fn-table--review tbody td:not([colspan]):nth-child(2)::before { content: "Plan"; }
+  .fn-table--review tbody td:not([colspan]):nth-child(3)::before { content: "Amount"; }
+  .fn-table--review tbody td:not([colspan]):nth-child(4)::before { content: "Reference"; }
+  .fn-table--review tbody td:not([colspan]):nth-child(5)::before { content: "Proof"; }
+  .fn-table--review tbody td:not([colspan]):nth-child(6)::before { content: "Date"; }
+  .fn-table--review tbody td:not([colspan]):nth-child(7)::before { content: "Actions"; }
+
+  /* reports.html: Transactions */
+  .fn-table--tx tbody td:not([colspan]):nth-child(1)::before { content: "Date"; }
+  .fn-table--tx tbody td:not([colspan]):nth-child(2)::before { content: "Reference"; }
+  .fn-table--tx tbody td:not([colspan]):nth-child(3)::before { content: "Member"; }
+  .fn-table--tx tbody td:not([colspan]):nth-child(4)::before { content: "Plan"; }
+  .fn-table--tx tbody td:not([colspan]):nth-child(5)::before { content: "Method"; }
+  .fn-table--tx tbody td:not([colspan]):nth-child(6)::before { content: "Amount"; }
+
+  /* cashiers.html */
+  .csh-table tbody td:not([colspan]):nth-child(1)::before { content: "Cashier"; }
+  .csh-table tbody td:not([colspan]):nth-child(2)::before { content: "Email"; }
+  .csh-table tbody td:not([colspan]):nth-child(3)::before { content: "Status"; }
+  .csh-table tbody td:not([colspan]):nth-child(4)::before { content: "Actions"; }
+
+  /* attendance.html */
+  .ci-table tbody td:not([colspan]):nth-child(1)::before { content: "Time"; }
+  .ci-table tbody td:not([colspan]):nth-child(2)::before { content: "Member"; }
+  .ci-table tbody td:not([colspan]):nth-child(3)::before { content: "Expires"; }
+  .ci-table tbody td:not([colspan]):nth-child(4)::before { content: "Status"; }
+
+  /* trainer/index.html: Recent check-ins */
+  body[data-portal="trainer"][data-page="dashboard"] .tw-table tbody td:not([colspan]):nth-child(1)::before { content: "Member"; }
+  body[data-portal="trainer"][data-page="dashboard"] .tw-table tbody td:not([colspan]):nth-child(2)::before { content: "Date"; }
+  body[data-portal="trainer"][data-page="dashboard"] .tw-table tbody td:not([colspan]):nth-child(3)::before { content: "Time"; }
+  body[data-portal="trainer"][data-page="dashboard"] .tw-table tbody td:not([colspan]):nth-child(4)::before { content: "Action"; }
+
+  /* trainer/members.html: Roster & Member Detail History */
+  body[data-portal="trainer"][data-page="members"] .tw-table tbody td:not([colspan]):nth-child(1)::before { content: "Athlete"; }
+  body[data-portal="trainer"][data-page="members"] .tw-table tbody td:not([colspan]):nth-child(2)::before { content: "Phone"; }
+  body[data-portal="trainer"][data-page="members"] .tw-table tbody td:not([colspan]):nth-child(3)::before { content: "Status"; }
+  body[data-portal="trainer"][data-page="members"] .tw-table tbody td:not([colspan]):nth-child(4)::before { content: "Expiry"; }
+  body[data-portal="trainer"][data-page="members"] .tw-table tbody td:not([colspan]):nth-child(5)::before { content: "Total Visits"; }
+  body[data-portal="trainer"][data-page="members"] .tw-table tbody td:not([colspan]):nth-child(6)::before { content: "Last Check-in"; }
+  body[data-portal="trainer"][data-page="members"] .tw-table tbody td:not([colspan]):nth-child(7)::before { content: "Actions"; }
+
+  #memberDetailModal .tw-table tbody td:not([colspan]):nth-child(1)::before { content: "Date"; }
+  #memberDetailModal .tw-table tbody td:not([colspan]):nth-child(2)::before { content: "Time"; }
+  #memberDetailModal .tw-table tbody td:not([colspan]):nth-child(3)::before { content: "Recorded By"; }
+
+  /* trainer/attendance.html */
+  body[data-portal="trainer"][data-page="attendance"] .tw-table tbody td:not([colspan]):nth-child(1)::before { content: "Time"; }
+  body[data-portal="trainer"][data-page="attendance"] .tw-table tbody td:not([colspan]):nth-child(2)::before { content: "Member"; }
+  body[data-portal="trainer"][data-page="attendance"] .tw-table tbody td:not([colspan]):nth-child(3)::before { content: "Assignment"; }
+  body[data-portal="trainer"][data-page="attendance"] .tw-table tbody td:not([colspan]):nth-child(4)::before { content: "Phone"; }
+  body[data-portal="trainer"][data-page="attendance"] .tw-table tbody td:not([colspan]):nth-child(5)::before { content: "Status"; }
+  body[data-portal="trainer"][data-page="attendance"] .tw-table tbody td:not([colspan]):nth-child(6)::before { content: "Recorded By"; }
+}
+
+/* ==========================================================================
+   5. FIXED BOTTOM BARS, SHEETS & iPHONE SAFE-AREA CLEARANCE
+   ========================================================================== */
+
+@media (max-width: 980px) {
+  /* Fixed bottom navigation bars across Staff, Member, and Trainer portals */
+  html body #pfMobTabs.pf-mob-tabs,
+  html body #memberMobTabs.pf-mob-tabs,
+  html body #bottomNav.bottom-nav {
+    height: auto !important;
+    min-height: 58px !important;
+    padding-bottom: calc(8px + var(--mob-safe-bottom)) !important;
+    padding-left: max(6px, var(--mob-safe-left)) !important;
+    padding-right: max(6px, var(--mob-safe-right)) !important;
+    box-sizing: border-box !important;
+  }
+
+  html body #pfMobTabs.pf-mob-tabs > a,
+  html body #pfMobTabs.pf-mob-tabs > button,
+  html body #memberMobTabs.pf-mob-tabs > a,
+  html body #memberMobTabs.pf-mob-tabs > button,
+  html body #bottomNav.bottom-nav > a,
+  html body #bottomNav.bottom-nav > button {
+    min-height: 46px !important;
+  }
+
+  /* Mobile "More" bottom sheets */
+  html body .pf-mob-sheet,
+  html body .tr-mob-sheet {
+    max-height: 85dvh !important;
+    overflow-y: auto !important;
+    padding-bottom: calc(16px + var(--mob-safe-bottom)) !important;
+  }
+
+  /* Floating PWA hint clears fixed bottom nav on portal pages */
+  html body.pf-staff .pf-pwa-hint,
+  html body.member-home .pf-pwa-hint,
+  html body[data-portal="trainer"] .pf-pwa-hint {
+    bottom: calc(78px + var(--mob-safe-bottom)) !important;
+    max-width: calc(100vw - 24px) !important;
+  }
+
+  html body:not(.pf-staff):not(.member-home):not([data-portal="trainer"]) .pf-pwa-hint {
+    bottom: calc(14px + var(--mob-safe-bottom)) !important;
+    max-width: calc(100vw - 24px) !important;
+  }
+
+  /* Trainer pages show .bottom-nav up to 980px: prevent covering content at 768px! */
+  html body[data-portal="trainer"] .content {
+    padding-bottom: calc(104px + var(--mob-safe-bottom)) !important;
+  }
+}
+
+@media (max-width: 768px) {
+  html body.pf-staff main.main-content {
+    padding-bottom: calc(108px + var(--mob-safe-bottom)) !important;
+  }
+
+  html body.member-home .member-content {
+    padding-bottom: calc(112px + var(--mob-safe-bottom)) !important;
+  }
+}
+
+/* ==========================================================================
+   6. PER-PAGE FIXES (PRIORITY ORDER)
+   ========================================================================== */
+
+/* --- 6.1 member-home.html --- */
+@media (max-width: 768px) {
+  html body.member-home .member-welcome.member-hero.pf-app-hero {
+    grid-template-columns: minmax(0, 1fr) !important;
+    padding: 20px 16px !important;
+    gap: 16px !important;
+  }
+
+  html body.member-home .member-top-actions {
+    gap: 6px !important;
+  }
+
+  /* Calendar day cells keep 7 columns without horizontal overflow while staying 44px tall */
+  html body.member-home .cal-grid {
+    gap: 4px !important;
+  }
+
+  html body.member-home .cal-day {
+    min-width: 0 !important;
+    width: 100% !important;
+    min-height: var(--mob-tap) !important;
+  }
+
+  /* Notification and quick action buttons inside member cards */
+  html body.member-home .mb-bento-btn,
+  html body.member-home .mb-bento-gold-btn,
+  html body.member-home #mbHeroRenewBtn.mb-ticket-renew,
+  html body.member-home .mb-ticket-renew,
+  html body.member-home #renewMembershipBtn,
+  html body.member-home #mbProfChangePwBtn,
+  html body.member-home .mb-mini-btn,
+  html body.member-home .member-receipt,
+  html body.member-home .pp-btn,
+  html body.member-home .pfc-trigger,
+  html body.member-home .pp-chip-btn {
+    height: auto !important;
+    min-height: 45px !important;
+  }
+}
+
+@media (max-width: 420px) {
+  html body.member-home .member-welcome.member-hero .member-hero-actions > * {
+    flex: 1 1 100%;
+    justify-content: center;
+  }
+
+  html body.member-home .mb-card-top {
+    flex-wrap: wrap;
+  }
+}
+
+/* --- 6.2 payments.html --- */
+@media (max-width: 768px) {
+  html body.pf-staff[data-page="payments"] .fn-tabs {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+    gap: 8px !important;
+    padding-bottom: 4px;
+    scrollbar-width: none;
+  }
+
+  html body.pf-staff[data-page="payments"] .fn-tabs::-webkit-scrollbar {
+    display: none;
+  }
+
+  html body.pf-staff[data-page="payments"] .fn-tabs .tab {
+    flex: 0 0 auto !important;
+    white-space: nowrap;
+  }
+
+  html body.pf-staff[data-page="payments"] .pf-gcash-pay-layout {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 16px !important;
+  }
+
+  html body.pf-staff[data-page="payments"] .fn-field-row {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 12px !important;
+  }
+
+  html body.pf-staff[data-page="payments"] .pf-pay-steps {
+    flex-wrap: wrap !important;
+    gap: 8px !important;
+  }
+
+  html body.pf-staff[data-page="payments"] .pf-pay-step-line {
+    display: none !important;
+  }
+
+  html body.pf-staff[data-page="payments"] .fn-card {
+    padding: 16px 14px !important;
+  }
+
+  html body.pf-staff[data-page="payments"] .fn-card-head {
+    flex-wrap: wrap !important;
+    gap: 10px !important;
+  }
+}
+
+@media (max-width: 640px) {
+  /* Proof preview modal iframe stays comfortable on phones */
+  html body #proofPreviewModal .pay-modal-card {
+    max-width: calc(100vw - 24px) !important;
+  }
+}
+
+/* --- 6.3 cashier.html (overrides inline <body> <style> rules) --- */
+@media (max-width: 768px) {
+  html body.pf-staff[data-page="cashier"] .csh-hero {
+    grid-template-columns: minmax(0, 1fr) !important;
+    padding: 20px 16px !important;
+    gap: 16px !important;
+  }
+
+  html body.pf-staff[data-page="cashier"] .csh-hero-actions > a,
+  html body.pf-staff[data-page="cashier"] .csh-hero-actions > button {
+    min-height: var(--mob-tap) !important;
+  }
+
+  html body.pf-staff[data-page="cashier"] .csh-seg button,
+  html body.pf-staff[data-page="cashier"] .csh-tabs button,
+  html body.pf-staff[data-page="cashier"] .csh-pill-btn {
+    min-height: var(--mob-tap) !important;
+    padding-top: 8px !important;
+    padding-bottom: 8px !important;
+  }
+}
+
+@media (max-width: 420px) {
+  html body.pf-staff[data-page="cashier"] .csh-hero-actions > a {
+    flex: 1 1 100%;
+    justify-content: center;
+  }
+
+  html body.pf-staff[data-page="cashier"] .pf-hero-dock {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}
+
+/* --- 6.4 members.html --- */
+@media (max-width: 768px) {
+  html body.pf-staff[data-page="members"] .pp-page-tabs {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+    gap: 8px !important;
+    scrollbar-width: none;
+  }
+
+  html body.pf-staff[data-page="members"] .pp-page-tabs::-webkit-scrollbar {
+    display: none;
+  }
+
+  html body.pf-staff[data-page="members"] .pp-page-tab {
+    flex: 0 0 auto !important;
+    white-space: nowrap;
+  }
+
+  html body.pf-staff[data-page="members"] .pp-members-toolbar {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 10px !important;
+  }
+
+  html body.pf-staff[data-page="members"] .pp-search,
+  html body.pf-staff[data-page="members"] .pp-status-dd,
+  html body.pf-staff[data-page="members"] .pp-status-btn,
+  html body.pf-staff[data-page="members"] .pp-view-toggle {
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+
+  html body.pf-staff[data-page="members"] .pp-view-toggle {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  html body.pf-staff[data-page="members"] .pp-form-grid,
+  html body.pf-staff[data-page="members"] .pp-field-row {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}
+
+/* --- 6.5 settings.html --- */
+@media (max-width: 768px) {
+  html body.pf-staff[data-page="settings"] .st-sidenav {
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  html body.pf-staff[data-page="settings"] .st-sidenav::-webkit-scrollbar {
+    display: none;
+  }
+
+  html body.pf-staff[data-page="settings"] .st-sidenav a {
+    min-height: var(--mob-tap) !important;
+    display: inline-flex !important;
+    align-items: center !important;
+  }
+
+  html body.pf-staff[data-page="settings"] .st-row {
+    flex-wrap: wrap !important;
+    gap: 12px !important;
+  }
+
+  html body.pf-staff[data-page="settings"] .st-seg,
+  html body.pf-staff[data-page="settings"] .st-font-group {
+    flex-wrap: wrap !important;
+  }
+
+  html body.pf-staff[data-page="settings"] .st-seg button,
+  html body.pf-staff[data-page="settings"] .st-font-group button {
+    min-height: var(--mob-tap) !important;
+  }
+}
+
+/* --- 6.6 trainer/* (all 8 trainer pages) --- */
+@media (max-width: 980px) {
+  html body[data-portal="trainer"] .tw-dash-hero {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 16px !important;
+  }
+
+  html body[data-portal="trainer"] .tw-dash-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}
+
+@media (max-width: 768px) {
+  html body[data-portal="trainer"] .tw-duty-foot a.tw-btn-primary,
+  html body[data-portal="trainer"] .tw-duty-foot button {
+    height: auto !important;
+    min-height: var(--mob-tap) !important;
+    padding: 8px 16px !important;
+  }
+
+  html body[data-portal="trainer"] .tw-coach-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+  }
+
+  html body[data-portal="trainer"] .tw-card-head {
+    flex-wrap: wrap !important;
+    gap: 10px !important;
+  }
+
+  html body[data-portal="trainer"] .tw-toolbar,
+  html body[data-portal="trainer"] .tw-filters,
+  html body[data-portal="trainer"] .tw-date-range {
+    flex-wrap: wrap !important;
+    gap: 8px !important;
+  }
+
+  html body[data-portal="trainer"] .tw-search-input,
+  html body[data-portal="trainer"] .tw-input {
+    width: 100%;
+    max-width: 100%;
+    min-height: var(--mob-tap);
+  }
+}
+
+@media (max-width: 380px) {
+  html body[data-portal="trainer"] .tw-coach-kpis {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}
+
+/* --- 6.7 login.html / join.html / forgot.html / onboarding.html --- */
+@media (max-width: 768px) {
+  html:not(.pf-standalone) body .portal-nav {
+    padding-left: max(14px, var(--mob-safe-left));
+    padding-right: max(14px, var(--mob-safe-right));
+  }
+
+  html body .jn-eye,
+  html body #togglePw,
+  html body #togglePw2 {
+    min-width: var(--mob-tap) !important;
+    min-height: var(--mob-tap) !important;
+    width: var(--mob-tap) !important;
+    height: var(--mob-tap) !important;
+  }
+
+  html body .jn-legal-modal {
+    display: flex !important;
+    flex-direction: column !important;
+    max-height: var(--mob-modal-max-h) !important;
+    overflow: hidden !important;
+  }
+
+  html body .jn-legal-body {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch;
+  }
+}
+
+/* --- 6.8 Other Portal & Public Pages --- */
+@media (max-width: 768px) {
+  /* index.html & attendance.html: chart chips & stepper controls */
+  html body.pf-staff #revenuePeriods,
+  html body.pf-staff #attendancePeriods,
+  html body.pf-staff .chip-row {
+    flex-wrap: wrap !important;
+    gap: 8px !important;
+  }
+
+  html body.pf-staff #revenuePeriods .chip,
+  html body.pf-staff #attendancePeriods .chip,
+  html body.pf-staff .panel-header .chip-row .chip,
+  html body.pf-staff .chip-row .chip,
+  html body.pf-staff .chip {
+    height: var(--mob-tap) !important;
+    min-height: var(--mob-tap) !important;
+    max-height: none !important;
+    padding: 0 14px !important;
+  }
+
+  html body.pf-staff #revenueStepper .stepper-btn,
+  html body.pf-staff #attendanceStepper .stepper-btn,
+  html body.pf-staff .chart-stepper .stepper-btn,
+  html body.pf-staff .stepper .stepper-btn {
+    width: var(--mob-tap) !important;
+    min-width: var(--mob-tap) !important;
+    height: var(--mob-tap) !important;
+    min-height: var(--mob-tap) !important;
+  }
+
+  /* reports.html: export buttons stack cleanly */
+  html body.pf-staff[data-page="reports"] .fn-export-bar,
+  html body.pf-staff[data-page="reports"] .fn-toolbar {
+    flex-wrap: wrap !important;
+    gap: 10px !important;
+  }
+
+  /* trainers.html & cashiers.html toolbars */
+  html body.pf-staff[data-page="trainers"] .tr-toolbar,
+  html body.pf-staff[data-page="cashiers"] .csh-toolbar {
+    flex-wrap: wrap !important;
+    gap: 10px !important;
+  }
+
+  html body.pf-staff[data-page="trainers"] #openAddTrainer.tr-add-btn.tr-toolbar-add,
+  html body.pf-staff[data-page="trainers"] .tr-add-btn {
+    height: auto !important;
+    min-height: var(--mob-tap) !important;
+  }
+
+  /* notifications.html filter pills */
+  html body.pf-staff[data-page="notifications"] .ntf-filters {
+    flex-wrap: wrap !important;
+    gap: 8px !important;
+  }
+
+  /* welcome.html: touch-friendly carousel controls without overflowing 768px cards */
+  html body .c-controls {
+    max-width: calc(100% - 16px) !important;
+    box-sizing: border-box !important;
+    padding: 2px 4px !important;
+  }
+
+  html body .c-dots {
+    gap: 0 !important;
+    max-width: 100% !important;
+    overflow: hidden !important;
+    justify-content: center !important;
+  }
+
+  html body .c-dot {
+    min-width: 28px !important;
+    min-height: var(--mob-tap) !important;
+    padding: 19px 6px !important;
+    background-clip: content-box !important;
+    box-sizing: border-box !important;
+  }
+
+  /* faq.html tabs & search */
+  html body .faq-tabs {
+    flex-wrap: wrap !important;
+    gap: 8px !important;
+  }
+}

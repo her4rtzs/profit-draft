@@ -122,3 +122,5 @@ One note per decision, oldest first; entries with an `Unknown` date are listed l
 - [[2026-11-27 Disable service worker on localhost HTTP]]: Keep Service Worker registration HTTPS-only, make web/sw.js bypass and self-unregister on local HTTP with an only-if-cached guard, and serve /sw.js with no-cache headers.
 
 - [[2026-11-27 Circular logo crest and standalone auth UX]]: Put the gym logo inside the circular crest badge (removing text badges and duplicate square logo), fix clipped arches/collapsed phone pill/bleeding hero photo, add standalone Reset Password and smooth animations, and play the standalone splash once per launch.
+
+- [[2026-11-30 Centralize mobile fixes in web mobile.css]]: Put all shared and per-page mobile/tablet responsive fixes in one final `web/mobile.css` loaded last on every `web/` page and `templates/base.html`.

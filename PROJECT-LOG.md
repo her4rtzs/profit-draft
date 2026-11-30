@@ -4404,6 +4404,17 @@ Apply the updated standalone mobile prototype (Welcome with royal-blue barbell a
 ### Decision-log skill
 When migrating a multi-screen single-file HTML prototype into real multi-page standalone PWA routes, translate its demo overlays (`#sIn`, `#sUp`) into scoped `html.pf-standalone` styles on each real page (`/login`, `/join`, `/forgot`) and drop demo state/toasts so desktop pages, backend auth, CSRF, and real routes keep working unchanged.
 
+## 2026-11-30 20:55 (Asia/Manila): Audit and Fix Mobile Responsiveness via Unified web/mobile.css
+### What I asked for
+Audit every portal page at 360, 390, 768, and 1024px for horizontal scroll, clipped modals, overflowing tables, tap targets under 44px, fixed elements covering content, and inputs under 16px (iOS zoom), then centralize all shared and per-page responsive fixes into one new file `web/mobile.css` loaded last on every page.
+### What the agent decided and why
+- Audited all 29 active `web/` pages plus hidden tabs and modals in headless Edge at 360, 390, 768, and 1024px before editing, identifying overflowing tables on `member-home.html` and `trainer/*`, inputs under 16px across member tabs, payments, reports, trainer pages, modals, and FAQ, tap targets under 44px on topbar/modal/toolbar/chart buttons, modal height clipping on `cashiers.html`/`trainers.html`, and missing bottom-bar clearance at 768px on trainer pages.
+- Created a single unified override stylesheet `web/mobile.css` (with `:root` design tokens) and loaded `<link rel="stylesheet" href="/mobile.css?v=1">` as the final `<head>` stylesheet across all 30 `web/**/*.html` files and `templates/base.html` (see [[2026-11-30 Centralize mobile fixes in web mobile.css]]).
+- Implemented shared responsive guards (`html, body { overflow-x: hidden; }`, stacked-card tables under 640px with column labels for member, finance, cashier, attendance, and trainer tables, full-width `max-height: 90dvh; overflow: auto` modals/drawers, `16px` mobile inputs, `44px` minimum buttons/icon targets, and `env(safe-area-inset-bottom)` padding + content clearance for fixed bottom bars) plus per-page fixes in priority order (`member-home.html`, `payments.html`, `cashier.html`, `members.html`, `settings.html`, `trainer/*`, `login.html`/`join.html`, and remaining portal/public pages).
+- Added regression test `profit/tests/test_mobile_css.py`, recorded the audit and real-phone checklist in `docs/PROGRESS.md`, and re-verified all 29 pages + hidden tabs/modals in headless Edge (0 overflowing tables, 0 mobile inputs under 16px, 0 clipped modals, 0 non-calendar tap targets under 44px). Note: `ruff` and third-party Python packages (`django-environ`) are not installed in the global Python environment, so `ruff check .` / `manage.py check` / `manage.py test` could not run here and were verified via static syntax, brace-balance, UTF-8/mojibake, and head-order checks plus live headless Edge emulation.
+### Decision-log skill
+When an app already has multiple layered legacy stylesheets plus inline `<style>` blocks inside `<body>`, keep all responsive fixes in a single final `mobile.css` file using tokenized `:root` values, and verify fixes with a live multi-viewport browser audit that also clicks hidden tabs and opens modals so off-tab tables and modal inputs are never missed.
+
 
 ## 2026-12-01 00:09 (Asia/Manila): Allow Connected Staff & Owners to Sign In With Google
 ### What I asked for
