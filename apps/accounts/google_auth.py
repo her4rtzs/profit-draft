@@ -1,9 +1,12 @@
 """Google Sign-In (OIDC ID token + OAuth 2.0 code) and verified account linking.
 
 Security & domain invariants:
-  - Google Sign-In is restricted strictly to Member accounts (Role.MEMBER).
-    Staff/Admin/Trainer accounts (OWNER, CASHIER, TRAINER, is_staff, is_superuser)
-    are ALWAYS rejected with 403.
+  - Self-registration via Google Sign-In (/join) is restricted strictly to
+    Member accounts (Role.MEMBER).
+  - Connected accounts (with ``google_sub`` already linked in Settings or via
+    invite acceptance) of any active role (OWNER, CASHIER, TRAINER, MEMBER)
+    can sign in with Google on /login. Unconnected staff/owner accounts
+    matched by email alone are NEVER auto-linked or auto-signed-in.
   - ID tokens are cryptographically verified against Google's RS256 JWKS keys
     using Python's standard library (zero extra dependencies), checking signature,
     issuer (accounts.google.com / https://accounts.google.com), audience, and
@@ -583,7 +586,7 @@ def authenticate_google_login(claims: GoogleClaims) -> GoogleAuthOutcome:
         linked_user.save(update_fields=["google_email"])
     if linked_user.role == Role.MEMBER:
         _ensure_google_member_trial(linked_user)
-    _apply_first_login_gate_flags(linked_user)
+        _apply_first_login_gate_flags(linked_user)
     return GoogleAuthOutcome(status="authenticated", user=linked_user, created=False)
 
 

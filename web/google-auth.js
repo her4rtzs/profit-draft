@@ -1,6 +1,6 @@
-/* ProFit Member Google Sign-In & Verified Account Linking.
-   Strict Member-only authentication via Google Identity Services (ID token)
-   with OAuth 2.0 redirect fallback. Staff/Admin login remains untouched. */
+/* ProFit Google Sign-In & Verified Account Linking.
+   Authenticates connected accounts of any active role (Owner, Cashier, Trainer, Member)
+   and supports Member self-registration on /join via Google Identity Services + OAuth 2.0 fallback. */
 (() => {
   "use strict";
 

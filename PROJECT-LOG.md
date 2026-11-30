@@ -4403,3 +4403,13 @@ Apply the updated standalone mobile prototype (Welcome with royal-blue barbell a
 - Verified balanced CSS braces, Node `--check` on all inline scripts, single `<h1>` and image `alt` contracts across all 4 files, `python manage.py check` (0 errors; pre-existing `staticfiles.W004`), `python manage.py test profit.tests` (37/37 OK against SQLite; `ruff` unavailable in environment), and `git status --short` confirming zero new files.
 ### Decision-log skill
 When migrating a multi-screen single-file HTML prototype into real multi-page standalone PWA routes, translate its demo overlays (`#sIn`, `#sUp`) into scoped `html.pf-standalone` styles on each real page (`/login`, `/join`, `/forgot`) and drop demo state/toasts so desktop pages, backend auth, CSRF, and real routes keep working unchanged.
+
+
+## 2026-12-01 00:09 (Asia/Manila): Allow Connected Staff & Owners to Sign In With Google
+### What I asked for
+Allow staff and owners to log in using their Gmail accounts if their Google account is already connected.
+### What the agent decided and why
+- Updated `authenticate_google_login` in `apps/accounts/google_auth.py` so `_apply_first_login_gate_flags` only applies to `Role.MEMBER`, preventing `FirstLoginOnboardingGateMiddleware` from blocking connected `OWNER`, `CASHIER`, and `TRAINER` accounts when they sign in via Google without member first-login OTP/ToS timestamps.
+- Updated comments in `apps/accounts/google_auth.py` and `web/google-auth.js`, and expanded `apps/accounts/tests/test_google_auth.py` to verify connected `OWNER`, `CASHIER`, and `TRAINER` Google Sign-In succeeds directly to `/dashboard` while unconnected staff/owners remain blocked (`403 not_linked`).
+### Decision-log skill
+Keep member-only onboarding gate flags (`_apply_first_login_gate_flags`) scoped strictly to `Role.MEMBER` inside `authenticate_google_login` so connected `OWNER`, `CASHIER`, and `TRAINER` accounts can use Google Sign-In without being forced into the member onboarding gate.

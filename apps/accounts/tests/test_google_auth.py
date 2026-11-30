@@ -402,19 +402,40 @@ class GoogleAuthTests(TestCase):
             self.assertEqual(resp.json()["code"], "not_linked")
             self.assertEqual(resp.json()["redirect"], "/login?error=not-linked")
 
-        # Linked Owner logs in with Google cleanly
-        now = timezone.now()
+        # Connected Owner, Cashier, and Trainer log in with Google cleanly without member onboarding gate
+        cashier = User.objects.create_user(
+            username="cashier@profit.test",
+            email="cashier@profit.test",
+            password="CashierPassword123!",
+            role=Role.CASHIER,
+            onboarding_data={"completed": True},
+        )
+        self.trainer.onboarding_data = {"completed": True}
+        self.trainer.google_sub = "trainer-linked-sub"
+        self.trainer.google_linked_at = timezone.now()
+        self.trainer.save()
+        cashier.google_sub = "cashier-linked-sub"
+        cashier.google_linked_at = timezone.now()
+        cashier.save()
+
         self.owner.google_sub = "owner-linked-sub"
-        self.owner.google_linked_at = now
-        self.owner.first_login_otp_verified_at = now
-        self.owner.tos_accepted_at = now
-        self.owner.privacy_accepted_at = now
+        self.owner.google_linked_at = timezone.now()
         self.owner.save()
-        owner_tok = self._sign_jwt(self._claims_payload(sub="owner-linked-sub", email=self.owner.email))
-        with patch("apps.accounts.google_auth._get_jwk", return_value=self.jwks["keys"][0]):
-            resp = self._post_google({"credential": owner_tok, "source": "login"})
-        self.assertEqual(resp.status_code, 200)
-        self.assertEqual(resp.json()["role"], "ADMIN")
+
+        for account, sub, expected_role in (
+            (self.owner, "owner-linked-sub", "ADMIN"),
+            (cashier, "cashier-linked-sub", "CASHIER"),
+            (self.trainer, "trainer-linked-sub", "TRAINER"),
+        ):
+            tok = self._sign_jwt(self._claims_payload(sub=sub, email=account.email))
+            with patch("apps.accounts.google_auth._get_jwk", return_value=self.jwks["keys"][0]):
+                resp = self._post_google({"credential": tok, "source": "login"})
+            self.assertEqual(resp.status_code, 200)
+            payload = resp.json()
+            self.assertEqual(payload["role"], expected_role)
+            self.assertFalse(payload["requires_onboarding_gate"])
+            self.assertEqual(payload["redirect"], "/dashboard")
+            self.assertEqual(self.client.get("/api/auth/session/").json()["user"]["role"], expected_role)
 
         # Owner still logs in normally with gym password
         csrf = self._csrf()
