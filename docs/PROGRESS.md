@@ -59,3 +59,32 @@ The app-shell service worker and standalone hint are implemented, but the real-p
 6. Open a link from email or social app; confirm the hint asks to add to home screen and is dismissible.
 
 Do not mark Phase 4.5 complete until these checks are recorded here.
+
+## 2026-11-30 20:55 — Mobile Responsiveness Audit & Unified `web/mobile.css`
+
+### Baseline audit (headless Edge emulation at 360, 390, 768, 1024px)
+- **Overflowing / unstacked tables (< 640px):** `member-home.html` (Membership `742px`, Attendance `640px`), `trainer/index.html` (`500px`), `trainer/members.html` (`681px`), `trainer/attendance.html` (`500px`), plus `.fn-table-scroll` tables on `payments.html` / `reports.html` and `.csh-table` on `cashiers.html`.
+- **Inputs under 16px (iOS Safari zoom):** `member-home.html` (Profile, Schedule, Diary, Health inputs `13.8–15px`), `payments.html` (`#subSearch`, `#histSearch` `13px`, `#rejectPaymentReason` `14px`), `reports.html` (`#txSearch` `13px`), `trainer/*` (`13–13.5px` across search, date, profile, and session modal inputs), `cashiers.html` & `trainers.html` modals (`13–13.5px`), `faq.html` (`15px`).
+- **Tap targets under 44px (<= 768px):** Topbar theme/bell/avatar icons (`30–38px`), sidebar nav links (`42px`), chart period chips & steppers (`28–34px`), modal close & action buttons (`34–42px`), `cashier.html` `Today`/`Recent` buttons (`30px`), `members.html` view toggles (`32px`), `settings.html` font buttons (`38px`) & sidenav links (`42px`), `join.html` password eye buttons (`40px`), `welcome.html` nav button & carousel controls (`28–36px`), `.pf-pwa-hint` "Got it" button (`32px`).
+- **Clipped modals & fixed-bar overlaps:** `cashiers.html` and `trainers.html` modals exceeded `90dvh` (`812px` on `844px` viewport); `#proofPreviewModal` had inline `max-width: 900px`; `trainer/*` pages rendered `.bottom-nav` at `768px` with `0px` body bottom padding (`24px` main padding), covering bottom content.
+
+### What was changed
+- Created `web/mobile.css` and loaded `<link rel="stylesheet" href="/mobile.css?v=1">` last in `<head>` across all 30 `web/**/*.html` pages and `templates/base.html`.
+- Added regression checks in `profit/tests/test_mobile_css.py`.
+
+### Emulator verification (post-fix)
+- Re-audited all 29 active pages at 360, 390, 768, and 1024px plus hidden tabs and opened modals in headless Edge:
+  - Overflowing/unstacked tables under 640px: **0**
+  - Mobile inputs under 16px: **0**
+  - Clipped modals on phones: **0**
+  - Non-calendar interactive tap targets under 44px (<= 768px): **0** (7-column `.pp-cal-day` month cells stay `38×44px` at 360px by grid math)
+  - Fixed bottom bars (`#pfMobTabs`, `#memberMobTabs`, `#bottomNav`) have `env(safe-area-inset-bottom)` padding and full content clearance up to `980px`.
+
+### Owner real-phone checklist (not yet run)
+Test on a real **Android (Chrome)** and **iPhone (Safari)** before signing off:
+1. Open `member-home`, `payments`, `cashier`, `members`, `settings`, `trainer/*`, `login`, and `join` in portrait and rotate once to landscape; confirm zero unwanted sideways page drag.
+2. Scroll to the very bottom of a staff page, member page, and trainer page on iPhone (with home indicator) and confirm the bottom tab bar has safe-area spacing and does not cover the last button or card.
+3. Under 640px width, open Member History/Payments, Payments (Subscription/History/Review), Reports, and Trainer Roster/Attendance; confirm every table row displays as a readable labeled card.
+4. Open modals (`Edit payment`, `Proof preview`, `Reject payment`, `GCash QR`, `Member QR`, `Settings drawers`, `Add Trainer/Cashier`, `Terms/Privacy` on Join); confirm each fits the phone width and scrolls inside cleanly without clipping buttons.
+5. Tap search bars and form fields on iPhone Safari (Profile, Diary, Payments, Trainer Profile, Login/Join); confirm Safari does **not** zoom the page in on focus.
+6. Confirm topbar buttons (theme, bell, avatar), filter chips, and primary CTAs tap comfortably with a thumb.
