@@ -695,16 +695,35 @@
         let method = "all";
         const search = $("#txSearch");
         const methodSel = $("#txMethod");
+        const fromInput = $("#txFrom");
+        const toInput = $("#txTo");
+        const clearDatesBtn = $("#txClearDates");
         methodSel.innerHTML = `<option value="all">All methods</option>` + methodOptions();
+
+        const syncDateBounds = () => {
+            const fromVal = fromInput?.value || "";
+            const toVal = toInput?.value || "";
+            if (toInput) toInput.min = fromVal;
+            if (fromInput) fromInput.max = toVal;
+            if (clearDatesBtn) clearDatesBtn.hidden = !(fromVal || toVal);
+        };
 
         const nameOf = id => (DB.member(id) || { name: id }).name;
         const filtered = () => {
             const q = search.value.trim().toLowerCase();
-            return DB.payments.filter(p =>
-                p.status !== "voided" &&
-                (method === "all" || p.method === method) &&
-                (!q || nameOf(p.memberId).toLowerCase().includes(q) || p.ref.toLowerCase().includes(q)))
-                .sort(newest);
+            const fromVal = fromInput?.value || "";
+            const toVal = toInput?.value || "";
+            return DB.payments.filter(p => {
+                if (p.status === "voided") return false;
+                if (method !== "all" && p.method !== method) return false;
+                if (q && !nameOf(p.memberId).toLowerCase().includes(q) && !p.ref.toLowerCase().includes(q)) return false;
+                if (fromVal || toVal) {
+                    const day = toISO(p.date);
+                    if (fromVal && day < fromVal) return false;
+                    if (toVal && day > toVal) return false;
+                }
+                return true;
+            }).sort(newest);
         };
 
         const drawTx = () => {
@@ -718,7 +737,7 @@
                     <td>${esc(p.method)}</td>
                     <td class="num"><span class="fn-amt">${peso(p.amount)}</span></td>
                 </tr>`).join("")
-                : `<tr><td colspan="6">${empty("fa-receipt", "No transactions match your search.")}</td></tr>`;
+                : `<tr><td colspan="6">${empty("fa-receipt", "No transactions match your filters.")}</td></tr>`;
             $("#txTotal").textContent = peso(list.reduce((s, p) => s + p.amount, 0));
             $("#txCount").textContent = `${list.length} transaction${list.length === 1 ? "" : "s"}`;
         };
@@ -746,6 +765,15 @@
 
         search.addEventListener("input", drawTx);
         methodSel.addEventListener("change", () => { method = methodSel.value; drawTx(); });
+        const onDateChange = () => { syncDateBounds(); drawTx(); };
+        fromInput?.addEventListener("change", onDateChange);
+        toInput?.addEventListener("change", onDateChange);
+        clearDatesBtn?.addEventListener("click", () => {
+            if (fromInput) fromInput.value = "";
+            if (toInput) toInput.value = "";
+            syncDateBounds();
+            drawTx();
+        });
 
         $("#exportCsv").addEventListener("click", () => {
             const q = v => `"${String(v).replace(/"/g, '""')}"`;
@@ -769,7 +797,14 @@
             const total = rows.reduce((s, p) => s + p.amount, 0);
             const gyml = document.getElementById("gymNameTxt")?.textContent || "ProFit";
             const esc = v => String(v ?? "").replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
-            const scope = `${methodSel.options[methodSel.selectedIndex]?.text || "All methods"}${search.value.trim() ? ` · “${esc(search.value.trim())}”` : ""}`;
+            const fromVal = fromInput?.value || "";
+            const toVal = toInput?.value || "";
+            const rangeLabel = fromVal && toVal ? `${fromVal} to ${toVal}` : fromVal ? `From ${fromVal}` : toVal ? `Up to ${toVal}` : "";
+            const scope = [
+                methodSel.options[methodSel.selectedIndex]?.text || "All methods",
+                rangeLabel,
+                search.value.trim() ? `“${esc(search.value.trim())}”` : "",
+            ].filter(Boolean).join(" · ");
             const doc = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Financial report</title><style>
                 @page { size: A4; margin: 18mm 14mm; }
                 * { box-sizing: border-box; }

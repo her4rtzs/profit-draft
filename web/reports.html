@@ -126,6 +126,19 @@
                             </div>
                             <select class="fn-input fn-toolbar-select" id="txMethod"
                                 aria-label="Filter by payment method"></select>
+                            <div class="fn-date-range">
+                                <label class="fn-date-field" for="txFrom">
+                                    <span>From</span>
+                                    <input class="fn-input fn-toolbar-date" id="txFrom" type="date"
+                                        aria-label="Filter transactions from date">
+                                </label>
+                                <label class="fn-date-field" for="txTo">
+                                    <span>To</span>
+                                    <input class="fn-input fn-toolbar-date" id="txTo" type="date"
+                                        aria-label="Filter transactions to date">
+                                </label>
+                                <button class="fn-date-clear" id="txClearDates" type="button" hidden>Clear</button>
+                            </div>
                         </div>
                         <div class="fn-toolbar-right">
                             <button class="fn-btn-dark" id="exportPdf" type="button">

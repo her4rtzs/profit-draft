@@ -707,6 +707,58 @@ html body.pf-staff:not(.dark)[data-page="payments"] .fn-toolbar-select {
   border-color: rgba(148, 163, 184, 0.42) !important;
 }
 
+.fn-date-range {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.fn-date-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--fn-muted);
+}
+
+html body.pf-staff[data-page="reports"] .fn-toolbar-date {
+  height: 38px !important;
+  min-height: 38px !important;
+  width: auto !important;
+  min-width: 142px;
+  padding: 0 10px !important;
+  border-radius: 10px !important;
+  border: 1px solid rgba(148, 163, 184, 0.24) !important;
+  background: var(--fn-input-bg) !important;
+  color: var(--fn-text) !important;
+  font: inherit;
+  font-size: 13px !important;
+}
+
+html body.pf-staff:not(.dark)[data-page="reports"] .fn-toolbar-date {
+  border-color: rgba(148, 163, 184, 0.42) !important;
+}
+
+.fn-date-clear {
+  height: 38px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1px solid var(--fn-btn-dark-border);
+  background: transparent;
+  color: var(--fn-muted);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.fn-date-clear:hover {
+  color: var(--fn-text);
+  border-color: rgba(245, 158, 11, 0.55);
+}
+
 /* Filter chips */
 .fn-filter-chips {
   display: flex;
