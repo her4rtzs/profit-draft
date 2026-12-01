@@ -857,7 +857,13 @@ iframe {
     display: none;
   }
 
-  html body.pf-staff[data-page="settings"] .st-sidenav a {
+  html body.pf-staff[data-page="settings"] .st-sidenav a,
+  html body.pf-staff[data-page="settings"] .st-sidenav button,
+  html body[data-portal="trainer"] .tr-st-sidenav button,
+  html body.member-home .mb-st-sidenav button {
+    flex: 0 0 auto !important;
+    width: auto !important;
+    white-space: nowrap !important;
     min-height: var(--mob-tap) !important;
     display: inline-flex !important;
     align-items: center !important;

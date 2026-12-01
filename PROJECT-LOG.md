@@ -4773,3 +4773,14 @@ Fix the Member portal calendar showing "Checked in" (and 1 Visit) on a day when 
 - Removed `state.diary.map(x => x.date)` from `checkinDays()` in `web/member-tabs.js` (`member-tabs.js?v=20` in `web/member-home.html`) so only real server attendance records (`window.__pfAttendanceDays`) mark a day as Checked in or count toward Visits/Best streak. Diary entries still display their own diary pill in the day summary.
 ### Decision-log skill
 Keep attendance (`window.__pfAttendanceDays`) strictly separate from local diary entries (`state.diary`) so writing a workout diary note never fabricates a gym check-in.
+
+## 2026-12-02 03:21 (Asia/Manila): Fix Member Portal Mobile Containers, Settings Jump-Nav Overlap, Schedule Calendar & Notifications Layout
+### What I asked for
+Fix container and layout issues across Member Portal mobile and desktop screens (Settings jump-nav overlap, Schedule calendar consistency, Notifications chips/refresh/search, My Membership & My Trainer mobile buttons and spacing).
+### What the agent decided and why
+- Fixed mobile Settings jump-nav overlap in `web/member-shell.css` (`member-shell.css?v=58`) and `web/mobile.css` (`/mobile.css?v=4`) by adding `flex: 0 0 auto !important; width: auto !important; min-width: max-content !important; white-space: nowrap !important;` to `.mb-st-sidenav button`, `.st-sidenav a/button`, and `.tr-st-sidenav button` so pills scroll horizontally instead of shrinking and colliding.
+- Applied consistent Midnight Navy/Light calendar header (`.pp-cal-head`), perfect `36px × 36px` circular day cells (`.pp-cal-day`), and no yellow glow globally across `body.member-home .pp-cal` (fixing both Overview and Schedule calendars).
+- Polished Member Notifications mobile layout (`<= 640px`): left-aligned Refresh button, single-row horizontally scrollable `.mb-notif-pills` filter strip, and full-width `.mb-notif-search`.
+- Polished My Membership & My Trainer mobile buttons: full-width `Extend membership` and `View full schedule`, even 2-column grid for `Request change` + `Call trainer`, tightened Payment History card spacing, and bumped `web/sw.js` to `profit-assets-v6`.
+### Decision-log skill
+Every horizontally scrollable pill strip (`.mb-st-sidenav`, `.mb-notif-pills`) must set `flex: 0 0 auto` and `white-space: nowrap` on its child buttons so Flexbox never shrinks buttons below their text width and causes overlapping labels.

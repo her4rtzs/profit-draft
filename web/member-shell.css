@@ -4574,15 +4574,22 @@ html[data-font-size="lg"] body.member-home .member-content {
 
   body.member-home .mb-st-sidenav {
     position: static;
-    display: flex;
-    overflow-x: auto;
-    gap: 8px;
-    padding-bottom: 4px;
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-x;
+    scrollbar-width: none;
+    gap: 8px !important;
+    padding: 2px 0 6px !important;
   }
 
   body.member-home .mb-st-sidenav button {
-    width: auto;
-    white-space: nowrap;
+    flex: 0 0 auto !important;
+    width: auto !important;
+    min-width: max-content !important;
+    white-space: nowrap !important;
+    padding: 10px 14px !important;
     border: 1px solid rgba(255, 255, 255, .1);
   }
 
@@ -6668,5 +6675,139 @@ body.member-home .mt-pending-row {
 @media (max-width: 760px) {
   body.member-home .mt-meta-grid {
     grid-template-columns: 1fr;
+  }
+}
+
+
+/* ============================================================================
+   Unified Member Portal Polish (Schedule Calendar, Notifications, Membership Mobile)
+   ============================================================================ */
+
+/* 1. Consistent Navy/Light Calendar & Perfect Circle Day Cells across Overview + Schedule */
+body.member-home .pp-cal-head {
+  padding: 8px 10px !important;
+  border-radius: 14px !important;
+  background: rgba(7, 11, 24, 0.55) !important;
+  border: 1px solid #1F2F55 !important;
+}
+
+body.member-home:not(.dark) .pp-cal-head {
+  background: #F7F8FC !important;
+  border-color: #DDE3F0 !important;
+}
+
+body.member-home .pp-cal-day {
+  width: 36px !important;
+  height: 36px !important;
+  min-width: 36px !important;
+  min-height: 36px !important;
+  aspect-ratio: 1 / 1 !important;
+  margin: 0 auto !important;
+  padding: 0 !important;
+  border-radius: 50% !important;
+  display: inline-flex !important;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+body.member-home .pp-cal-day.is-today,
+body.member-home .pp-cal-day.is-selected {
+  box-shadow: none !important;
+}
+
+body.member-home .pp-cal-day.is-today .pp-cal-dot,
+body.member-home .pp-cal-day.is-selected .pp-cal-dot {
+  background: #0B1530 !important;
+}
+
+body.member-home .pp-cal-stats {
+  border-top: 1px solid #1F2F55;
+}
+
+body.member-home:not(.dark) .pp-cal-stats {
+  border-top-color: #DDE3F0;
+}
+
+/* Schedule Assigned Trainer banner breathing room */
+body.member-home #scheduleRoot > *:first-child {
+  margin-bottom: 14px;
+}
+
+/* 2. Mobile Layout & Container Polish (<= 640px) */
+@media (max-width: 640px) {
+  /* Notifications: align Refresh button cleanly, single-row horizontal filter strip, full-width search */
+  body.member-home .mb-notif-head {
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    gap: 10px !important;
+  }
+
+  body.member-home .mb-notif-actions {
+    width: 100% !important;
+    display: flex !important;
+    justify-content: flex-start !important;
+    gap: 8px !important;
+  }
+
+  body.member-home .mb-notif-toolbar {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 10px !important;
+  }
+
+  body.member-home .mb-notif-pills {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-x;
+    scrollbar-width: none;
+    gap: 8px !important;
+    padding: 2px 0 4px !important;
+    width: 100% !important;
+  }
+
+  body.member-home .mb-notif-pills::-webkit-scrollbar {
+    display: none;
+  }
+
+  body.member-home .mb-notif-pills button {
+    flex: 0 0 auto !important;
+    white-space: nowrap !important;
+  }
+
+  body.member-home .mb-notif-search {
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  /* Current Plan & My Trainer action buttons: crisp full-width / even 2-col on mobile */
+  body.member-home [data-panel="membership"] .panel-header [data-open-pay-card] {
+    width: 100% !important;
+    justify-content: center !important;
+  }
+
+  body.member-home .mt-head .mt-btn-row {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr !important;
+    width: 100% !important;
+    gap: 8px !important;
+  }
+
+  body.member-home .mt-section-head [data-mt-goto-schedule] {
+    width: 100% !important;
+  }
+
+  /* Payment History stacked cards: even vertical rhythm */
+  body.member-home #paymentsHistoryRoot .pf-table tbody tr {
+    padding: 12px 14px !important;
+    gap: 6px !important;
+  }
+
+  body.member-home #paymentsHistoryRoot .pf-table tbody td {
+    padding: 5px 0 !important;
   }
 }
