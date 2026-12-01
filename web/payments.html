@@ -206,7 +206,7 @@
                     </article>
 
                     <div class="fn-daily-right">
-                        <article class="fn-kpi-card fn-kpi-card--green">
+                        <article class="fn-kpi-card fn-kpi-card--green fn-today-summary">
                             <div class="fn-kpi-top">
                                 <span class="fn-kpi-circle" aria-hidden="true">
                                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
@@ -218,13 +218,35 @@
                                 </span>
                                 <span class="fn-kpi-label">Collected today</span>
                             </div>
-                            <h2 class="fn-kpi-val" id="todayTotal">&#8369;0</h2>
-                            <div class="fn-kpi-foot">
-                                <span class="fn-kpi-cap" id="todayCount">0 payments received today</span>
+                            <div class="fn-today-summary-body">
+                                <h2 class="fn-kpi-val" id="todayTotal">&#8369;0</h2>
+                                <div class="fn-kpi-foot">
+                                    <span class="fn-kpi-cap" id="todayCount">0 payments received today</span>
+                                </div>
+                                <div class="fn-today-bars" aria-label="Today's collection breakdown">
+                                    <div class="fn-today-bar-row">
+                                        <div class="fn-today-bar-meta">
+                                            <span>Cash</span>
+                                            <strong id="todayCashAmt">&#8369;0</strong>
+                                        </div>
+                                        <div class="fn-today-bar-track">
+                                            <i class="fn-today-bar-fill is-cash" id="todayCashBar" style="width:0%"></i>
+                                        </div>
+                                    </div>
+                                    <div class="fn-today-bar-row">
+                                        <div class="fn-today-bar-meta">
+                                            <span>GCash</span>
+                                            <strong id="todayGcashAmt">&#8369;0</strong>
+                                        </div>
+                                        <div class="fn-today-bar-track">
+                                            <i class="fn-today-bar-fill is-gcash" id="todayGcashBar" style="width:0%"></i>
+                                        </div>
+                                    </div>
+                                </div>
                             </div>
                         </article>
 
-                        <article class="fn-card fn-card--amber">
+                        <article class="fn-card fn-card--amber fn-today-list-card">
                             <header class="fn-card-head">
                                 <div class="fn-card-head-left">
                                     <span class="fn-icon-box" aria-hidden="true">
@@ -242,7 +264,9 @@
                                 </div>
                             </header>
                             <div class="fn-feed-cols"><span>Member &amp; method</span><span>Amount</span></div>
-                            <ul class="fn-feed" id="todayFeed"></ul>
+                            <div class="fn-today-scroll-box">
+                                <ul class="fn-feed" id="todayFeed"></ul>
+                            </div>
                         </article>
                     </div>
                 </div>

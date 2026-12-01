@@ -865,9 +865,26 @@ body:not(.dark) .fn-btn-dark:hover {
   background: #fef3c7;
 }
 
+.fn-summary-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.fn-summary-toolbar-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
 /* Designed Export PDF & Export CSV Action Buttons */
 html body.pf-staff #exportPdf,
-html body.pf-staff #exportCsv {
+html body.pf-staff #exportCsv,
+html body.pf-staff #exportSummaryPdf,
+html body.pf-staff #exportSummaryCsv {
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
@@ -881,17 +898,20 @@ html body.pf-staff #exportCsv {
   transition: transform 0.16s ease, background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease !important;
 }
 
-html body.pf-staff #exportPdf {
+html body.pf-staff #exportPdf,
+html body.pf-staff #exportSummaryPdf {
   background: rgba(239, 68, 68, 0.16) !important;
   border: 1.5px solid rgba(248, 113, 113, 0.45) !important;
   color: #fca5a5 !important;
 }
 
-html body.pf-staff #exportPdf svg {
+html body.pf-staff #exportPdf svg,
+html body.pf-staff #exportSummaryPdf svg {
   color: #f87171 !important;
 }
 
-html body.pf-staff #exportPdf:hover {
+html body.pf-staff #exportPdf:hover,
+html body.pf-staff #exportSummaryPdf:hover {
   background: #dc2626 !important;
   border-color: #dc2626 !important;
   color: #ffffff !important;
@@ -899,41 +919,49 @@ html body.pf-staff #exportPdf:hover {
   box-shadow: 0 8px 18px -6px rgba(220, 38, 38, 0.45) !important;
 }
 
-html body.pf-staff #exportPdf:hover svg {
+html body.pf-staff #exportPdf:hover svg,
+html body.pf-staff #exportSummaryPdf:hover svg {
   color: #ffffff !important;
 }
 
-html body.pf-staff:not(.dark) #exportPdf {
+html body.pf-staff:not(.dark) #exportPdf,
+html body.pf-staff:not(.dark) #exportSummaryPdf {
   background: #fef2f2 !important;
   border: 1.5px solid #fca5a5 !important;
   color: #b91c1c !important;
 }
 
-html body.pf-staff:not(.dark) #exportPdf svg {
+html body.pf-staff:not(.dark) #exportPdf svg,
+html body.pf-staff:not(.dark) #exportSummaryPdf svg {
   color: #dc2626 !important;
 }
 
-html body.pf-staff:not(.dark) #exportPdf:hover {
+html body.pf-staff:not(.dark) #exportPdf:hover,
+html body.pf-staff:not(.dark) #exportSummaryPdf:hover {
   background: #dc2626 !important;
   border-color: #dc2626 !important;
   color: #ffffff !important;
 }
 
-html body.pf-staff:not(.dark) #exportPdf:hover svg {
+html body.pf-staff:not(.dark) #exportPdf:hover svg,
+html body.pf-staff:not(.dark) #exportSummaryPdf:hover svg {
   color: #ffffff !important;
 }
 
-html body.pf-staff #exportCsv {
+html body.pf-staff #exportCsv,
+html body.pf-staff #exportSummaryCsv {
   background: rgba(16, 185, 129, 0.16) !important;
   border: 1.5px solid rgba(52, 211, 153, 0.45) !important;
   color: #6ee7b7 !important;
 }
 
-html body.pf-staff #exportCsv svg {
+html body.pf-staff #exportCsv svg,
+html body.pf-staff #exportSummaryCsv svg {
   color: #34d399 !important;
 }
 
-html body.pf-staff #exportCsv:hover {
+html body.pf-staff #exportCsv:hover,
+html body.pf-staff #exportSummaryCsv:hover {
   background: #059669 !important;
   border-color: #059669 !important;
   color: #ffffff !important;
@@ -941,27 +969,32 @@ html body.pf-staff #exportCsv:hover {
   box-shadow: 0 8px 18px -6px rgba(5, 150, 105, 0.45) !important;
 }
 
-html body.pf-staff #exportCsv:hover svg {
+html body.pf-staff #exportCsv:hover svg,
+html body.pf-staff #exportSummaryCsv:hover svg {
   color: #ffffff !important;
 }
 
-html body.pf-staff:not(.dark) #exportCsv {
+html body.pf-staff:not(.dark) #exportCsv,
+html body.pf-staff:not(.dark) #exportSummaryCsv {
   background: #ecfdf5 !important;
   border: 1.5px solid #6ee7b7 !important;
   color: #047857 !important;
 }
 
-html body.pf-staff:not(.dark) #exportCsv svg {
+html body.pf-staff:not(.dark) #exportCsv svg,
+html body.pf-staff:not(.dark) #exportSummaryCsv svg {
   color: #059669 !important;
 }
 
-html body.pf-staff:not(.dark) #exportCsv:hover {
+html body.pf-staff:not(.dark) #exportCsv:hover,
+html body.pf-staff:not(.dark) #exportSummaryCsv:hover {
   background: #059669 !important;
   border-color: #059669 !important;
   color: #ffffff !important;
 }
 
-html body.pf-staff:not(.dark) #exportCsv:hover svg {
+html body.pf-staff:not(.dark) #exportCsv:hover svg,
+html body.pf-staff:not(.dark) #exportSummaryCsv:hover svg {
   color: #ffffff !important;
 }
 
@@ -1317,10 +1350,136 @@ html body.pf-staff[data-page="cashier"] .fn-table thead th.fn-right {
 
 .fn-table tbody tr:has(.empty-state),
 .fn-table tbody tr.fn-review-empty {
-  display: block;
-  height: auto;
-  min-height: 0;
-  padding: 28px 16px;
+  display: block !important;
+  width: 100% !important;
+  height: auto !important;
+  min-height: 0 !important;
+  padding: 20px 16px !important;
+  overflow: visible !important;
+}
+
+.fn-table tbody tr:has(.empty-state) td,
+.fn-table tbody tr.fn-review-empty td {
+  display: block !important;
+  width: 100% !important;
+  height: auto !important;
+  min-height: 0 !important;
+  overflow: visible !important;
+  white-space: normal !important;
+  text-align: center !important;
+  padding: 0 !important;
+}
+
+.fn-table tbody tr:has(.empty-state) .empty-state {
+  width: 100%;
+  margin: 0 auto;
+}
+
+/* Payments for review action buttons */
+.fn-review-actions {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: nowrap;
+}
+
+.fn-btn-proof,
+.fn-btn-confirm,
+.fn-btn-reject {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 13px;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.12s ease;
+}
+
+.fn-btn-proof {
+  background: rgba(56, 189, 248, 0.1);
+  border: 1px solid rgba(56, 189, 248, 0.34);
+  color: #7dd3fc;
+}
+
+.fn-btn-proof:hover {
+  background: rgba(56, 189, 248, 0.2);
+  border-color: rgba(56, 189, 248, 0.6);
+  color: #bae6fd;
+}
+
+.fn-btn-confirm {
+  background: rgba(34, 197, 94, 0.14);
+  border: 1px solid rgba(34, 197, 94, 0.45);
+  color: #4ade80;
+}
+
+.fn-btn-confirm:hover {
+  background: #22c55e;
+  border-color: #22c55e;
+  color: #052e16;
+}
+
+.fn-btn-reject {
+  background: rgba(244, 63, 94, 0.12);
+  border: 1px solid rgba(244, 63, 94, 0.42);
+  color: #fda4af;
+}
+
+.fn-btn-reject:hover {
+  background: #f43f5e;
+  border-color: #f43f5e;
+  color: #ffffff;
+}
+
+.fn-btn-proof:disabled,
+.fn-btn-confirm:disabled,
+.fn-btn-reject:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+body:not(.dark) .fn-btn-proof {
+  background: #f0f9ff;
+  border-color: #7dd3fc;
+  color: #0369a1;
+}
+
+body:not(.dark) .fn-btn-proof:hover {
+  background: #e0f2fe;
+  border-color: #0284c7;
+  color: #075985;
+}
+
+body:not(.dark) .fn-btn-confirm {
+  background: #f0fdf4;
+  border-color: #86efac;
+  color: #15803d;
+}
+
+body:not(.dark) .fn-btn-confirm:hover {
+  background: #16a34a;
+  border-color: #16a34a;
+  color: #ffffff;
+}
+
+body:not(.dark) .fn-btn-reject {
+  background: #fff1f2;
+  border-color: #fda4af;
+  color: #be123c;
+}
+
+body:not(.dark) .fn-btn-reject:hover {
+  background: #e11d48;
+  border-color: #e11d48;
+  color: #ffffff;
 }
 
 .fn-table tbody tr.fn-review-empty td {
@@ -2179,18 +2338,154 @@ body[data-page="reports"] .fn-card {
   }
 }
 
-.fn-daily-right > .fn-card {
-  flex: 1 1 auto !important;
+.fn-daily-right > .fn-card,
+.fn-daily-right > .fn-kpi-card {
+  height: 360px !important;
+  min-height: 360px !important;
   display: flex !important;
   flex-direction: column !important;
   margin: 0 !important;
 }
 
-.fn-daily-right #todayFeed {
-  max-height: 280px;
+.fn-today-summary {
+  justify-content: space-between !important;
+}
+
+.fn-today-summary-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: auto;
+}
+
+.fn-today-summary .fn-kpi-val {
+  font-size: 38px;
+  line-height: 1.05;
+  margin: 0;
+}
+
+.fn-today-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--fn-row-border);
+}
+
+.fn-today-bar-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.fn-today-bar-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12.5px;
+  color: var(--fn-muted);
+}
+
+.fn-today-bar-meta strong {
+  color: var(--fn-text);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.fn-today-bar-track {
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.16);
+  overflow: hidden;
+}
+
+body:not(.dark) .fn-today-bar-track {
+  background: rgba(15, 23, 42, 0.1);
+}
+
+.fn-today-bar-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.25s ease;
+}
+
+.fn-today-bar-fill.is-cash {
+  background: #4ade80;
+}
+
+.fn-today-bar-fill.is-gcash {
+  background: #38bdf8;
+}
+
+.fn-today-list-card {
+  overflow: hidden;
+}
+
+.fn-today-scroll-box {
+  flex: 1 1 auto;
+  min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding-right: 4px;
+  border: 1px solid var(--fn-row-border);
+  border-radius: 14px;
+  padding: 6px;
+  background: rgba(10, 14, 23, 0.28);
+}
+
+body:not(.dark) .fn-today-scroll-box {
+  background: rgba(15, 23, 42, 0.025);
+}
+
+.fn-daily-right #todayFeed {
+  max-height: none;
+  overflow: visible;
+  padding-right: 0;
+}
+
+.fn-feed-method-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.3;
+  margin-right: 6px;
+}
+
+.fn-feed-method-pill.is-gcash {
+  background: rgba(56, 189, 248, 0.16);
+  color: #38bdf8;
+}
+
+.fn-feed-method-pill.is-cash {
+  background: rgba(74, 222, 128, 0.16);
+  color: #4ade80;
+}
+
+body:not(.dark) .fn-feed-method-pill.is-gcash {
+  background: rgba(2, 132, 199, 0.12);
+  color: #0369a1;
+}
+
+body:not(.dark) .fn-feed-method-pill.is-cash {
+  background: rgba(21, 128, 61, 0.12);
+  color: #15803d;
+}
+
+@media (max-width: 960px) {
+  .fn-daily-right > .fn-card,
+  .fn-daily-right > .fn-kpi-card {
+    height: auto !important;
+    min-height: 0 !important;
+  }
+
+  .fn-today-scroll-box {
+    max-height: 260px;
+  }
 }
 
 /* ============================================================================

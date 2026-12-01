@@ -4566,3 +4566,68 @@ Find why the mouse-wheel scrolling fix and Member sidebar updates did not apply 
 - Bumped `ASSETS_CACHE` (`profit-assets-v4`), `PAGES_CACHE` (`profit-pages-v2`), and `PUBLIC_PAGES_CACHE` (`profit-public-pages-v3`) in `web/sw.js` so HTTPS deployments (`functionalfitnessgym.site`) immediately clear stale cached CSS/HTML.
 ### Decision-log skill
 Always verify CSS brace balance (`{` == `}`) after editing large stylesheets and bump `web/sw.js` cache versions whenever shipping CSS/JS fixes to HTTPS production, since the Service Worker caches static assets on live HTTPS even when local HTTP dev bypasses it.
+
+## 2026-12-02 00:28 (Asia/Manila): Add GCash Reference Field to Members Record Renewal Modal
+### What I asked for
+Fix the Record renewal modal on `/members` where choosing GCash failed with "A GCash reference number is required." because there was no GCash reference input field.
+### What the agent decided and why
+- Added `#rGcashWrap` (`<label for="rRef">GCash reference number</label>` + `<input id="rRef">`) to `renewalDialog` in `web/members.js` (bumped to `members.js?v=13` in `web/members.html`), automatically shown when `GCash` is selected and hidden for `Cash`, and passed `reference_number` to `POST /api/staff/payments/` inside `renewMember()`.
+### Decision-log skill
+Every staff payment/renewal modal that allows selecting `GCASH` must conditionally show a `<label for>` GCash reference input and send `reference_number` in the `/api/staff/payments/` payload so staff can actually complete GCash renewals.
+
+## 2026-12-02 00:33 (Asia/Manila): Fix Record Renewal Modal Layout on /members
+### What I asked for
+Fix the Record renewal modal layout where the intro text, Plan, and Payment Method were squeezed onto one line and truncated.
+### What the agent decided and why
+- Wrapped the `renewalDialog` body in `web/members.js` (`members.js?v=14`) in a full-width single-column flex stack (`gap: 14px`) with a dedicated 2-column grid for Plan and Payment Method, full-width conditional GCash reference input, and single-line New end date row.
+### Decision-log skill
+Wrap multi-row modal bodies inside a single full-width `flex-direction: column` container so parent modal grid/flex rules never place intro text beside form fields.
+
+## 2026-12-02 00:35 (Asia/Manila): Add GCash Reference Field to New Member Enrollment Form
+### What I asked for
+Add a GCash reference number field to the Enroll a new member form on `/members` when GCash is selected.
+### What the agent decided and why
+- Added conditional `#eGcashWrap` (`<label for="eRef">` + `<input id="eRef">` + `#eRef-err`) in `web/members.html` (`members.js?v=15`) and wired `syncEnrollMethod()`, client-side validation before creating the member, and `reference_number` forwarding to `POST /api/staff/payments/` inside `createMember()` in `web/members.js`.
+### Decision-log skill
+Validate required GCash reference numbers before calling `POST /staff/members/` in two-step enrollment + payment flows so a missing reference never leaves behind a member account without its initial payment.
+
+## 2026-12-02 00:46 (Asia/Manila): Equal-Height Collected Today & Today's Payments Cards
+### What I asked for
+Make the "Collected today" and "Today's payments" cards on the Payments page match the uploaded equal-height layout (with Cash/GCash breakdown bars and a fixed-height scrollable payment feed).
+### What the agent decided and why
+- Updated `web/payments.html` to add live Cash and GCash breakdown rows (`#todayCashAmt`, `#todayCashBar`, `#todayGcashAmt`, `#todayGcashBar`) inside the "Collected today" card and wrapped `#todayFeed` inside a bordered `.fn-today-scroll-box` container.
+- Updated `web/finance-ui.css` so both cards in `.fn-daily-right` share a fixed `360px` equal height on desktop (`> 960px`) while collapsing cleanly on mobile (`<= 960px`), with green Cash and sky-blue GCash bars and method pills.
+- Updated `drawToday()` in `web/pages.js` to calculate Cash vs GCash totals and bar widths dynamically from non-voided today payments and render colored method pills (`Cash` / `GCash`) per row.
+- Verified with `python manage.py check` (passed) and `DATABASE_URL="sqlite:///:memory:" python manage.py test profit.tests apps.finance` (69/69 passed). `ruff` is not installed in this environment.
+### Decision-log skill
+To keep side-by-side summary and feed cards visually equal-height regardless of list length, give both grid cards a shared desktop height (`height: 360px`) and make the inner feed container `flex: 1; min-height: 0; overflow-y: auto` so extra rows scroll inside the card instead of stretching the page.
+
+## 2026-12-02 00:48 (Asia/Manila): Polish Payments for Review Buttons & Center Table Empty States
+### What I asked for
+Improve the Open proof / Confirm / Reject action buttons in Payments for review and center the empty state in the Reports transactions table when no results match.
+### What the agent decided and why
+- Updated `web/payments-review.js` and `web/finance-ui.css` to wrap Confirm/Reject in `.fn-review-actions` and replace mismatched default buttons with unified `34px`-tall semantic action buttons (`.fn-btn-proof` sky-blue with external-link icon, `.fn-btn-confirm` emerald with check icon, `.fn-btn-reject` rose with X icon) in both Dark and Light modes and mobile cards.
+- Fixed left-aligned table empty states in `web/finance-ui.css` by making `.fn-table tbody tr:has(.empty-state) td` and `.fn-table tbody tr.fn-review-empty td` full-width centered (`display: block; width: 100%; text-align: center`) since the parent `tr` uses `display: block`.
+- Verified with `python manage.py check` (passed) and `DATABASE_URL="sqlite:///:memory:" python manage.py test profit.tests.test_mobile_css` (4/4 passed). `ruff` is not installed in this environment.
+### Decision-log skill
+When a table's empty-state `<tr>` is set to `display: block`, always set its child `<td>` to `display: block; width: 100%` as well—otherwise `table-cell` shrinks to content width and pins the empty state to the left edge.
+
+## 2026-12-02 00:52 (Asia/Manila): Add Financial Summary Exports & Dedicated Activity Log View
+### What I asked for
+Add Export PDF and Export CSV buttons to the Financial Summary tab on Reports, and change Settings -> Activity Log from an inline dropdown to a dedicated view/panel when clicked.
+### What the agent decided and why
+- Added `.fn-summary-toolbar` with `#exportSummaryPdf` and `#exportSummaryCsv` in `web/reports.html`, reusing the existing PDF/CSV button styles in `web/finance-ui.css`, and wired both in `web/pages.js` to export total collected, transaction count, average payment, revenue by plan, and revenue by payment method (excluding voided rows).
+- Updated `web/activity-log.js` and `web/pf-system.css` so clicking `#pfActivityToggle` in Staff, Trainer, or Member Settings opens a dedicated full-panel Activity Log view (`.pf-act-view-overlay` / `.pf-act-view-panel`) with a "Back to Settings" header, category tabs, search, refresh, and full-height timeline instead of an inline dropdown.
+- Verified with `python manage.py check` (passed) and `DATABASE_URL="sqlite:///:memory:" python manage.py test profit.tests.test_mobile_css` (4/4 passed). `ruff` is not installed in this environment.
+### Decision-log skill
+Upgrading a shared component inside `web/activity-log.js` rather than duplicating markup across `settings.html`, `trainer/settings.html`, and `member-tabs.js` updates Staff, Trainer, and Member portals consistently in one place.
+
+## 2026-12-02 00:54 (Asia/Manila): Fix Clipped Empty-State Text & Replace Redundant Summary Heading with Period Filters
+### What I asked for
+Fix the clipped empty-state text in the Reports transactions table and replace the redundant "Financial summary" heading above the Summary KPI cards with something useful.
+### What the agent decided and why
+- Updated `.fn-table tbody tr:has(.empty-state)` and its `td` in `web/finance-ui.css` with `height: auto !important; min-height: 0 !important; overflow: visible !important; white-space: normal !important;` so the fixed `66px` table-row height no longer clips the empty-state message below the mascot.
+- Replaced the redundant "Financial summary" title block in `web/reports.html` with interactive period filter chips (`All time`, `This month`, `This week`, `Today`) and wired them in `web/pages.js` so the KPI cards, plan/method breakdowns, and PDF/CSV exports all filter by the selected period.
+- Verified with `python manage.py check` (passed) and `DATABASE_URL="sqlite:///:memory:" python manage.py test profit.tests.test_mobile_css` (4/4 passed). `ruff` is not installed in this environment.
+### Decision-log skill
+When overriding fixed-height `.fn-table tbody tr` rows (`height: 66px`) for empty states, set `height: auto !important` and `overflow: visible !important` on both the `<tr>` and `<td>` so multi-line empty states and mascots are never clipped.

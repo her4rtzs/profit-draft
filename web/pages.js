@@ -499,20 +499,42 @@
         const drawToday = () => {
             const list = DB.payments.filter(p => p.status !== "voided" && toISO(p.date) === toISO(TODAY)).sort(newest);
             const total = list.reduce((s, p) => s + p.amount, 0);
+            const cashTotal = list
+                .filter(p => String(p.methodCode || p.method || "").toUpperCase() === "CASH")
+                .reduce((s, p) => s + p.amount, 0);
+            const gcashTotal = list
+                .filter(p => String(p.methodCode || p.method || "").toUpperCase() === "GCASH")
+                .reduce((s, p) => s + p.amount, 0);
+
             const todayTotal = $("#todayTotal");
             if (todayTotal) todayTotal.textContent = peso(total);
             const todayCount = $("#todayCount");
             if (todayCount) todayCount.textContent = `${list.length} payment${list.length === 1 ? "" : "s"} received today`;
+
+            const cashAmt = $("#todayCashAmt");
+            if (cashAmt) cashAmt.textContent = peso(cashTotal);
+            const gcashAmt = $("#todayGcashAmt");
+            if (gcashAmt) gcashAmt.textContent = peso(gcashTotal);
+            const cashBar = $("#todayCashBar");
+            if (cashBar) cashBar.style.width = `${total ? Math.round((cashTotal / total) * 100) : 0}%`;
+            const gcashBar = $("#todayGcashBar");
+            if (gcashBar) gcashBar.style.width = `${total ? Math.round((gcashTotal / total) * 100) : 0}%`;
+
             const todayFeed = $("#todayFeed");
             if (todayFeed) {
                 todayFeed.innerHTML = list.length ? list.map(p => {
                     const m = DB.member(p.memberId);
                     const name = m ? m.name : p.memberId;
                     const avaSrc = window.ProFitAvatar ? window.ProFitAvatar.resolve(m && m.photo, (m && m.email) || name || p.memberId) : "";
+                    const isGcash = String(p.methodCode || p.method || "").toUpperCase() === "GCASH";
+                    const pillCls = isGcash ? "is-gcash" : "is-cash";
                     return `
                     <li>
                         <div class="mini-avatar">${avaSrc ? `<img src="${avaSrc}" alt="">` : initials(name)}</div>
-                        <div class="grow"><strong>${esc(name)}</strong><small>${esc(planLabel(p.plan))}, ${esc(p.method)}</small></div>
+                        <div class="grow">
+                            <strong>${esc(name)}</strong>
+                            <small><span class="fn-feed-method-pill ${pillCls}">${esc(p.method)}</span>${esc(planLabel(p.plan))}</small>
+                        </div>
                         <span class="amt">${peso(p.amount)}</span>
                     </li>`;
                 }).join("") : `<li>${empty("fa-receipt", "No payments recorded today.")}</li>`;
@@ -750,18 +772,61 @@
                 </div>`).join("");
         };
 
-        const drawSummary = () => {
-            const all = DB.payments.filter(p => p.status !== "voided");
+        let summaryPeriod = "all";
+        const SUMMARY_LABELS = {
+            all: "All time",
+            month: "This month",
+            week: "This week",
+            today: "Today",
+        };
+        const filterBySummaryPeriod = (payments) => {
+            const settled = payments.filter(p => p.status !== "voided");
+            if (summaryPeriod === "all") return settled;
+            const todayIso = toISO(TODAY);
+            if (summaryPeriod === "today") return settled.filter(p => toISO(p.date) === todayIso);
+            if (summaryPeriod === "month") return settled.filter(p => toISO(p.date).slice(0, 7) === todayIso.slice(0, 7));
+            if (summaryPeriod === "week") {
+                const start = new Date(TODAY);
+                const day = start.getDay();
+                const diff = day === 0 ? 6 : day - 1;
+                start.setDate(start.getDate() - diff);
+                const mondayIso = toISO(start);
+                return settled.filter(p => {
+                    const d = toISO(p.date);
+                    return d >= mondayIso && d <= todayIso;
+                });
+            }
+            return settled;
+        };
+
+        const getSummaryData = () => {
+            const all = filterBySummaryPeriod(DB.payments);
             const total = all.reduce((s, p) => s + p.amount, 0);
+            const avg = all.length ? Math.round(total / all.length) : 0;
+            const byPlan = Object.entries(window.PLANS || {}).map(([k, p]) => [
+                p.label,
+                all.filter(x => x.plan === k).reduce((s, x) => s + x.amount, 0),
+                all.filter(x => x.plan === k).length,
+            ]);
+            const methodKeys = [...new Set([...METHODS, ...all.map(x => x.method).filter(Boolean)])];
+            const byMethod = methodKeys.map(m => [
+                m,
+                all.filter(x => x.method === m).reduce((s, x) => s + x.amount, 0),
+                all.filter(x => x.method === m).length,
+            ]);
+            return { all, total, avg, byPlan, byMethod, periodLabel: SUMMARY_LABELS[summaryPeriod] || "All time" };
+        };
+
+        const drawSummary = () => {
+            const { all, total, avg, byPlan, byMethod } = getSummaryData();
             $("#sumTotal").textContent = peso(total);
             $("#sumCount").textContent = all.length;
-            $("#sumAvg").textContent = peso(all.length ? Math.round(total / all.length) : 0);
-            bars($("#byPlan"), Object.entries(window.PLANS || {}).map(([k, p]) =>
-                [p.label, all.filter(x => x.plan === k).reduce((s, x) => s + x.amount, 0)]), total);
-            const methodKeys = [...new Set([...METHODS, ...all.map(x => x.method).filter(Boolean)])];
-            bars($("#byMethod"), methodKeys.map(m =>
-                [m, all.filter(x => x.method === m).reduce((s, x) => s + x.amount, 0)]), total);
+            $("#sumAvg").textContent = peso(avg);
+            bars($("#byPlan"), byPlan.map(([label, value]) => [label, value]), total);
+            bars($("#byMethod"), byMethod.map(([label, value]) => [label, value]), total);
         };
+
+        initChips($("#summaryPeriodChips"), p => { summaryPeriod = p; drawSummary(); });
 
         search.addEventListener("input", drawTx);
         methodSel.addEventListener("change", () => { method = methodSel.value; drawTx(); });
@@ -840,6 +905,87 @@
                     <tfoot><tr><td colspan="5">Total</td><td class="num">${peso(total)}</td></tr></tfoot>
                 </table>
                 <footer>Generated by ProFit. This report reflects the transactions currently filtered in the app.</footer>
+            </body></html>`;
+
+            const frame = document.createElement("iframe");
+            frame.setAttribute("aria-hidden", "true");
+            frame.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0;opacity:0";
+            document.body.appendChild(frame);
+            const fdoc = frame.contentDocument || frame.contentWindow.document;
+            fdoc.open(); fdoc.write(doc); fdoc.close();
+            setTimeout(() => {
+                frame.contentWindow.focus();
+                frame.contentWindow.print();
+                toast("Choose “Save as PDF” in the print dialog");
+                setTimeout(() => frame.remove(), 60000);
+            }, 350);
+        });
+
+        $("#exportSummaryCsv")?.addEventListener("click", () => {
+            const { all, total, avg, byPlan, byMethod, periodLabel } = getSummaryData();
+            if (!all.length) return toast("There is nothing to export yet.", true);
+            const q = v => `"${String(v).replace(/"/g, '""')}"`;
+            const lines = [
+                ["Section", "Label", "Transactions", "Amount (PHP)"].map(q).join(","),
+                ["Period", periodLabel, all.length, total].map(q).join(","),
+                ["Overview", "Total collected", all.length, total].map(q).join(","),
+                ["Overview", "Average payment", all.length, avg].map(q).join(","),
+                ...byPlan.map(([label, amt, cnt]) => ["Revenue by plan", label, cnt, amt].map(q).join(",")),
+                ...byMethod.map(([label, amt, cnt]) => ["Revenue by method", label, cnt, amt].map(q).join(",")),
+            ];
+            const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8" });
+            const a = document.createElement("a");
+            a.href = URL.createObjectURL(blob);
+            a.download = "profit-financial-summary.csv";
+            a.click();
+            URL.revokeObjectURL(a.href);
+            toast("Financial summary exported");
+        });
+
+        $("#exportSummaryPdf")?.addEventListener("click", () => {
+            const { all, total, avg, byPlan, byMethod, periodLabel } = getSummaryData();
+            if (!all.length) return toast("There is nothing to export yet.", true);
+            const gyml = document.getElementById("gymNameTxt")?.textContent || "ProFit";
+            const escHtml = v => String(v ?? "").replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+            const pct = v => total ? `${Math.round((v / total) * 100)}%` : "0%";
+            const doc = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Financial summary</title><style>
+                @page { size: A4; margin: 18mm 14mm; }
+                * { box-sizing: border-box; }
+                body { margin: 0; font-family: "Segoe UI", Arial, Helvetica, sans-serif; color: #14181f; font-size: 11px; }
+                header { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; border-bottom: 2px solid #b8891c; padding-bottom: 10px; margin-bottom: 16px; }
+                h1 { margin: 0 0 3px; font-size: 20px; letter-spacing: -.02em; }
+                h2 { margin: 18px 0 8px; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: #334155; }
+                .meta { color: #5b6472; font-size: 10px; }
+                .chips { display: flex; gap: 26px; margin-bottom: 14px; }
+                .chip b { display: block; font-size: 16px; }
+                .chip span { color: #5b6472; font-size: 9px; text-transform: uppercase; letter-spacing: .07em; }
+                table { width: 100%; border-collapse: collapse; margin-bottom: 12px; }
+                th { text-align: left; font-size: 9px; text-transform: uppercase; letter-spacing: .08em; color: #5b6472; border-bottom: 1px solid #c9ced6; padding: 6px 8px; }
+                td { padding: 7px 8px; border-bottom: 1px solid #eceef1; }
+                th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
+                footer { margin-top: 22px; padding-top: 8px; border-top: 1px solid #eceef1; color: #8a919d; font-size: 9px; }
+            </style></head><body>
+                <header>
+                    <div><h1>${escHtml(gyml)} — Financial summary</h1>
+                    <div class="meta">${escHtml(periodLabel)} · generated ${new Date().toLocaleString()}</div></div>
+                    <div class="meta">${all.length} transaction${all.length === 1 ? "" : "s"}</div>
+                </header>
+                <div class="chips">
+                    <div class="chip"><b>${peso(total)}</b><span>Total collected</span></div>
+                    <div class="chip"><b>${all.length}</b><span>Transactions</span></div>
+                    <div class="chip"><b>${peso(avg)}</b><span>Average payment</span></div>
+                </div>
+                <h2>Revenue by plan</h2>
+                <table>
+                    <thead><tr><th>Plan</th><th class="num">Transactions</th><th class="num">Share</th><th class="num">Amount</th></tr></thead>
+                    <tbody>${byPlan.map(([label, amt, cnt]) => `<tr><td>${escHtml(label)}</td><td class="num">${cnt}</td><td class="num">${pct(amt)}</td><td class="num">${peso(amt)}</td></tr>`).join("")}</tbody>
+                </table>
+                <h2>Revenue by payment method</h2>
+                <table>
+                    <thead><tr><th>Method</th><th class="num">Transactions</th><th class="num">Share</th><th class="num">Amount</th></tr></thead>
+                    <tbody>${byMethod.map(([label, amt, cnt]) => `<tr><td>${escHtml(label)}</td><td class="num">${cnt}</td><td class="num">${pct(amt)}</td><td class="num">${peso(amt)}</td></tr>`).join("")}</tbody>
+                </table>
+                <footer>Generated by ProFit. Voided desk payments and unapproved claims are excluded.</footer>
             </body></html>`;
 
             const frame = document.createElement("iframe");

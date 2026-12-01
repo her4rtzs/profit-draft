@@ -58,6 +58,41 @@
 
     const sub = toggle.querySelector("[data-act-sub]");
 
+    // Keep the legacy inline drawer hidden; Activity Log opens in its own dedicated view panel.
+    drawer.hidden = true;
+
+    let overlay = document.getElementById("pfActivityViewOverlay");
+    if (!overlay) {
+      overlay = document.createElement("div");
+      overlay.id = "pfActivityViewOverlay";
+      overlay.className = "pf-act-view-overlay";
+      overlay.setAttribute("role", "dialog");
+      overlay.setAttribute("aria-modal", "true");
+      overlay.setAttribute("aria-labelledby", "pfActViewTitle");
+      overlay.hidden = true;
+      overlay.innerHTML = `<div class="pf-act-view-panel" id="pfActivityViewPanel"></div>`;
+      document.body.appendChild(overlay);
+    }
+    const panel = overlay.querySelector("#pfActivityViewPanel");
+
+    function closeView() {
+      if (overlay.hidden) return;
+      overlay.hidden = true;
+      toggle.setAttribute("aria-expanded", "false");
+      toggle.focus();
+    }
+
+    function openView() {
+      overlay.hidden = false;
+      toggle.setAttribute("aria-expanded", "true");
+      if (!state.loaded) {
+        load(false);
+      } else {
+        render();
+      }
+      panel.querySelector("[data-act-close]")?.focus();
+    }
+
     function render() {
       const counts = state.counts || {};
       const q = state.query.trim().toLowerCase();
@@ -125,7 +160,20 @@
         `).join("");
       }
 
-      drawer.innerHTML = `
+      panel.innerHTML = `
+        <div class="pf-act-view-bar">
+          <button type="button" class="pf-act-back" data-act-close>
+            <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+            <span>Back to Settings</span>
+          </button>
+          <div class="pf-act-view-title">
+            <h2 id="pfActViewTitle">Activity Log</h2>
+            <p>Your recent sign-ins, actions, and account updates.</p>
+          </div>
+          <button type="button" class="pf-act-close-x" data-act-close aria-label="Close Activity Log">
+            <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+          </button>
+        </div>
         <div class="pf-act-head">
           <div class="pf-act-pills" role="tablist" aria-label="Filter activity log">
             ${pills.map(([key, lbl, num]) => `
@@ -148,7 +196,7 @@
       `;
 
       if (q) {
-        const inp = drawer.querySelector("[data-act-search]");
+        const inp = panel.querySelector("[data-act-search]");
         if (inp) {
           inp.focus();
           inp.setSelectionRange(inp.value.length, inp.value.length);
@@ -181,7 +229,11 @@
       }
     }
 
-    drawer.addEventListener("click", e => {
+    overlay.addEventListener("click", e => {
+      if (e.target === overlay || e.target.closest("[data-act-close]")) {
+        closeView();
+        return;
+      }
       const catBtn = e.target.closest("[data-act-cat]");
       if (catBtn) {
         state.cat = catBtn.dataset.actCat || "all";
@@ -193,18 +245,20 @@
       }
     });
 
-    drawer.addEventListener("input", e => {
+    overlay.addEventListener("input", e => {
       if (e.target.matches("[data-act-search]")) {
         state.query = e.target.value || "";
         render();
       }
     });
 
+    document.addEventListener("keydown", e => {
+      if (e.key === "Escape" && !overlay.hidden) closeView();
+    });
+
     toggle.addEventListener("click", () => {
-      const open = drawer.hidden;
-      drawer.hidden = !open;
-      toggle.setAttribute("aria-expanded", open ? "true" : "false");
-      if (open) load(false);
+      if (overlay.hidden) openView();
+      else closeView();
     });
   }
 

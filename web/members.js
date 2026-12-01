@@ -52,8 +52,13 @@
   const refreshFromServer = async () => {
     if (!(await DB.sync(false))) throw new Error("Saved, but the list could not be refreshed. Reload the page.");
   };
-  async function createMember({ name, email, phone = "", address = "", plan, method, start = today(), recordPayment = true, confirmDuplicatePhone = false }) {
+  async function createMember({ name, email, phone = "", address = "", plan, method, referenceNumber = "", start = today(), recordPayment = true, confirmDuplicatePhone = false }) {
     if (!PLANS[plan]) throw new Error("This plan is no longer available. Choose another plan.");
+    const methodCode = METHOD_CODE[method] || "CASH";
+    const cleanedRef = String(referenceNumber || "").trim();
+    if (recordPayment && methodCode === "GCASH" && !cleanedRef) {
+      throw new Error("A GCash reference number is required.");
+    }
     const password = tempPassword();
     // With a payment, the payments endpoint starts the membership. Without one,
     // the create call starts it directly so no payment row is invented.
@@ -62,7 +67,9 @@
     if (!recordPayment) { body.plan = plan; body.start_date = iso(start); }
     const created = await ProFitAPI.post("/staff/members/", body);
     if (recordPayment) {
-      await ProFitAPI.post("/staff/payments/", { member_id: created.id, plan, method: METHOD_CODE[method] || "CASH" });
+      const payPayload = { member_id: created.id, plan, method: methodCode };
+      if (methodCode === "GCASH") payPayload.reference_number = cleanedRef;
+      await ProFitAPI.post("/staff/payments/", payPayload);
     }
     await refreshFromServer();
     const m = DB.members.find(x => x.serverId === created.id);
@@ -71,9 +78,16 @@
       tag: "member:" + created.id });
     return { member: m, password };
   }
-  async function renewMember(m, plan, method) {
+  async function renewMember(m, plan, method, referenceNumber = "") {
     if (!m.serverId) throw new Error("This member is not on the server yet.");
-    const res = await ProFitAPI.post("/staff/payments/", { member_id: m.serverId, plan, method: METHOD_CODE[method] || "CASH" });
+    const methodCode = METHOD_CODE[method] || "CASH";
+    const payload = { member_id: m.serverId, plan, method: methodCode };
+    if (methodCode === "GCASH") {
+      const cleanedRef = String(referenceNumber || "").trim();
+      if (!cleanedRef) throw new Error("A GCash reference number is required.");
+      payload.reference_number = cleanedRef;
+    }
+    const res = await ProFitAPI.post("/staff/payments/", payload);
     await refreshFromServer();
     const fresh = DB.member(m.id) || m;
     const p = res.payment;
@@ -631,22 +645,39 @@
     const { box } = modal({
       title: `Record renewal for ${m.name}`,
       confirmText: "Record renewal",
-      body: `<p class="pp-muted">Current end date: <strong>${esc(fmt(m.end))}</strong>. The new period starts ${m.end >= today() ? "after it" : "today"}.</p>
-        <div class="pp-form-grid">
-          <div class="pp-field"><label for="rPlan">Plan</label><select id="rPlan">${PLAN_KEYS.map(k => `<option value="${k}" ${k === m.plan ? "selected" : ""}>${esc(PLANS[k].label)} · ${money(PLANS[k].price)}</option>`).join("")}</select></div>
-          <div class="pp-field"><label for="rMethod">Payment method</label><select id="rMethod">${METHODS.map(x => `<option>${esc(x)}</option>`).join("")}</select></div>
+      body: `<div style="display:flex;flex-direction:column;gap:14px;width:100%;">
+        <p class="pp-muted" style="margin:0;">Current end date: <strong>${esc(fmt(m.end))}</strong>. The new period starts ${m.end >= today() ? "after it" : "today"}.</p>
+        <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;width:100%;">
+          <div class="pp-field" style="min-width:0;"><label for="rPlan">Plan</label><select id="rPlan">${PLAN_KEYS.map(k => `<option value="${k}" ${k === m.plan ? "selected" : ""}>${esc(PLANS[k].label)} · ${money(PLANS[k].price)}</option>`).join("")}</select></div>
+          <div class="pp-field" style="min-width:0;"><label for="rMethod">Payment method</label><select id="rMethod">${METHODS.map(x => `<option>${esc(x)}</option>`).join("")}</select></div>
         </div>
-        <p class="pp-note-line"><i class="fa-regular fa-calendar-check" aria-hidden="true"></i> New end date: <strong id="rEnd"></strong></p>`,
+        <div class="pp-field" id="rGcashWrap" hidden style="width:100%;">
+          <label for="rRef">GCash reference number</label>
+          <input id="rRef" type="text" inputmode="numeric" maxlength="64" placeholder="10 to 13 digit GCash ref">
+        </div>
+        <p class="pp-note-line" style="margin:0;display:flex;align-items:center;gap:6px;"><i class="fa-regular fa-calendar-check" aria-hidden="true"></i> <span>New end date: <strong id="rEnd"></strong></span></p>
+      </div>`,
       onConfirm: async dlg => {
-        const { payment, end } = await renewMember(m, dlg.querySelector("#rPlan").value, dlg.querySelector("#rMethod").value);
+        const plan = dlg.querySelector("#rPlan").value;
+        const method = dlg.querySelector("#rMethod").value;
+        const ref = dlg.querySelector("#rRef")?.value || "";
+        const { payment, end } = await renewMember(m, plan, method, ref);
         state.subtab = "payments";
         renderAll();
         toast(`Renewal recorded for ${money(payment.amount)}. Valid until ${fmt(end)}.`);
       }
     });
     const update = () => { box.querySelector("#rEnd").textContent = fmt(addDays(base, PLANS[box.querySelector("#rPlan").value].days)); };
+    const syncMethod = () => {
+      const isGcash = (METHOD_CODE[box.querySelector("#rMethod").value] || "CASH") === "GCASH";
+      const wrap = box.querySelector("#rGcashWrap");
+      if (wrap) wrap.hidden = !isGcash;
+      if (isGcash) box.querySelector("#rRef")?.focus();
+    };
     box.querySelector("#rPlan").addEventListener("change", update);
+    box.querySelector("#rMethod").addEventListener("change", syncMethod);
     update();
+    syncMethod();
   }
   async function saveEdit(form) {
     const m = DB.member(state.selectedId);
@@ -925,6 +956,8 @@
     const address = $("eAddress").value.trim(), start = $("eStart").value, method = $("eMethod").value;
     const plan = document.querySelector('input[name="ePlan"]:checked')?.value;
     const record = $("eRecord").checked;
+    const ref = ($("eRef")?.value || "").trim();
+    const isGcash = (METHOD_CODE[method] || "CASH") === "GCASH";
     let ok = true;
     if (!validFullName(name)) { setErr("eName", "Enter your first and last name."); ok = false; }
     if (!validEmail(email)) { setErr("eEmail", "Enter a valid email address."); ok = false; }
@@ -932,6 +965,7 @@
     if (!validPhone(phone)) { setErr("ePhone", "Enter a valid mobile number."); ok = false; }
     if (!start) { setErr("eStart", "Choose a start date."); ok = false; }
     if (!plan) { setErr("ePlan", "Choose a plan."); ok = false; }
+    if (record && isGcash && !ref) { setErr("eRef", "Enter the 10 to 13 digit GCash reference number."); ok = false; }
     if (!ok) return toast("Please fix the highlighted fields.", true);
     const submitBtn = form.querySelector('button[type="submit"]');
     const runEnroll = async (confirmDuplicatePhone = false) => {
@@ -944,6 +978,7 @@
           address,
           plan,
           method,
+          referenceNumber: ref,
           start: parseISO(start),
           recordPayment: record,
           confirmDuplicatePhone
@@ -975,8 +1010,18 @@
     };
     await runEnroll(false);
   });
-  $("enrollForm").addEventListener("change", e => { if (e.target.name === "ePlan") updateEnrollAmount(); });
-  $("enrollForm").addEventListener("reset", () => setTimeout(fillEnrollDefaults, 0));
+  const syncEnrollMethod = () => {
+    const wrap = $("eGcashWrap");
+    if (!wrap) return;
+    const show = Boolean($("eRecord")?.checked) && (METHOD_CODE[$("eMethod")?.value] || "CASH") === "GCASH";
+    wrap.hidden = !show;
+  };
+  $("enrollForm").addEventListener("change", e => {
+    if (e.target.name === "ePlan") updateEnrollAmount();
+    if (e.target.id === "eMethod" || e.target.id === "eRecord") syncEnrollMethod();
+  });
+  $("enrollForm").addEventListener("reset", () => setTimeout(() => { fillEnrollDefaults(); syncEnrollMethod(); }, 0));
+  syncEnrollMethod();
 
   // Top bar search opens this page with ?q=... and dashboard donut opens with ?plan=...
   const urlParams = new URLSearchParams(location.search);

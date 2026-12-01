@@ -225,6 +225,11 @@
             <div class="pp-field"><label for="eMethod">Payment method</label><select id="eMethod"></select></div>
             <div class="pp-field"><label for="eAmount">Amount due</label><input id="eAmount" readonly></div>
           </div>
+          <div class="pp-field" id="eGcashWrap" hidden>
+            <label for="eRef">GCash reference number <span class="req" aria-hidden="true">*</span></label>
+            <input id="eRef" type="text" inputmode="numeric" maxlength="64" placeholder="10 to 13 digit GCash ref">
+            <small class="pp-err" id="eRef-err" hidden></small>
+          </div>
           <label class="pp-switch-row" for="eRecord">
             <span class="pp-switch-label">Record the first payment now</span>
             <span class="pp-switch-ctrl">
@@ -246,7 +251,7 @@
   <script src="sidebar.js?v=21"></script>
   <script src="data.js"></script>
   <script src="pf-common.js"></script>
-  <script src="members.js?v=12"></script>
+  <script src="members.js?v=15"></script>
   <script src="portal-fx.js?v=2"></script>
   <script src="change-password.js?v=4" defer></script>
   <script src="notifications-live.js?v=2" defer></script>
