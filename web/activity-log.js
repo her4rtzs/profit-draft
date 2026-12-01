@@ -139,13 +139,13 @@
             <div class="pf-act-date">${esc(g.label)}</div>
             <div class="pf-act-list">
               ${g.rows.map(it => {
-                const icoClass = String(it.icon || "fa-clock-rotate-left").startsWith("fa-brands ")
-                  ? it.icon
-                  : `fa-solid ${it.icon || "fa-clock-rotate-left"}`;
-                const safeHref = (it.link && typeof it.link === "string" && it.link.startsWith("/") && !it.link.startsWith("//"))
-                  ? it.link
-                  : "";
-                return `<div class="pf-act-row">
+          const icoClass = String(it.icon || "fa-clock-rotate-left").startsWith("fa-brands ")
+            ? it.icon
+            : `fa-solid ${it.icon || "fa-clock-rotate-left"}`;
+          const safeHref = (it.link && typeof it.link === "string" && it.link.startsWith("/") && !it.link.startsWith("//"))
+            ? it.link
+            : "";
+          return `<div class="pf-act-row">
                   <span class="pf-act-ico tone-${esc(it.tone || "slate")}" aria-hidden="true"><i class="${esc(icoClass)}"></i></span>
                   <div class="pf-act-copy">
                     <strong>${esc(it.title)}</strong>
@@ -154,7 +154,7 @@
                   </div>
                   ${safeHref ? `<a class="pf-act-go" href="${esc(safeHref)}" aria-label="Open page"><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></a>` : ""}
                 </div>`;
-              }).join("")}
+        }).join("")}
             </div>
           </div>
         `).join("");
