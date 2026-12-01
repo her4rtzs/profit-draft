@@ -597,3 +597,23 @@
     showHint();
   }
 })();
+
+(function () {
+  async function loadLiveGcashQr() {
+    const imgs = document.querySelectorAll(".pf-gcash-qr-thumb img, .pf-gcash-qr-modal-img");
+    if (!imgs.length || !window.ProFitAPI) return;
+    try {
+      const res = await window.ProFitAPI.get("/gcash-qr/", { silent: true });
+      if (!res || !res.image_data) return;
+      imgs.forEach(img => { img.src = res.image_data; });
+      document.querySelectorAll('a[download="profit-gcash-qr.jpg"]').forEach(a => {
+        a.href = res.image_data;
+      });
+    } catch { /* keep bundled default QR */ }
+  }
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", loadLiveGcashQr);
+  } else {
+    loadLiveGcashQr();
+  }
+})();

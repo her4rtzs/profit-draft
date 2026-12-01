@@ -444,3 +444,48 @@ def revenue_analytics(*, period="month", year=None, anchor_date=None, offset=0):
         "peak": peak,
         "empty": total == 0,
     }
+
+
+_MAX_QR_DATA_URL_LEN = 1_350_000
+_ALLOWED_QR_PREFIXES = (
+    "data:image/png;base64,",
+    "data:image/jpeg;base64,",
+    "data:image/jpg;base64,",
+    "data:image/webp;base64,",
+)
+
+
+def get_gcash_qr_data() -> str:
+    """Return the Owner-configured GCash QR data URL, or '' to use the bundled default."""
+    from .models import GcashQrSetting
+
+    try:
+        row = GcashQrSetting.objects.order_by("-updated_at", "-pk").first()
+    except (OperationalError, ProgrammingError):
+        return ""
+    return (row.image_data or "") if row else ""
+
+
+def update_gcash_qr(image_data, *, updated_by=None) -> str:
+    """Save or clear the Owner-configured GCash QR data URL."""
+    from .models import GcashQrSetting
+
+    if image_data is None:
+        cleaned = ""
+    elif not isinstance(image_data, str):
+        raise ValidationError("QR photo must be an image.")
+    else:
+        cleaned = image_data.strip()
+
+    if cleaned:
+        if not cleaned.startswith(_ALLOWED_QR_PREFIXES):
+            raise ValidationError("Please upload a PNG, JPG, or WebP QR image.")
+        if len(cleaned) > _MAX_QR_DATA_URL_LEN:
+            raise ValidationError("That QR photo is too large. Please pick one under 900 KB.")
+
+    row, _ = GcashQrSetting.objects.update_or_create(
+        pk=1,
+        defaults={"image_data": cleaned, "updated_by": updated_by},
+    )
+    return row.image_data
+

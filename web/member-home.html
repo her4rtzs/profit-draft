@@ -16,7 +16,7 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
   <link rel="stylesheet" href="styles.css">
   <script src="config.js?v=11"></script>
-  <script src="api.js?v=7"></script>
+  <script src="api.js?v=8"></script>
   <script src="auth.js?v=7"></script>
   <link rel="stylesheet" href="pro-theme.css">
   <link rel="stylesheet" href="finance-ui.css?v=37">
@@ -1779,7 +1779,7 @@
           const s = String(st || "").toUpperCase();
           if (s === "ACTIVE" || s === "PAID" || s === "CONFIRMED") return "is-active";
           if (s === "EXPIRING_SOON" || s === "PENDING") return "is-expiring";
-          if (s === "EXPIRED" || s === "FAILED" || s === "REJECTED") return "is-expired";
+          if (s === "EXPIRED" || s === "FAILED" || s === "REJECTED" || s === "VOIDED") return "is-expired";
           return "is-pending";
         }
 
@@ -1873,14 +1873,14 @@
             if (!paymentItems.length) {
               payRoot.innerHTML = `<div class="pf-state-box"><i class="fa-solid fa-receipt" style="font-size:22px"></i><strong>No payment history yet</strong><span>Cash and GCash payments appear here as Pending, Confirmed, or Rejected.</span></div>`;
             } else {
-              payRoot.innerHTML = `<div class="pf-table-wrap"><table class="pf-table"><thead><tr><th>Reference</th><th>Plan</th><th>Date</th><th>Method</th><th>Amount</th><th>Status</th><th>Receipt</th></tr></thead><tbody>${paymentItems.map(x => `<tr><td><strong>${eh(x.reference || "Payment")}</strong></td><td>${eh(x.plan || "Membership")}</td><td>${eh(date(x.date))}</td><td>${eh(x.method || "Online")}</td><td><strong>${eh(x.amountFormatted || x.amount)}</strong></td><td><span class="pf-status-badge ${statusBadgeClass(x.status || "PAID")}">${eh(formatStatusLabel(x.status || "PAID"))}</span></td><td><button type="button" class="member-receipt" data-receipt="${eh(x.reference || "Payment")}" data-when="${eh(x.date)}" data-method="${eh(x.method || "Online")}" data-amount="${eh(x.amountFormatted || x.amount || "")}"><i class="fa-solid fa-receipt" aria-hidden="true"></i> Receipt</button></td></tr>`).join("")}</tbody></table></div>`;
+              payRoot.innerHTML = `<div class="pf-table-wrap"><table class="pf-table"><thead><tr><th>Reference</th><th>Plan</th><th>Date</th><th>Method</th><th>Amount</th><th>Status</th><th>Receipt</th></tr></thead><tbody>${paymentItems.map(x => `<tr><td><strong>${eh(x.reference || "Payment")}</strong></td><td>${eh(x.plan || "Membership")}</td><td>${eh(date(x.date))}</td><td>${eh(x.method || "Online")}</td><td><strong>${eh(x.amountFormatted || x.amount)}</strong></td><td><span class="pf-status-badge ${statusBadgeClass(x.status || "PAID")}">${eh(formatStatusLabel(x.status || "PAID"))}</span>${x.reason ? `<small style="display:block;color:var(--muted,#94a3b8);margin-top:4px;">${eh(x.reason)}</small>` : ""}</td><td><button type="button" class="member-receipt" data-receipt="${eh(x.reference || "Payment")}" data-when="${eh(x.date)}" data-method="${eh(x.method || "Online")}" data-amount="${eh(x.amountFormatted || x.amount || "")}"><i class="fa-solid fa-receipt" aria-hidden="true"></i> Receipt</button></td></tr>`).join("")}</tbody></table></div>`;
             }
           }
 
           // Attendance dates from the API are already "YYYY-MM-DD" strings; use date()
           // which calls localDateStr() internally to avoid the UTC midnight shift.
           list("attendanceList", attendanceItems, "No attendance records yet.", x => `<span><b>${date(localDateStr(x.date))}</b><small>${safe(x.location || "Gym check-in")}</small></span><i class="fa-solid fa-arrow-right"></i>`);
-          list("paymentList", paymentItems, "No payment records yet.", x => `<span><b>${safe(x.reference || "Payment")}</b><small>${date(x.date)} · ${safe(x.method)} · ${safe(formatStatusLabel(x.status || "PAID"))}</small></span><strong>${safe(x.amountFormatted || x.amount)}</strong><button type="button" class="member-receipt" data-receipt="${safe(x.reference || "Payment")}" data-when="${safe(x.date)}" data-method="${safe(x.method)}" data-amount="${safe(x.amountFormatted || x.amount || "")}"><i class="fa-solid fa-receipt" aria-hidden="true"></i> Receipt</button>`);
+          list("paymentList", paymentItems, "No payment records yet.", x => `<span><b>${safe(x.reference || "Payment")}</b><small>${date(x.date)} · ${safe(x.method)} · ${safe(formatStatusLabel(x.status || "PAID"))}${x.reason ? ` (${safe(x.reason)})` : ""}</small></span><strong>${safe(x.amountFormatted || x.amount)}</strong><button type="button" class="member-receipt" data-receipt="${safe(x.reference || "Payment")}" data-when="${safe(x.date)}" data-method="${safe(x.method)}" data-amount="${safe(x.amountFormatted || x.amount || "")}"><i class="fa-solid fa-receipt" aria-hidden="true"></i> Receipt</button>`);
           // Store attendance days as local YYYY-MM-DD strings so the calendar and
           // syncMemberChrome todayKey comparison are timezone-consistent.
           window.__pfAttendanceDays = attendanceItems.map(x => localDateStr(x.date));

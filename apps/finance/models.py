@@ -116,3 +116,21 @@ class PlanPrice(models.Model):
         return f"PlanPrice<{self.plan}={self.price_centavos}>"
 
 
+class GcashQrSetting(models.Model):
+    """Owner-configurable GCash QR image stored as a base64 data URL (serverless-safe)."""
+
+    image_data = models.TextField(blank=True, default="")
+    updated_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="+",
+    )
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return f"GcashQrSetting<custom={bool(self.image_data)}>"
+
+
+

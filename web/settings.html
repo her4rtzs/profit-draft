@@ -715,6 +715,76 @@
       color: #2a2418;
     }
 
+    .st-file-input {
+      box-sizing: border-box;
+      width: 100%;
+      max-width: 100%;
+      padding: 8px 10px;
+      border-radius: 12px;
+      border: 1.5px dashed var(--border, #263B63);
+      background: var(--bg, #070B18);
+      color: var(--muted, #9FB0D6);
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .st-file-input::file-selector-button {
+      margin-right: 12px;
+      padding: 8px 14px;
+      border-radius: 9px;
+      border: 1px solid rgba(245, 197, 24, 0.45);
+      background: rgba(245, 197, 24, 0.14);
+      color: var(--gold, #F5C518);
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .st-file-input::file-selector-button:hover {
+      background: rgba(245, 197, 24, 0.24);
+      border-color: var(--gold, #F5C518);
+    }
+
+    body:not(.dark) .st-file-input {
+      background: #F7F8FC;
+      border-color: #cbd5e1;
+      color: #4A5878;
+    }
+
+    body:not(.dark) .st-file-input::file-selector-button {
+      background: #fffbeb;
+      border-color: #d97706;
+      color: #8A6A00;
+    }
+
+    .st-ghost-btn {
+      width: 100%;
+      height: 42px;
+      border-radius: 10px;
+      border: 1px solid var(--border, #263B63);
+      background: transparent;
+      color: var(--text, #F4F6FB);
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .st-ghost-btn:hover {
+      background: rgba(255, 255, 255, 0.06);
+      border-color: var(--muted, #9FB0D6);
+    }
+
+    body:not(.dark) .st-ghost-btn {
+      border-color: #cbd5e1;
+      color: #0B1530;
+    }
+
+    body:not(.dark) .st-ghost-btn:hover {
+      background: rgba(11, 21, 48, 0.05);
+    }
+
     .st-save-btn {
       width: 100%;
       height: 42px;
@@ -954,6 +1024,33 @@
                       max="500000" step="1" required></div>
                 </div>
                 <button type="submit" class="st-save-btn" id="savePlanPricesBtn">Save subscription prices</button>
+              </form>
+            </div>
+
+            <!-- Owner-only: GCash Payment QR -->
+            <button class="st-row" type="button" id="stQrToggle" aria-expanded="false"
+              aria-controls="gcashQrDrawer" hidden>
+              <div class="st-row-lead">
+                <span class="st-row-ico" aria-hidden="true"><i class="fa-solid fa-qrcode"></i></span>
+                <div class="st-row-copy"><span>GCash Payment QR</span><small id="stQrSub">Default QR code</small></div>
+              </div>
+              <span class="st-row-end"><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></span>
+            </button>
+            <div class="st-drawer" id="gcashQrDrawer" hidden>
+              <p class="st-drawer-note">Updates the GCash QR photo shown to members and cashiers across the portal.</p>
+              <form id="gcashQrForm" style="display:flex;flex-direction:column;gap:14px;" novalidate>
+                <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
+                  <img id="stQrPreview" src="img/gcash-qr.jpg" alt="Current GCash payment QR code"
+                    style="width:96px;height:96px;flex:none;object-fit:contain;border-radius:12px;background:#fff;padding:6px;border:1px solid var(--border,rgba(255,255,255,.12));">
+                  <div class="st-field" style="flex:1 1 220px;min-width:0;">
+                    <label for="stQrFile">Upload new QR photo (PNG, JPG, WebP)</label>
+                    <input type="file" class="st-file-input" id="stQrFile" accept="image/png,image/jpeg,image/webp">
+                  </div>
+                </div>
+                <div style="display:flex;gap:10px;flex-wrap:wrap;">
+                  <button type="submit" class="st-save-btn" id="saveQrBtn" style="flex:1 1 180px;">Save QR photo</button>
+                  <button type="button" class="st-ghost-btn" id="resetQrBtn" style="flex:1 1 150px;">Reset to default</button>
+                </div>
               </form>
             </div>
 
@@ -1244,7 +1341,7 @@
   <script src="layout.js?v=27"></script>
   <script src="sidebar.js?v=21"></script>
   <script src="data.js?v=3"></script>
-  <script src="settings.js?v=21"></script>
+  <script src="settings.js?v=22"></script>
   <script src="portal-fx.js?v=2"></script>
   <script src="/static/js/install-help.js" defer></script>
   <script src="change-password.js?v=4" defer></script>

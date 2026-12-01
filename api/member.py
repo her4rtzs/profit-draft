@@ -5,6 +5,7 @@ import base64
 import binascii
 from datetime import timedelta
 
+from django.db import OperationalError, ProgrammingError
 from django.utils import timezone
 from rest_framework import status
 from rest_framework.exceptions import NotFound
@@ -245,26 +246,54 @@ class MemberMeView(APIView):
             PaymentClaim.Status.REJECTED: "Rejected",
         }
         payment_history = [{
+            "_sort": p.created_at.timestamp(),
             "reference": f"PF-{p.pk:06d}",
             "date": timezone.localdate(p.created_at).isoformat(),
             "method": "Online",
             "status": p.status,
+            "reason": "",
             "plan": (p.subscription.plan.title() if p.subscription and p.subscription.plan else "Membership"),
             "durationDays": PLAN_DAYS.get((p.subscription.plan or "").lower()) if p.subscription else None,
             "amount_centavos": p.amount_centavos,
             "amountFormatted": f"₱{p.amount_centavos / 100:,.2f}",
         } for p in all_payments]
         payment_history += [{
+            "_sort": c.created_at.timestamp(),
             "reference": f"G-{c.pk:06d}",
             "date": timezone.localdate(c.created_at).isoformat(),
             "method": "GCash",
             "status": claim_status.get(c.status, c.status),
+            "reason": c.reject_reason if c.status == PaymentClaim.Status.REJECTED else "",
             "plan": c.plan.title() if c.plan else "Membership",
             "durationDays": PLAN_DAYS.get(c.plan) if c.plan else None,
             "amount_centavos": c.amount_centavos,
             "amountFormatted": f"₱{c.amount_centavos / 100:,.2f}",
         } for c in PaymentClaim.objects.filter(member=profile).order_by("-created_at", "-id")[:30]]
-        payment_history.sort(key=lambda row: row["date"], reverse=True)
+        try:
+            manual_rows = list(ManualPayment.objects.filter(member=profile).order_by("-paid_on", "-id")[:30])
+        except (OperationalError, ProgrammingError):
+            manual_rows = []
+        payment_history += [{
+            "_sort": mp.created_at.timestamp(),
+            "reference": f"D-{mp.pk:06d}",
+            "date": mp.paid_on.isoformat(),
+            "method": "GCash" if mp.method == ManualPayment.Method.GCASH else "Cash",
+            "status": "Voided" if mp.status == ManualPayment.Status.VOIDED else "Paid",
+            "reason": mp.void_reason if mp.status == ManualPayment.Status.VOIDED else "",
+            "plan": mp.plan.title() if mp.plan else "Membership",
+            "durationDays": PLAN_DAYS.get(mp.plan) if mp.plan else None,
+            "amount_centavos": mp.amount_centavos,
+            "amountFormatted": f"₱{mp.amount_centavos / 100:,.2f}",
+        } for mp in manual_rows]
+        payment_history.sort(key=lambda row: (row["date"], row["_sort"]), reverse=True)
+        for row in payment_history:
+            row.pop("_sort", None)
+
+        latest_payment_status = (
+            payment_history[0]["status"].upper()
+            if payment_history
+            else (latest_payment.status if latest_payment else "NONE")
+        )
 
         return Response({
             "user": {
@@ -287,7 +316,7 @@ class MemberMeView(APIView):
                 "expiry": end_date.isoformat() if end_date else None,
                 "durationDays": duration_days,
                 "remainingDays": remaining_days,
-                "paymentStatus": latest_payment.status if latest_payment else "NONE",
+                "paymentStatus": latest_payment_status,
             },
             # attendance: YYYY-MM-DD strings (localdate) — no UTC shift on the client
             "attendance": [{"date": d.isoformat(), "location": "Gym check-in"} for d in visits_for_display],

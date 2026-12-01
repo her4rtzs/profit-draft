@@ -268,3 +268,44 @@ class MemberPortalApiTests(TestCase):
         res = self.client.get("/api/member/me/")
         self.assertEqual(res.data["membership"]["plan"], "daily")
         self.assertEqual(res.data["membership"]["planName"], "Daily")
+
+    def test_payment_history_includes_desk_payments_and_statuses(self):
+        today = timezone.localdate()
+        enroll_member(
+            self.profile,
+            start_date=today,
+            end_date=today + timedelta(days=30),
+            created_by=self.user,
+        )
+        ManualPayment.objects.create(
+            member=self.profile,
+            plan="monthly",
+            method=ManualPayment.Method.CASH,
+            amount_centavos=PLAN_AMOUNTS["monthly"],
+            paid_on=today,
+            status=ManualPayment.Status.VOIDED,
+            void_reason="Entered wrong plan",
+            recorded_by=self.user,
+        )
+        PaymentClaim.objects.create(
+            member=self.profile,
+            plan="quarterly",
+            amount_centavos=PLAN_AMOUNTS["quarterly"],
+            reference_number="1234567890123",
+            proof_link="https://drive.google.com/file/d/xyz/view",
+            status=PaymentClaim.Status.REJECTED,
+            reject_reason="Unreadable screenshot",
+        )
+        self.client.force_authenticate(self.user)
+        res = self.client.get("/api/member/me/")
+        self.assertEqual(res.status_code, 200)
+        by_ref = {row["reference"]: row for row in res.data["payments"]}
+        self.assertEqual(len(by_ref), 2)
+        desk_row = next(r for r in by_ref.values() if r["reference"].startswith("D-"))
+        claim_row = next(r for r in by_ref.values() if r["reference"].startswith("G-"))
+        self.assertEqual(desk_row["status"], "Voided")
+        self.assertEqual(desk_row["reason"], "Entered wrong plan")
+        self.assertEqual(claim_row["status"], "Rejected")
+        self.assertEqual(claim_row["reason"], "Unreadable screenshot")
+        self.assertIn(res.data["membership"]["paymentStatus"], {"VOIDED", "REJECTED"})
+

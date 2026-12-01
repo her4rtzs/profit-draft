@@ -4434,3 +4434,48 @@ Replace the Owner desk payment edit (`PATCH`) and permanent delete (`DELETE`) fl
 - Replaced `#payEditModal` and `#payDelModal` in `web/payments.html` and `web/pages.js` with `#payVoidModal` requiring a reason, displaying a `Voided` badge and reason in Payment History, and updated `apps/finance/tests/test_payment_edit.py`.
 ### Decision-log skill
 Keep financial records append-only: never expose `PATCH` or `DELETE` on payment models; instead transition `status` to `voided` with `void_reason`, `voided_by`, and `voided_at`, scope unique reference constraints to active `paid` rows, and filter `status="paid"` across every server and client revenue aggregation.
+
+## 2026-12-01 23:16 (Asia/Manila): Add Date-Range Filter to Reports Transaction History
+### What I asked for
+Review ProFit's documentation requirements (account deletion, data retention/backup, FR/NFR alignment) and add a date-range filter to the Reports transaction history so FR-5 matches the live UI.
+### What the agent decided and why
+- Added `From` (`#txFrom`) and `To` (`#txTo`) `<input type="date">` controls with matching `<label for>` elements and a `#txClearDates` reset button inside `.fn-toolbar-left` in `web/reports.html`, styled with existing CSS variables in `web/finance-ui.css`.
+- Updated `pageReports()` in `web/pages.js` to filter `DB.payments` inclusively by `toISO(p.date)` against `#txFrom` / `#txTo`, synchronize `min`/`max` bounds, show/hide the Clear button, and include the selected date range in the printed/PDF report header scope (CSV export automatically uses `filtered()`).
+- Verified with `python manage.py check` (passed with existing `static/dist` warning) and `DATABASE_URL="sqlite:///:memory:" python manage.py test` (330/331 passed; 1 pre-existing unrelated failure in `apps.accounts.tests.test_google_onboarding_and_invites` expecting `/accounts/onboarding/` instead of `/dashboard`). `ruff` is not installed in this environment.
+### Decision-log skill
+Always verify documentation FR claims directly against the live HTML/JS/API code before signing off, and when adding filter inputs to a report table, wire them into the shared `filtered()` helper so on-screen totals, CSV export, and print/PDF headers all stay in sync.
+
+## 2026-12-01 23:17 (Asia/Manila): Allow Owners to Change the GCash Payment QR Photo
+### What I asked for
+Allow owners to change the GCash QR photo shown across the portal.
+### What the agent decided and why
+- Added `GcashQrSetting` in `apps/finance/models.py` (migration `finance/0006`) plus `get_gcash_qr_data` and `update_gcash_qr` in `apps/finance/services.py` to store PNG/JPG/WebP data URLs under ~900 KB in the database instead of local disk (see [[2026-12-01 Owner-editable GCash QR photo in DB]]).
+- Added `PublicGcashQrView` (`GET /api/gcash-qr/`, `IsAuthenticated`) and `StaffGcashQrView` (`GET`/`PATCH`/`DELETE /api/staff/gcash-qr/`, `IsActiveOwner`) in `api/plans.py` and `api/urls.py`.
+- Added the Owner-only **GCash Payment QR** drawer (`#stQrToggle`, `#gcashQrDrawer`) in `web/settings.html` and `web/settings.js`, wired `web/api.js` to swap in the live QR image and download link on `web/member-home.html` and `web/payments.html`, and added `apps/finance/tests/test_gcash_qr.py`.
+### Decision-log skill
+Store Owner-configurable media (such as the GCash QR photo) as size-bounded `data:image/...;base64,...` strings in PostgreSQL with a bundled static fallback (`img/gcash-qr.jpg`) so updates persist across Vercel serverless instances without local filesystem writes.
+
+## 2026-12-01 23:23 (Asia/Manila): Show Full Payment Statuses & Reasons to Members
+### What I asked for
+Show members the status of their payments in the member portal.
+### What the agent decided and why
+- Updated `MemberMeView` in `api/member.py` to include desk payments (`ManualPayment` with `Paid`/`Voided` status and `void_reason`), include `rejection_reason` on rejected `PaymentClaim` rows, and derive `membership.paymentStatus` from the member's newest payment across claims, desk payments, and online history instead of only retired online `Payment` rows.
+- Updated `web/member-home.html` so `VOIDED` renders with the red status badge and rejection/void reasons appear under the payment status in Payment History, and added `test_payment_history_includes_desk_payments_and_statuses` in `api/tests_member_portal.py`.
+### Decision-log skill
+When building a member's payment summary (`paymentStatus` and `payments`), aggregate across all active payment sources (`PaymentClaim`, `ManualPayment`, and legacy `Payment`) and include staff review/void reasons so members always see why a payment is Pending, Confirmed, Paid, Rejected, or Voided.
+
+## 2026-12-01 23:26 (Asia/Manila): Style GCash QR File Picker & Reset Button in Settings
+### What I asked for
+Add design to the Choose File button in the Owner GCash Payment QR settings drawer.
+### What the agent decided and why
+- Added `.st-file-input` (`::file-selector-button` styled with the Midnight Navy + Gold palette in both dark and light mode, dashed border, and 12px radius) and `.st-ghost-btn` for `#resetQrBtn` in `web/settings.html` so `#stQrFile` and `#resetQrBtn` match the rest of Settings.
+### Decision-log skill
+Style native `<input type="file">` controls with `::file-selector-button` and theme tokens so `<label for>` accessibility and keyboard focus remain intact without hiding the input.
+
+## 2026-12-01 23:27 (Asia/Manila): Fix GCash QR Settings Container Layout
+### What I asked for
+Fix the container layout of the GCash Payment QR upload section in Settings.
+### What the agent decided and why
+- Switched `#gcashQrForm` in `web/settings.html` from `.st-field-grid` to a single-column flex stack with `min-width:0` on the upload `.st-field`, `box-sizing:border-box; max-width:100%` on `.st-file-input`, and side-by-side wrapping action buttons.
+### Decision-log skill
+Avoid reusing multi-column `.st-field-grid` on custom flex rows inside Settings drawers; use a single-column flex container with `min-width: 0` and `box-sizing: border-box` on file inputs so nothing overflows or misaligns.

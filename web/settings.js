@@ -107,6 +107,15 @@
   const gymForm = $("gymProfileForm");
   const saveGymBtn = $("saveGymProfileBtn");
 
+  const qrToggle = $("stQrToggle");
+  const qrDrawer = $("gcashQrDrawer");
+  const qrForm = $("gcashQrForm");
+  const qrFile = $("stQrFile");
+  const qrPreview = $("stQrPreview");
+  const qrSub = $("stQrSub");
+  const saveQrBtn = $("saveQrBtn");
+  const resetQrBtn = $("resetQrBtn");
+
   const isOwnerRole = () => {
     const r = String(window.ProFitAuth?.role || window.ProFitAuth?.user?.role || "").toUpperCase();
     if (r) return r === "OWNER" || r === "ADMIN";
@@ -132,10 +141,12 @@
   };
   wireDrawer(pricesToggle, pricesDrawer);
   wireDrawer(gymToggle, gymDrawer);
+  wireDrawer(qrToggle, qrDrawer);
 
   const revealOwnerControls = () => {
     if (pricesToggle) pricesToggle.hidden = false;
     if (gymToggle) gymToggle.hidden = false;
+    if (qrToggle) qrToggle.hidden = false;
   };
 
   const paintPlanInputs = plans => {
@@ -181,9 +192,90 @@
   };
 
   let ownerPlansLoaded = false;
+  let pendingQrData = "";
+  const paintQrState = (imageData, isCustom) => {
+    if (qrPreview) qrPreview.src = imageData || "img/gcash-qr.jpg";
+    if (qrSub) qrSub.textContent = isCustom ? "Custom QR photo active" : "Default QR code";
+    if (resetQrBtn) resetQrBtn.hidden = !isCustom;
+  };
+
+  async function initOwnerQr() {
+    if (!isOwnerRole() || !qrToggle) return;
+    try {
+      const res = await window.ProFitAPI.get("/staff/gcash-qr/", { silent: true });
+      if (res) paintQrState(res.image_data || "", !!res.is_custom);
+    } catch { /* keep default preview */ }
+  }
+
+  qrFile?.addEventListener("change", () => {
+    const file = qrFile.files && qrFile.files[0];
+    pendingQrData = "";
+    if (!file) return;
+    if (!/^image\/(png|jpeg|jpg|webp)$/i.test(file.type)) {
+      flash("Please pick a PNG, JPG, or WebP QR image.", true);
+      qrFile.value = "";
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = String(reader.result || "");
+      if (result.length > 1_350_000) {
+        flash("That QR photo is too large. Please pick an image under 900 KB.", true);
+        qrFile.value = "";
+        return;
+      }
+      pendingQrData = result;
+      if (qrPreview) qrPreview.src = result;
+    };
+    reader.onerror = () => flash("Could not read that image file.", true);
+    reader.readAsDataURL(file);
+  });
+
+  qrForm?.addEventListener("submit", async e => {
+    e.preventDefault();
+    if (!pendingQrData) {
+      flash("Choose a new QR photo first.", true);
+      return;
+    }
+    if (saveQrBtn) {
+      saveQrBtn.disabled = true;
+      saveQrBtn.textContent = "Saving...";
+    }
+    try {
+      const res = await window.ProFitAPI.patch("/staff/gcash-qr/", { image_data: pendingQrData });
+      paintQrState(res?.image_data || pendingQrData, true);
+      pendingQrData = "";
+      if (qrFile) qrFile.value = "";
+      flash("GCash QR photo updated across the portal.", false);
+    } catch (err) {
+      flash(err?.message || "Could not save the GCash QR photo.", true);
+    } finally {
+      if (saveQrBtn) {
+        saveQrBtn.disabled = false;
+        saveQrBtn.textContent = "Save QR photo";
+      }
+    }
+  });
+
+  resetQrBtn?.addEventListener("click", async () => {
+    resetQrBtn.disabled = true;
+    try {
+      await window.ProFitAPI.request("/staff/gcash-qr/", { method: "DELETE" });
+      pendingQrData = "";
+      if (qrFile) qrFile.value = "";
+      paintQrState("", false);
+      flash("GCash QR photo reset to the default.", false);
+    } catch (err) {
+      flash(err?.message || "Could not reset the GCash QR photo.", true);
+    } finally {
+      resetQrBtn.disabled = false;
+    }
+  });
+
   async function initOwnerControls() {
     if (!isOwnerRole()) return;
     revealOwnerControls();
+    initOwnerQr();
     if (window.PLANS) paintPlanInputs(window.PLANS);
     if (ownerPlansLoaded) return;
     ownerPlansLoaded = true;

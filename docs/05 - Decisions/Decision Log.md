@@ -125,3 +125,4 @@ One note per decision, oldest first; entries with an `Unknown` date are listed l
 
 - [[2026-11-30 Centralize mobile fixes in web mobile.css]]: Put all shared and per-page mobile/tablet responsive fixes in one final `web/mobile.css` loaded last on every `web/` page and `templates/base.html`.
 - [[2026-12-01 Replace payment edit and delete with Owner void]]: Replaced Owner edit/delete of desk payments with non-destructive `voided` status, required reason, revenue exclusion, and GCash ref reuse.
+- [[2026-12-01 Owner-editable GCash QR photo in DB]]: Added Owner-only GCash Payment QR upload/reset in Settings stored as a base64 data URL in `finance.GcashQrSetting` with `GET /api/gcash-qr/` portal sync.

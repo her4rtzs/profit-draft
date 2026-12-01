@@ -12,7 +12,12 @@ from .cashiers import (
 from .claims import MemberClaimView
 from .join import JoinCheckoutView
 from .member import MemberCheckInView, MemberMeView
-from .plans import PublicPlanPricesView, StaffPlanPricesView
+from .plans import (
+    PublicGcashQrView,
+    PublicPlanPricesView,
+    StaffGcashQrView,
+    StaffPlanPricesView,
+)
 from .staff_claims import ClaimApproveView, ClaimRejectView, StaffClaimListView
 from rest_framework.routers import SimpleRouter
 
@@ -105,6 +110,8 @@ urlpatterns = [
     path("auth/onboarding/consent/", auth.onboarding_consent_api_view, name="auth-onboarding-consent"),
     path("plans/", PublicPlanPricesView.as_view(), name="public-plans"),
     path("staff/plans/", StaffPlanPricesView.as_view(), name="staff-plans"),
+    path("gcash-qr/", PublicGcashQrView.as_view(), name="public-gcash-qr"),
+    path("staff/gcash-qr/", StaffGcashQrView.as_view(), name="staff-gcash-qr"),
     path("join/checkout/", JoinCheckoutView.as_view(), name="join-checkout"),
     path("member/me/", MemberMeView.as_view(), name="member-me"),
     path("member/check-in/", MemberCheckInView.as_view(), name="member-checkin"),
