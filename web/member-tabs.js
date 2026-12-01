@@ -607,9 +607,21 @@
       $("statDays").textContent = "—";
       $("statTarget").textContent = "Set a target date";
     }
+    const countEl = $("weightHistoryCount");
+    if (countEl) countEl.textContent = `${weights.length} ${weights.length === 1 ? "entry" : "entries"}`;
     $("weightList").innerHTML = weights.length
-      ? weights.slice(-8).reverse().map(w => `<div class="pp-mini-row"><span>${esc(fmt(w.date))}</span><strong>${round1(kgTo(w.kg, units.logWeight))} ${units.logWeight}</strong><button type="button" class="pp-icon-btn" data-del-weight="${esc(w.date)}" aria-label="Delete ${esc(fmt(w.date))} entry"><i class="fa-solid fa-xmark"></i></button></div>`).join("")
-      : '<p class="pp-muted">No weight entries yet.</p>';
+      ? weights.slice().reverse().map((w, idx, arr) => {
+          const prev = arr[idx + 1];
+          let deltaHtml = "";
+          if (prev) {
+            const diff = round1(kgTo(w.kg - prev.kg, units.logWeight));
+            const cls = diff < 0 ? "is-down" : diff > 0 ? "is-up" : "";
+            const sign = diff > 0 ? "+" : "";
+            deltaHtml = `<small class="mb-weight-delta ${cls}">${sign}${diff.toFixed(1)}</small>`;
+          }
+          return `<div class="pp-mini-row"><span>${esc(fmt(w.date))}</span><div class="mb-weight-val"><strong>${round1(kgTo(w.kg, units.logWeight))} ${units.logWeight}</strong>${deltaHtml}</div><button type="button" class="pp-icon-btn" data-del-weight="${esc(w.date)}" aria-label="Delete ${esc(fmt(w.date))} entry"><i class="fa-solid fa-xmark"></i></button></div>`;
+        }).join("")
+      : '<p class="pp-muted" style="padding:14px 12px;margin:0">No weight entries yet.</p>';
     $("goalList").innerHTML = state.goals.length
       ? state.goals.map(g => `<li class="pp-goal ${g.done ? "done" : ""}" data-goal="${esc(g.id)}"><label><input type="checkbox" data-toggle ${g.done ? "checked" : ""}><span>${esc(g.text)}</span></label>${g.due ? `<small>${esc(fmt(g.due))}</small>` : ""}<button type="button" class="pp-icon-btn" data-remove aria-label="Remove goal"><i class="fa-solid fa-trash-can"></i></button></li>`).join("")
       : '<li class="pp-muted">No goals yet. Add your first one above.</li>';

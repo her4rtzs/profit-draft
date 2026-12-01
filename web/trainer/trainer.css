@@ -100,7 +100,7 @@ body[data-portal="trainer"] {
   --tw-gap: 20px;
   --tw-ease: cubic-bezier(.2, .8, .2, 1);
   font-family: 'Inter', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  overflow-x: hidden;
+  overflow-x: clip;
   background: var(--bg);
   color: var(--text);
 }
@@ -6922,5 +6922,102 @@ html[data-theme="light"] body[data-portal="trainer"] .tr-st-toggle-row input[typ
 @media (max-width: 540px) {
   body[data-portal="trainer"] .tw-dow-strip > .tw-dow-btn:nth-child(7) {
     grid-column: 1 / -1;
+  }
+}
+
+
+/* ============================================================================
+   Owner-Matched Sidebar Rail Parity (Trainer Portal, desktop >= 981px)
+   ============================================================================ */
+@media (min-width: 981px) {
+  body[data-portal="trainer"] .sidebar {
+    width: 256px !important;
+    padding: 14px 10px !important;
+    border-radius: 0 20px 20px 0 !important;
+    background: linear-gradient(180deg, #0F1A33 0%, #070B18 100%) !important;
+    border-right: 1px solid #1F2F55 !important;
+    transition: width 0.22s cubic-bezier(0.2, 0.8, 0.2, 1) !important;
+  }
+
+  html[data-theme="light"] body[data-portal="trainer"] .sidebar,
+  html:not([data-theme="dark"]) body[data-portal="trainer"] .sidebar {
+    background: linear-gradient(180deg, #243866 0%, #1F2F55 100%) !important;
+    border-right-color: #2D4273 !important;
+  }
+
+  body[data-portal="trainer"] .sidebar:not(:hover):not(:focus-within) {
+    width: 76px !important;
+    padding: 14px 10px !important;
+  }
+
+  body[data-portal="trainer"] .sidebar .brand {
+    padding: 4px 4px 14px !important;
+    margin-bottom: 10px !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+  }
+
+  body[data-portal="trainer"] .sidebar .side-scroll {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 12px !important;
+    padding: 2px 0 !important;
+  }
+
+  body[data-portal="trainer"] .sidebar .nav-group {
+    margin: 0 !important;
+    padding: 8px 6px 6px !important;
+    border-radius: 16px !important;
+    background: rgba(255, 255, 255, 0.04) !important;
+    border: 1px solid rgba(255, 255, 255, 0.04) !important;
+  }
+
+  body[data-portal="trainer"] .sidebar:not(:hover):not(:focus-within) .nav-group {
+    padding: 6px 4px !important;
+    border-radius: 16px !important;
+  }
+
+  body[data-portal="trainer"] .sidebar:not(:hover):not(:focus-within) .nav-list {
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    gap: 4px !important;
+  }
+
+  body[data-portal="trainer"] .sidebar:not(:hover):not(:focus-within) .nav-list li {
+    width: 100% !important;
+  }
+
+  body[data-portal="trainer"] .sidebar:not(:hover):not(:focus-within) .nav-link {
+    width: 44px !important;
+    height: 42px !important;
+    margin: 0 auto !important;
+    border-radius: 12px !important;
+  }
+
+  body[data-portal="trainer"] .sidebar .side-foot {
+    margin-top: auto !important;
+    padding: 10px 0 0 !important;
+    border-top: 1px solid rgba(255, 255, 255, 0.08) !important;
+  }
+
+  body[data-portal="trainer"] .sidebar:not(:hover):not(:focus-within) .side-foot {
+    display: flex !important;
+    justify-content: center !important;
+    padding: 10px 0 0 !important;
+  }
+
+  body[data-portal="trainer"] .sidebar:not(:hover):not(:focus-within) .side-user {
+    box-sizing: border-box !important;
+    flex: none !important;
+    width: 46px !important;
+    height: 46px !important;
+    min-height: 46px !important;
+    padding: 0 !important;
+    margin: 0 auto !important;
+    border-radius: 14px !important;
+    background: rgba(255, 255, 255, 0.05) !important;
+    border: 1px solid rgba(255, 255, 255, 0.08) !important;
+    justify-content: center !important;
+    align-items: center !important;
   }
 }

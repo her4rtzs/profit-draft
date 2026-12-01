@@ -28,7 +28,8 @@
   <link rel="stylesheet" href="ui-polish.css?v=2">
   <link rel="stylesheet" href="ui-fixes.css?v=1">
   <link rel="stylesheet" href="pf-modern.css?v=2">
-  <link rel="stylesheet" href="member-shell.css?v=43">
+  <link rel="stylesheet" href="member-shell.css?v=47">
+  <link rel="stylesheet" href="member-shell.css?v=48">
   <style>
     @keyframes mbDashRise {
       from {
@@ -601,7 +602,7 @@
   <meta name="apple-mobile-web-app-title" content="ProFit">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <link rel="stylesheet" href="pf-system.css?v=48">
-  <link rel="stylesheet" href="/mobile.css?v=1">
+  <link rel="stylesheet" href="/mobile.css?v=2">
 </head>
 
 <body class="member-home" data-page="member-home">
@@ -865,7 +866,8 @@
                   <span id="mbHeroEndLabel">Expires on</span>
                   <strong id="mbHeroEndDate">&mdash;</strong>
                 </div>
-                <button type="button" class="mb-ticket-renew" id="mbHeroRenewBtn" data-renew-membership>Choose a plan</button>
+                <button type="button" class="mb-ticket-renew" id="mbHeroRenewBtn" data-renew-membership>Choose a
+                  plan</button>
               </div>
             </aside>
           </section>
@@ -1095,6 +1097,12 @@
                   <button class="pp-btn pp-btn-primary" type="submit"><i class="fa-solid fa-check"></i> Save
                     profile</button>
                 </form>
+                <div class="mb-bc-notes" style="margin-top:14px">
+                  <label for="bcHealthNotes">Health notes <span class="mb-bc-staff-note">&middot; visible to gym staff
+                      only</span></label>
+                  <textarea id="bcHealthNotes" rows="3" maxlength="400"
+                    placeholder="Allergies, past injuries, or conditions your trainer should know about..."></textarea>
+                </div>
               </div>
               <div class="pp-card mb-bodycheck-card" id="bodyCheckCard">
                 <div class="pp-card-head">
@@ -1122,12 +1130,6 @@
                     <button type="button" class="pp-btn pp-btn-primary mb-bc-btn" id="bcLogBtn">Log weight</button>
                   </div>
                 </div>
-                <div class="mb-bc-notes">
-                  <label for="bcHealthNotes">Health notes <span class="mb-bc-staff-note">&middot; visible to gym staff
-                      only</span></label>
-                  <textarea id="bcHealthNotes" rows="3" maxlength="400"
-                    placeholder="Allergies, past injuries, or conditions your trainer should know about..."></textarea>
-                </div>
                 <form id="weightForm" hidden novalidate>
                   <input type="date" id="weightDate" aria-label="Weight date">
                   <input type="number" id="weightKg" min="20" max="660" step="0.1" aria-label="Weight">
@@ -1136,14 +1138,20 @@
                     <option value="lb">lb</option>
                   </select>
                 </form>
-                <div id="weightList" class="pp-mini-list" style="margin-top:12px"></div>
               </div>
             </div>
             <div class="pp-card" style="margin-bottom:18px">
               <div class="pp-card-head">
-                <h3>Weight trend</h3><span class="pp-muted">Latest 30 entries</span>
+                <h3>Weight history</h3><span class="pp-muted" id="weightHistoryCount">0 entries</span>
               </div>
-              <div id="weightChart" class="pp-chart"></div>
+              <div class="mb-weight-history-grid">
+                <div id="weightChart" class="pp-chart"></div>
+                <div class="mb-weight-list-wrap">
+                  <div id="weightList" class="pp-mini-list mb-weight-scroll"></div>
+                  <p class="pp-muted mb-weight-caption">The list scrolls at a fixed height, so new entries never stretch
+                    the page.</p>
+                </div>
+              </div>
             </div>
             <div class="pp-two">
               <div class="pp-card">
@@ -1234,8 +1242,8 @@
             <div class="pf-gcash-pay-layout">
               <aside class="pf-gcash-qr-panel" aria-label="GCash payment QR code">
                 <span class="pf-gcash-qr-kicker">Scan to pay</span>
-                <button type="button" class="pf-gcash-qr-thumb" data-gcash-qr-open
-                  title="Click to enlarge QR" aria-label="Enlarge GCash payment QR code">
+                <button type="button" class="pf-gcash-qr-thumb" data-gcash-qr-open title="Click to enlarge QR"
+                  aria-label="Enlarge GCash payment QR code">
                   <img src="img/gcash-qr.jpg" alt="ProFit GCash payment QR code" loading="lazy">
                 </button>
                 <div class="pf-gcash-qr-actions">
@@ -2298,8 +2306,8 @@
             if (planTitle) {
               planTitle.textContent =
                 st === "TRIAL" ? "7-day free trial"
-                : st === "EXPIRED" ? "Membership expired"
-                : "Gym access";
+                  : st === "EXPIRED" ? "Membership expired"
+                    : "Gym access";
             }
 
             let displayDays = rem || 0;
@@ -2341,14 +2349,14 @@
             }
             const payAction =
               st === "TRIAL" ? "Choose a plan"
-              : st === "EXPIRED" ? "Reactivate membership"
-              : (st === "ACTIVE" || st === "EXPIRING_SOON") ? "Extend membership"
-              : "Choose a plan";
+                : st === "EXPIRED" ? "Reactivate membership"
+                  : (st === "ACTIVE" || st === "EXPIRING_SOON") ? "Extend membership"
+                    : "Choose a plan";
             const payActionShort =
               st === "TRIAL" ? "Choose a plan"
-              : st === "EXPIRED" ? "Reactivate"
-              : (st === "ACTIVE" || st === "EXPIRING_SOON") ? "Extend"
-              : "Choose a plan";
+                : st === "EXPIRED" ? "Reactivate"
+                  : (st === "ACTIVE" || st === "EXPIRING_SOON") ? "Extend"
+                    : "Choose a plan";
             if (renewBtn) renewBtn.textContent = payActionShort;
             const payLabel = $("renewMembershipLabel");
             if (payLabel) payLabel.textContent = payAction;
@@ -2526,7 +2534,7 @@
     })();
   </script>
   <script src="pf-common.js"></script>
-  <script src="member-tabs.js?v=16"></script>
+  <script src="member-tabs.js?v=17"></script>
   <script src="member-shell.js?v=4"></script>
   <script src="change-password.js?v=4"></script>
   <script src="google-connect.js?v=2" defer></script>

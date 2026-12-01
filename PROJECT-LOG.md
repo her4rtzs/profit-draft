@@ -4497,3 +4497,62 @@ Fix the Choose File input container in Settings where the button overlapped the 
 - Moved `.st-file-input` after `.st-field input` in `web/settings.html` as `.st-field input.st-file-input` with `height: auto; min-height: 54px; padding: 10px 14px;` (overriding `.st-field input`'s fixed `height: 40px; padding: 0 12px;`) and added `.st-field.st-qr-upload-field { gap: 10px; }` for clean vertical spacing below the label.
 ### Decision-log skill
 When styling `<input type="file">` inside a `.st-field` container, match or exceed `.st-field input` specificity and reset `height: auto` + vertical padding so `::file-selector-button` stays vertically centered and never clips against the top edge.
+
+## 2026-12-01 23:52 (Asia/Manila): Fix Broken Mouse-Wheel Scrolling Across All Portals
+### What I asked for
+Investigate and fix why mouse-wheel scrolling stopped working in the Member portal and other portals (forcing users to drag the scrollbar manually).
+### What the agent decided and why
+- Identified the root cause in `web/mobile.css` (loaded last on every page): `html, body { overflow-x: hidden; }` forces Chromium to compute `body { overflow-y: auto; }`, creating a nested scroll container that swallows mouse-wheel events while leaving only the viewport scrollbar draggable (see [[2026-12-01 Use overflow-x clip on html and body to preserve wheel scroll]]).
+- Replaced `overflow-x: hidden` with `overflow-x: clip !important` on `html`, `body`, `.main-content`, and `.member-main` in `web/mobile.css` (plus `web/member-shell.css` and `web/trainer/trainer.css`), kept `html { overflow-y: auto; }` with `body { overflow-y: visible; }`, bumped `/mobile.css?v=2` across all HTML pages, and updated `profit/tests/test_mobile_css.py` to prevent regression.
+### Decision-log skill
+Never set `overflow-x: hidden` on both `html` and `body`; always use `overflow-x: clip` on root and page-wrapper elements so horizontal overflow stays blocked without creating nested vertical scroll containers that break mouse-wheel scrolling and `position: sticky`.
+
+## 2026-12-01 23:59 (Asia/Manila): Reorganize Health Tab with Fixed-Height Scrollable Weight History
+### What I asked for
+Reorganize the Health tab (`Body profile and goal` + `Body check`) so logging new weights does not keep stretching the `Body check` card, matching the two-card top row + full-width `Weight history` card with a fixed-height scrollable list.
+### What the agent decided and why
+- Moved the `Health notes · visible to gym staff only` textarea (`#bcHealthNotes`) into the `Body profile and goal` card below `Save profile` in `web/member-home.html`, keeping `#bodyCheckCard` focused on the BMI gauge and `Log today's weight` input so its height stays fixed.
+- Combined `#weightChart` and `#weightList` into a two-column `Weight history` card (`web/member-home.html`, `web/member-shell.css`, `web/member-tabs.js?v=17`) with a fixed-height scrollable list (`max-height: 236px; overflow-y: auto;`), entry count badge, per-entry delta (`-0.4` / `+0.2`), and responsive single-column stacking below `860px`.
+### Decision-log skill
+Keep unbounded user logs (like weight history) in a dedicated fixed-height scrollable container (`max-height` + `overflow-y: auto; overscroll-behavior: contain`) paired beside their trend chart rather than inside a side-by-side form card so adding entries never stretches adjacent cards.
+
+## 2026-12-02 00:02 (Asia/Manila): Make Today's Payments Feed Fixed-Height Scrollable
+### What I asked for
+Prevent the Today's payments card (and the adjacent Collected today card) on the Payments page from growing endlessly as new payments are recorded.
+### What the agent decided and why
+- Added `max-height: 280px; overflow-y: auto; overscroll-behavior: contain; padding-right: 4px;` to `.fn-daily-right #todayFeed` in `web/finance-ui.css` and bumped `finance-ui.css?v=38` in `web/payments.html` so both cards stay at a balanced fixed height while Today's payments scrolls internally.
+### Decision-log skill
+Cap live daily activity feeds (`#todayFeed`) with a fixed `max-height` and `overflow-y: auto; overscroll-behavior: contain` when placed beside a KPI card in an `align-items: stretch` grid so the KPI card never gets stretched out of proportion.
+
+## 2026-12-02 00:05 (Asia/Manila): Remove Excess Pill Behind Collapsed Member Sidebar Avatar
+### What I asked for
+Remove the excess vertical pill container sticking out behind the circular avatar in the collapsed Member sidebar.
+### What the agent decided and why
+- Extended the collapsed `.side-user` cleanup in `web/member-shell.css` (`member-shell.css?v=45`) to cover `@media (min-width: 981px) { body.member-home .member-sidebar:not(:hover):not(:focus-within) .side-user }` (previously it only matched `.member-side-collapsed`), removing the extra padding, border, and background so only the clean circle shows.
+### Decision-log skill
+On desktop (`>= 981px`), the Member sidebar collapses via `:not(:hover):not(:focus-within)` rather than `.member-side-collapsed`, so collapsed-state visual rules must target both selectors.
+
+## 2026-12-02 00:09 (Asia/Manila): Unify Member and Trainer Sidebars to Match Owner Sidebar
+### What I asked for
+Copy the Owner sidebar design (icon rail, grouped pill capsules, active gold square, and bottom rounded-square profile tile) to the Member and Trainer portals.
+### What the agent decided and why
+- Updated desktop (`>= 981px`) sidebar rules in `web/member-shell.css` (`member-shell.css?v=46`) and `web/trainer/trainer.css` (`trainer.css?v=42`) to match the Owner sidebar rail (`76px` collapsed / `256px` hover-expanded, `0 20px 20px 0` radius, navy gradient, top logo divider, `.nav-group` rounded `16px` icon capsules with `rgba(255,255,255,0.04)` fill, `44px × 42px` centered icon tiles, and `48px × 48px` rounded-square `14px` bottom `.side-user` avatar tile).
+### Decision-log skill
+Keep all three desktop portals (Owner/Cashier, Member, Trainer) aligned on the same `76px`/`256px` hover-expand rail dimensions, `16px` `.nav-group` pill capsules, and `48px` rounded-square `.side-user` footer tile so portal navigation feels like one unified app.
+
+## 2026-12-02 00:11 (Asia/Manila): Center Collapsed Sidebar Avatar Tile Inside Rail
+### What I asked for
+Fix the collapsed sidebar bottom avatar tile shifting slightly off-center / outside the rail.
+### What the agent decided and why
+- Zeroed horizontal padding on `.side-foot` (`padding: 10px 0 0 !important; display: flex !important; justify-content: center !important;`) and set the collapsed `.side-user` tile to `46px × 46px; box-sizing: border-box; flex: none;` in `web/member-shell.css` (`member-shell.css?v=47`) and `web/trainer/trainer.css` so the avatar tile sits dead-center inside the `76px` rail.
+### Decision-log skill
+Always clear left/right padding on `.side-foot` when the desktop sidebar is collapsed (`76px` rail with `10px` side padding = `56px` inner width) so the `46px` avatar tile centers cleanly without overflowing.
+
+## 2026-12-02 00:14 (Asia/Manila): Fix Light Mode Settings Toggle Switches
+### What I asked for
+Fix the Settings on/off toggle buttons in light mode so ON switches clearly stand out from OFF switches.
+### What the agent decided and why
+- Scoped the light-mode unchecked rule in `web/member-shell.css` (`member-shell.css?v=48`) to `:not(:checked)` with `#CBD5E1` and added an explicit `body.member-home:not(.dark) .mb-st-toggle-row input[type="checkbox"]:checked { background: #F5C518 !important; }` (previously the light-mode rule overrode `:checked` with `#dcd3c1`).
+- Updated `web/settings.html` light-mode `.st-switch` to `#CBD5E1` (OFF) and explicit `#F5C518` (ON) to match Member and Trainer portals.
+### Decision-log skill
+Always qualify light-mode toggle background overrides with `:not(:checked)` so higher-specificity `body:not(.dark)` rules never overwrite the checked `#F5C518` gold track.

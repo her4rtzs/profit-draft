@@ -35,8 +35,18 @@ html[data-theme="light"] {
 
 html,
 body {
-  overflow-x: hidden;
+  overflow-x: clip !important;
+  overflow-y: visible;
   max-width: 100%;
+}
+
+html {
+  overflow-y: auto;
+}
+
+html body .main-content,
+html body .member-main {
+  overflow-x: clip !important;
 }
 
 img,

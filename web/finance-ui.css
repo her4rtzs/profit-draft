@@ -2186,6 +2186,13 @@ body[data-page="reports"] .fn-card {
   margin: 0 !important;
 }
 
+.fn-daily-right #todayFeed {
+  max-height: 280px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 4px;
+}
+
 /* ============================================================================
    Cross-Device Responsive Fixes (Reports, Payments, Cashier, Member Billing)
    ============================================================================ */
