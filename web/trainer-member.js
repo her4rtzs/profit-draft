@@ -36,15 +36,15 @@
            </div>
            <div class="mt-sched-grid">
              ${sessions.slice(0, 4).map(s => {
-               const day = s.day ? String(s.day).slice(0, 3) : "Day";
-               const timeLabel = fmtTime(s.time);
-               const meta = [timeLabel, s.mins ? `${s.mins} min` : "", s.room || ""].filter(Boolean).join(" · ");
-               return `<div class="mt-sched-slot">
+        const day = s.day ? String(s.day).slice(0, 3) : "Day";
+        const timeLabel = fmtTime(s.time);
+        const meta = [timeLabel, s.mins ? `${s.mins} min` : "", s.room || ""].filter(Boolean).join(" · ");
+        return `<div class="mt-sched-slot">
                  <span class="mt-sched-day">${esc(day)}</span>
                  <strong class="mt-sched-name">${esc(s.name || "Training Session")}</strong>
                  <small class="mt-sched-time">${esc(meta || "At the gym")}</small>
                </div>`;
-             }).join("")}
+      }).join("")}
            </div>
          </div>`
       : "";
