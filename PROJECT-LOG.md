@@ -4631,3 +4631,13 @@ Fix the clipped empty-state text in the Reports transactions table and replace t
 - Verified with `python manage.py check` (passed) and `DATABASE_URL="sqlite:///:memory:" python manage.py test profit.tests.test_mobile_css` (4/4 passed). `ruff` is not installed in this environment.
 ### Decision-log skill
 When overriding fixed-height `.fn-table tbody tr` rows (`height: 66px`) for empty states, set `height: auto !important` and `overflow: visible !important` on both the `<tr>` and `<td>` so multi-line empty states and mascots are never clipped.
+
+## 2026-12-02 01:04 (Asia/Manila): Roll Out Dedicated Activity Log View Across All Portals
+### What I asked for
+Make sure the dedicated Activity Log view (non-dropdown) works consistently across all portals (Owner, Cashier, Trainer, Member).
+### What the agent decided and why
+- Bumped `activity-log.js?v=2` and `pf-system.css?v=49` across `web/settings.html` (Owner & Cashier), `web/trainer/settings.html` (Trainer), and `web/member-home.html` (Member) so browsers load the new dedicated panel view instead of cached dropdown assets.
+- Made the `#pfActivityViewOverlay` click, input, and `Escape` listeners idempotent in `web/activity-log.js` via `overlay._pfActCtrl` so re-mounting Settings in the Member portal never duplicates handlers.
+- Verified with `python manage.py check` (passed) and `DATABASE_URL="sqlite:///:memory:" python manage.py test profit.tests.test_mobile_css` (4/4 passed). `ruff` is not installed in this environment.
+### Decision-log skill
+Whenever a shared static JS/CSS file is updated across multiple portals, bump its `?v=` query parameter in every portal HTML entry point and keep overlay event listeners idempotent for portals that dynamically re-render tabs.

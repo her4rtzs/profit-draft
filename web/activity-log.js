@@ -229,34 +229,46 @@
       }
     }
 
-    overlay.addEventListener("click", e => {
-      if (e.target === overlay || e.target.closest("[data-act-close]")) {
-        closeView();
-        return;
-      }
-      const catBtn = e.target.closest("[data-act-cat]");
-      if (catBtn) {
-        state.cat = catBtn.dataset.actCat || "all";
-        render();
-        return;
-      }
-      if (e.target.closest("[data-act-refresh]") || e.target.closest("[data-act-retry]")) {
-        load(true);
-      }
-    });
+    const controller = {
+      closeView,
+      setCategory(cat) { state.cat = cat || "all"; render(); },
+      setQuery(q) { state.query = q || ""; render(); },
+      reload() { load(true); },
+    };
+    overlay._pfActCtrl = controller;
 
-    overlay.addEventListener("input", e => {
-      if (e.target.matches("[data-act-search]")) {
-        state.query = e.target.value || "";
-        render();
-      }
-    });
+    if (overlay.dataset.pfActOverlayWired !== "1") {
+      overlay.dataset.pfActOverlayWired = "1";
+      overlay.addEventListener("click", e => {
+        const ctrl = overlay._pfActCtrl;
+        if (!ctrl) return;
+        if (e.target === overlay || e.target.closest("[data-act-close]")) {
+          ctrl.closeView();
+          return;
+        }
+        const catBtn = e.target.closest("[data-act-cat]");
+        if (catBtn) {
+          ctrl.setCategory(catBtn.dataset.actCat);
+          return;
+        }
+        if (e.target.closest("[data-act-refresh]") || e.target.closest("[data-act-retry]")) {
+          ctrl.reload();
+        }
+      });
 
-    document.addEventListener("keydown", e => {
-      if (e.key === "Escape" && !overlay.hidden) closeView();
-    });
+      overlay.addEventListener("input", e => {
+        if (e.target.matches("[data-act-search]")) {
+          overlay._pfActCtrl?.setQuery(e.target.value);
+        }
+      });
+
+      document.addEventListener("keydown", e => {
+        if (e.key === "Escape" && !overlay.hidden) overlay._pfActCtrl?.closeView();
+      });
+    }
 
     toggle.addEventListener("click", () => {
+      overlay._pfActCtrl = controller;
       if (overlay.hidden) openView();
       else closeView();
     });
