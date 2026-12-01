@@ -254,7 +254,7 @@
                 <strong id="sumCheckedIn">0</strong>
               </div>
               <div class="tw-sum-card">
-                <span>Scheduled visits</span>
+                <span>Active days</span>
                 <strong id="sumScheduled">0</strong>
               </div>
               <div class="tw-sum-card">
@@ -784,7 +784,7 @@
         // Empty state when no buckets or scheduled is 0
         if (!buckets.length || buckets.every(b => (Number(b.scheduled) || 0) === 0 && (Number(b.checked_in) || 0) === 0)) {
           stage.innerHTML =
-            emptyState('calendar-check', 'No sessions scheduled in this range', 'Try selecting a wider date range or another member.') +
+            emptyState('calendar-check', 'No active member-days in this range', 'Try selecting a wider date range or another member.') +
             '<div class="tw-chart-tip" id="attChartTip" role="status" aria-live="polite" hidden></div>';
           return;
         }

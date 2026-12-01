@@ -148,7 +148,7 @@ def assign_trainer(member, trainer, *, actor):
             body = f"Your trainer changed from {_name(previous.user)} to {_name(trainer.user)}."
         else:
             body = f"{_name(trainer.user)} is now your trainer."
-        notify(member.user, "Trainer assignment updated", kind=KIND, body=body, link="/member-home#profile")
+        notify(member.user, "Trainer assignment updated", kind=KIND, body=body, link="/dashboard#membership")
         notify(trainer.user, f"New member: {member_name(member)}", kind=KIND,
                body="Check their goals in the trainer portal.", link="/trainer/members")
     return new
@@ -162,7 +162,7 @@ def remove_trainer(member, *, actor):
         current.ended_at = timezone.now()
         current.save(update_fields=["ended_at"])
         notify(member.user, "Trainer removed", kind=KIND,
-               body=f"{_name(current.trainer.user)} is no longer your trainer.", link="/member-home#profile")
+               body=f"{_name(current.trainer.user)} is no longer your trainer.", link="/dashboard#membership")
         notify(current.trainer.user, f"{member_name(member)} is no longer assigned to you", kind=KIND,
                body="The member has been removed from your list.", link="/trainer/members")
     return current
@@ -206,7 +206,7 @@ def decide_request(req, *, approve, actor, trainer=None):
             req.status = TrainerRequest.Status.DECLINED
             notify(req.member.user, "Trainer request declined", kind=KIND,
                    body="The gym could not match you with that trainer. Ask the front desk for options.",
-                   link="member-home.html#profile")
+                   link="/dashboard#membership")
         req.decided_by = actor
         req.decided_at = timezone.now()
         req.save(update_fields=["status", "decided_by", "decided_at"])

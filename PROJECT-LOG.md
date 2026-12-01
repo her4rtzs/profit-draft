@@ -4721,3 +4721,47 @@ Add an Owner-only action on `/members` to deactivate (and reactivate) a member a
 - Updated `web/data.js` (`data.js?v=4`) and `web/members.js` (`members.js?v=16`) so Owners see **Deactivate account** / **Reactivate account** in the row actions menu, deactivated members display a `Deactivated` badge, bumped `web/sw.js` to `profit-assets-v5`, and added `test_only_owner_can_deactivate_and_reactivate_member` in `api/tests_member_portal.py`.
 ### Decision-log skill
 Pair member deactivation requests with an Owner-only server-enforced `is_active` toggle on `StaffMemberViewSet` so Owners can complete the workflow in one click from the notification link (`/members?q=M...`) while keeping all historical records intact.
+
+## 2026-12-02 02:27 (Asia/Manila): Tighten Member Dashboard Calendar Spacing to Prevent Bottom Clipping
+### What I asked for
+Fix the Member Dashboard Calendar card so the bottom day summary (`Dec 2, 2026 · Checked in`) is no longer clipped.
+### What the agent decided and why
+- Tightened `.pp-cal-head`, `.pp-cal-day` (`36px`), `.pp-cal-stats`, and `.pp-cal-summary` (`max-height: 58px; overflow-y: auto`) inside `.mb-bento-cal` in `web/member-shell.css` (bumped to `?v=53` in `web/member-home.html`) so all calendar rows, stats, and day summary pills fit cleanly inside the `460px` card without clipping.
+- Verified with `python manage.py check` (passed) and `DATABASE_URL="sqlite:///:memory:" python manage.py test profit.tests.test_mobile_css` (4/4 passed). `ruff` is not installed in this environment.
+### Decision-log skill
+Keep fixed-height calendar cards comfortably inside their container height by tuning day cell height (`36px`) and giving the bottom summary strip an internal `max-height` with vertical scroll for days with multiple sessions.
+
+## 2026-12-02 02:35 (Asia/Manila): Polish Member Calendar Widget Consistency & Day Summary Height
+### What I asked for
+Fix the Member portal calendar widget so the header bar, selected day indicator, and bottom day summary match the Navy + Gold palette and stop clipping booked session pills.
+### What the agent decided and why
+- Updated `.mb-bento-cal` in `web/member-shell.css` (`member-shell.css?v=50`): aligned `.pp-cal-head` and `.pp-cal-summary` to the Midnight Navy (`rgba(7,11,24,0.55)` + `#1F2F55` border) / Light (`#F7F8FC` + `#DDE3F0` border) palette, removed the muddy yellow glow on selected/today circles with high-contrast dark dots (`#0B1530`), and raised `.pp-cal-summary` `max-height` from `58px` to `132px` with flex column spacing so booked trainer sessions display cleanly without being sliced off.
+### Decision-log skill
+Never cap a multi-line day-detail summary box (`.pp-cal-summary`) at `58px` when it renders both a status row and booked session pills; give it `132px` with `scrollbar-width: thin` and match its surface/border tokens to the surrounding card.
+
+## 2026-12-02 02:36 (Asia/Manila): Rename Trainer Attendance Chart Label to Active Days
+### What I asked for
+Rename the confusing "Scheduled visits" label on the Trainer Dashboard Daily attendance chart so it clearly reflects active enrollment days.
+### What the agent decided and why
+- Renamed `"Scheduled visits"` to `"Active days"` and updated the empty-state copy to `"No active member-days in this range"` in `web/trainer/index.html` while keeping the backend JSON key (`scheduled`) unchanged for API compatibility.
+- Verified with `python manage.py check` (passed) and `DATABASE_URL="sqlite:///:memory:" python manage.py test profit.tests.test_mobile_css` (4/4 passed). `ruff` is not installed in this environment.
+### Decision-log skill
+Keep UI metric labels aligned with what the denominator actually counts (`Active days` instead of `Scheduled visits` when counting active membership days) so users and panelists immediately understand the attendance rate formula.
+
+## 2026-12-02 02:46 (Asia/Manila): Show Assigned Trainer Contact Info & Bio to Members
+### What I asked for
+Show members their assigned trainer's full info (contact number, email, availability, bio, and avatar) so they can reach their trainer quickly in case of emergencies.
+### What the agent decided and why
+- Included `photo` (`user.avatar_data`) in `_trainer_json()` (`api/trainers.py`, alongside existing `phone`, `email`, `specialization`, `bio`, `availability`, and `on_leave`).
+- Updated `web/trainer-member.js` (`trainer-member.js?v=3` in `web/member-home.html`) to display the assigned trainer's avatar, specialization, status badge, bio, and one-tap clickable **Contact number** (`tel:`), **Email** (`mailto:`), and **Availability** cards.
+### Decision-log skill
+Surface already-available trainer contact fields (`phone`, `email`, `availability`, `bio`) in the member portal with clickable `tel:`/`mailto:` links so members can reach their assigned coach in one tap on mobile.
+
+## 2026-12-02 02:52 (Asia/Manila): Fix Trainer Notification Link & Redesign My Trainer Card
+### What I asked for
+Fix the member trainer-assigned notification link so it opens My Membership instead of My Profile, and redesign the My Trainer card to match the hero + contact + schedule + footer layout.
+### What the agent decided and why
+- Updated member trainer notifications (`Trainer assignment updated`, `Trainer removed`, `Trainer request declined`) in `apps/trainers/services.py` to link to `/dashboard#membership`.
+- Redesigned `web/trainer-member.js` (`trainer-member.js?v=4`) and added `.mt-*` styles in `web/member-shell.css` featuring the 3-column trainer hero (gold-ring avatar + check badge, solid gold Assigned pill, Contact Number / Email / Availability / Gym columns with clickable `tel:`/`mailto:` links), live Training Schedule strip with View Full Schedule jump button, and Need to reach your trainer footer bar with collapsible Request a change drawer.
+### Decision-log skill
+Keep trainer-related member notification links pointed at `/dashboard#membership` where the My Trainer card lives, and collapse secondary actions ("Request a change") behind a toggle button so the trainer's contact details and schedule stay clean and scannable.

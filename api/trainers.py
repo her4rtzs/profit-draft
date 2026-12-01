@@ -136,6 +136,7 @@ def _trainer_json(t):
         "name": _name(t.user),
         "email": t.user.email,
         "phone": t.phone if _has_phone_column() else "",
+        "photo": getattr(t.user, "avatar_data", "") or "",
         "specialization": t.specialization,
         "bio": t.bio,
         "availability": t.availability,
