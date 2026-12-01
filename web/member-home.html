@@ -28,7 +28,7 @@
   <link rel="stylesheet" href="ui-polish.css?v=2">
   <link rel="stylesheet" href="ui-fixes.css?v=1">
   <link rel="stylesheet" href="pf-modern.css?v=2">
-  <link rel="stylesheet" href="member-shell.css?v=49">
+  <link rel="stylesheet" href="member-shell.css?v=52">
   <style>
     @keyframes mbDashRise {
       from {
@@ -1006,11 +1006,38 @@
           <div id="scheduleRoot"></div>
         </div>
         <div class="pp-tool-panel" data-panel="announcements" hidden>
+          <section class="panel member-panel mb-notif-center" id="memberNotifCenter" aria-label="All notifications">
+            <div class="panel-header mb-notif-head">
+              <div>
+                <h2>Notifications</h2>
+                <p id="mbNotifSub">Trainers, payments, membership, attendance, announcements, and account updates.</p>
+              </div>
+              <div class="mb-notif-actions">
+                <button type="button" class="mb-notif-btn" id="mbNotifMarkAll" hidden>
+                  <i class="fa-solid fa-check-double" aria-hidden="true"></i> Mark all read
+                </button>
+                <button type="button" class="mb-notif-btn" id="mbNotifRefresh" aria-label="Refresh notifications">
+                  <i class="fa-solid fa-rotate" aria-hidden="true"></i> Refresh
+                </button>
+              </div>
+            </div>
+            <div class="mb-notif-toolbar">
+              <div class="mb-notif-pills" id="mbNotifPills" role="tablist" aria-label="Filter notifications by category"></div>
+              <label class="mb-notif-search">
+                <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+                <input type="search" id="mbNotifSearch" placeholder="Search notifications..." aria-label="Search notifications">
+              </label>
+            </div>
+            <div class="mb-notif-list" id="mbNotifList">
+              <div class="pf-sk-row"><div class="pf-sk-line lg"></div><div class="pf-sk-line sm"></div></div>
+            </div>
+          </section>
+
           <section class="panel member-panel">
             <div class="panel-header">
               <div>
-                <h2>Announcements</h2>
-                <p>Notices from the gym.</p>
+                <h2>Gym Announcements</h2>
+                <p>Published notices from the gym.</p>
               </div>
             </div>
             <div id="announcementList" class="ann-list">
@@ -1674,10 +1701,10 @@
 
           // Horizontal progress-bar Challenges (Overview)
           const challenges = [
-            { title: "3-day consistency", cur: Math.min(streak, 3), target: 3, unit: "days" },
-            { title: "Weekly finisher", cur: Math.min(weekly, goal), target: goal, unit: "visits" },
-            { title: "12 visits this month", cur: Math.min(monthVisits, 12), target: 12, unit: "visits" },
-            { title: "First 10 visits", cur: Math.min(totalVisits, 10), target: 10, unit: "check-ins" }
+            { title: "3-day consistency", cur: Math.min(streak, 3), target: 3, unit: "days", icon: "fa-fire", tone: "orange" },
+            { title: "Weekly finisher", cur: Math.min(weekly, goal), target: goal, unit: "visits", icon: "fa-bolt", tone: "sky" },
+            { title: "12 visits this month", cur: Math.min(monthVisits, 12), target: 12, unit: "visits", icon: "fa-calendar-check", tone: "emerald" },
+            { title: "First 10 visits", cur: Math.min(totalVisits, 10), target: 10, unit: "check-ins", icon: "fa-medal", tone: "gold" }
           ];
           const box = $("challengeList");
           if (box) {
@@ -1688,7 +1715,7 @@
               const row = document.createElement("div");
               row.className = `mb-ch-item${done ? " is-done" : ""}`;
               row.innerHTML =
-                `<div class="mb-ch-top"><strong>${item.title}</strong><span>${done ? `${item.target} / ${item.target} done` : `${item.cur} / ${item.target} ${item.unit}`}</span></div>` +
+                `<div class="mb-ch-top"><span class="mb-ch-title"><span class="mb-ch-ico is-${item.tone}" aria-hidden="true"><i class="fa-solid ${item.icon}"></i></span><strong>${item.title}</strong></span><span class="mb-ch-stat">${done ? `${item.target} / ${item.target} done` : `${item.cur} / ${item.target} ${item.unit}`}</span></div>` +
                 `<div class="mb-ch-track"><span class="mb-ch-fill" style="width:${pct}%"></span></div>`;
               box.append(row);
             });
@@ -2533,7 +2560,7 @@
     })();
   </script>
   <script src="pf-common.js"></script>
-  <script src="member-tabs.js?v=17"></script>
+  <script src="member-tabs.js?v=19"></script>
   <script src="member-shell.js?v=4"></script>
   <script src="change-password.js?v=4"></script>
   <script src="google-connect.js?v=2" defer></script>
@@ -2577,7 +2604,7 @@
     })();
   </script>
   <script src="announcements-member.js?v=2" defer></script>
-  <script src="notifications-live.js?v=2" defer></script>
+  <script src="notifications-live.js?v=4" defer></script>
   <script src="trainer-member.js?v=2" defer></script>
   <script>
     (() => {

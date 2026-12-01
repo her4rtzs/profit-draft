@@ -973,6 +973,158 @@
     }
   });
 
+  // ---- Owner Trainer Schedules Supervision ----
+  let allSessions = [];
+  let sessPage = 1;
+  const SESS_PER_PAGE = 6;
+
+  const findTrainerMeta = (s) => {
+    return trainers.find(t => String(t.id) === String(s.trainer_id)) || null;
+  };
+
+  const renderSessions = () => {
+    const wrap = document.getElementById("trSessList");
+    const badge = document.getElementById("trSessCountBadge");
+    const pager = document.getElementById("trSessPager");
+    const sel = document.getElementById("trSessFilter");
+    if (!wrap) return;
+    const picked = sel ? sel.value : "all";
+    const list = picked === "all"
+      ? allSessions
+      : allSessions.filter(s => String(s.trainer_id) === String(picked));
+    if (badge) {
+      badge.textContent = `${list.length} session${list.length === 1 ? "" : "s"}`;
+      badge.hidden = false;
+    }
+    if (!list.length) {
+      wrap.innerHTML = `<div class="tr-empty" style="padding:28px 16px;text-align:center"><i class="fa-regular fa-calendar-xmark" aria-hidden="true"></i><p>${picked === "all" ? "No trainer sessions scheduled yet." : "No sessions for this trainer yet."}</p></div>`;
+      if (pager) pager.hidden = true;
+      return;
+    }
+
+    const totalPages = Math.max(1, Math.ceil(list.length / SESS_PER_PAGE));
+    if (sessPage > totalPages) sessPage = totalPages;
+    const startIdx = (sessPage - 1) * SESS_PER_PAGE;
+    const pageRows = list.slice(startIdx, startIdx + SESS_PER_PAGE);
+
+    wrap.innerHTML = `<table class="tr-sched-table">
+      <thead>
+        <tr>
+          <th>Trainer</th>
+          <th>Session</th>
+          <th>Day &amp; Time</th>
+          <th>Room</th>
+          <th class="is-right">Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${pageRows.map(s => {
+          const t = findTrainerMeta(s);
+          const coachName = s.coach || t?.name || "Trainer";
+          const spec = t?.specialty ? esc(t.specialty) : "Personal Trainer";
+          const ava = window.ProFitAvatar
+            ? window.ProFitAvatar.resolve(t?.photo, t?.email || coachName || s.trainer_id)
+            : "";
+          const initials = coachName.trim().split(/\s+/).slice(0, 2).map(w => w[0] || "").join("").toUpperCase() || "PT";
+          return `<tr>
+            <td>
+              <div class="tr-sched-coach">
+                <span class="tr-sched-ava">${ava ? `<img src="${esc(ava)}" alt="">` : esc(initials)}</span>
+                <div class="tr-sched-coach-copy">
+                  <strong>${esc(coachName)}</strong>
+                  <small>${spec}</small>
+                </div>
+              </div>
+            </td>
+            <td>
+              <strong class="tr-sched-name">${esc(s.name)}</strong>
+              <small class="tr-sched-meta">${Number(s.mins) || 60} min · ${Number(s.cap) || 12} spots</small>
+            </td>
+            <td><span class="tr-sched-time-pill"><i class="fa-regular fa-clock" aria-hidden="true"></i> ${esc(s.day || "")} · ${esc(s.time || "")}</span></td>
+            <td><span class="tr-sched-room">${esc(s.room || "Main Floor")}</span></td>
+            <td class="is-right">
+              <button type="button" class="tr-sess-del" data-del-sess="${esc(s.id)}" data-sess-name="${esc(s.name)}">
+                <i class="fa-solid fa-trash-can" aria-hidden="true"></i>
+                <span>Remove</span>
+              </button>
+            </td>
+          </tr>`;
+        }).join("")}
+      </tbody>
+    </table>`;
+
+    if (pager) {
+      if (totalPages > 1) {
+        const endIdx = Math.min(startIdx + SESS_PER_PAGE, list.length);
+        pager.hidden = false;
+        pager.innerHTML = `
+          <span class="tr-sched-pager-info">Showing ${startIdx + 1}–${endIdx} of ${list.length}</span>
+          <div class="tr-sched-pager-btns">
+            <button type="button" class="tr-sched-page-btn" data-sess-page="${sessPage - 1}"${sessPage <= 1 ? " disabled" : ""}>
+              <i class="fa-solid fa-chevron-left" aria-hidden="true"></i> Prev
+            </button>
+            <span class="tr-sched-page-num">Page ${sessPage} of ${totalPages}</span>
+            <button type="button" class="tr-sched-page-btn" data-sess-page="${sessPage + 1}"${sessPage >= totalPages ? " disabled" : ""}>
+              Next <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
+            </button>
+          </div>`;
+      } else {
+        pager.hidden = true;
+      }
+    }
+  };
+
+  const loadTrainerSessions = async () => {
+    const sel = document.getElementById("trSessFilter");
+    try {
+      const res = await api.get("/trainer/schedule/sessions/", { silent: true });
+      allSessions = Array.isArray(res?.items) ? res.items : [];
+      if (sel) {
+        const cur = sel.value || "all";
+        const byId = new Map();
+        allSessions.forEach(s => { if (s.trainer_id) byId.set(String(s.trainer_id), s.coach || `Trainer #${s.trainer_id}`); });
+        sel.innerHTML = `<option value="all">All trainers</option>` + [...byId.entries()].map(([id, name]) => `<option value="${esc(id)}">${esc(name)}</option>`).join("");
+        if ([...sel.options].some(o => o.value === cur)) sel.value = cur;
+      }
+      renderSessions();
+    } catch {
+      const wrap = document.getElementById("trSessList");
+      if (wrap) wrap.innerHTML = `<p style="padding:14px;opacity:.75">Could not load trainer schedules.</p>`;
+    }
+  };
+
+  document.getElementById("trSessFilter")?.addEventListener("change", () => {
+    sessPage = 1;
+    renderSessions();
+  });
+  document.getElementById("trSessPager")?.addEventListener("click", e => {
+    const btn = e.target.closest("[data-sess-page]");
+    if (!btn || btn.disabled) return;
+    sessPage = Math.max(1, Number(btn.dataset.sessPage) || 1);
+    renderSessions();
+    document.getElementById("trSessList")?.scrollTo({ top: 0, behavior: "smooth" });
+  });
+  document.getElementById("trSessList")?.addEventListener("click", async e => {
+    const btn = e.target.closest("[data-del-sess]");
+    if (!btn) return;
+    const id = btn.dataset.delSess;
+    const name = btn.dataset.sessName || "this session";
+    if (!confirm(`Remove "${name}" from the trainer's weekly schedule?`)) return;
+    btn.disabled = true;
+    try {
+      await api.request(`/trainer/schedule/sessions/${id}/`, { method: "DELETE" });
+      say(`Removed "${name}".`);
+      await loadTrainerSessions();
+    } catch (err) {
+      btn.disabled = false;
+      say(err.message || "Could not remove session.", true);
+    }
+  });
+
   loadCandidates();
-  refreshAll();
+  refreshAll().then(() => renderSessions());
+  loadTrainerSessions();
+  if (location.hash === "#schedules") {
+    setTimeout(() => document.getElementById("trSchedulesSection")?.scrollIntoView({ behavior: "smooth" }), 250);
+  }
 })();

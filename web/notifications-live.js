@@ -127,6 +127,7 @@
           </button>`;
         }).join("")
       : `<div class="notification-empty"><i class="fa-regular fa-bell-slash" aria-hidden="true"></i><strong>No notifications</strong><p>New announcements, GCash payments, and membership updates show up here.</p></div>`;
+    if (typeof paintCenter === "function") paintCenter();
   }
 
   async function load(force = false) {
@@ -169,6 +170,63 @@
   document.addEventListener("click", () => setOpen(false));
   document.addEventListener("keydown", e => { if (e.key === "Escape") setOpen(false); });
 
+  const MEMBER_KIND_TAB = {
+    TRAINER: "schedule",
+    PAYMENT: "membership",
+    MEMBERSHIP: "membership",
+    ATTENDANCE: "attendance",
+    ANNOUNCEMENT: "announcements",
+    GENERAL: "overview",
+  };
+
+  function followNotificationLink(item) {
+    setOpen(false);
+    const isMemberPortal = document.body.classList.contains("member-home");
+    const rawLink = String(item.link || "").trim();
+
+    if (isMemberPortal) {
+      let targetTab = "";
+      const hashIdx = rawLink.indexOf("#");
+      if (hashIdx !== -1) {
+        targetTab = rawLink.slice(hashIdx + 1).trim();
+      } else if (!rawLink || /^\/?member-home(\.html)?\/?$/i.test(rawLink)) {
+        const kindKey = String(item.kind || "GENERAL").toUpperCase();
+        targetTab = MEMBER_KIND_TAB[kindKey] || "overview";
+      }
+      if (targetTab) {
+        const tabBtn = document.querySelector(`.member-sidebar .nav-link[data-tab="${CSS.escape(targetTab)}"], [role="tab"][data-tab="${CSS.escape(targetTab)}"]`);
+        if (tabBtn) {
+          tabBtn.click();
+          return;
+        }
+        window.location.hash = `#${targetTab}`;
+        return;
+      }
+    }
+
+    if (document.body.classList.contains("pf-staff") && /^\/trainer(\/|$)/i.test(rawLink)) {
+      window.location.href = "/trainers#schedules";
+      return;
+    }
+
+    if (rawLink) {
+      window.location.href = rawLink;
+    }
+  }
+
+  const allNotifLink = document.getElementById("allNotificationsLink");
+  allNotifLink?.addEventListener("click", e => {
+    const href = allNotifLink.getAttribute("href") || "";
+    if (document.body.classList.contains("member-home") && href.startsWith("#")) {
+      e.preventDefault();
+      const tab = href.slice(1);
+      setOpen(false);
+      document.querySelector(`.member-sidebar .nav-link[data-tab="${CSS.escape(tab)}"], [role="tab"][data-tab="${CSS.escape(tab)}"]`)?.click();
+    } else {
+      setOpen(false);
+    }
+  });
+
   list?.addEventListener("click", async e => {
     const row = e.target.closest(".notification-item");
     if (!row) return;
@@ -183,7 +241,7 @@
         paint();
       }
     } catch { /* still follow the link */ }
-    if (item.link) window.location.href = item.link;
+    followNotificationLink(item);
   });
 
   markAll?.addEventListener("click", async e => {
@@ -195,6 +253,131 @@
       try { sessionStorage.setItem(CACHE_KEY, JSON.stringify({ items, unread, ts: lastFetchTs })); } catch {}
       paint();
     } catch { /* keep the list as it was */ }
+  });
+
+  // ---- Full Member Notifications Center (inside #announcements tab) ----
+  const centerWrap = document.getElementById("memberNotifCenter");
+  const centerPills = document.getElementById("mbNotifPills");
+  const centerList = document.getElementById("mbNotifList");
+  const centerSearch = document.getElementById("mbNotifSearch");
+  const centerMarkAll = document.getElementById("mbNotifMarkAll");
+  const centerRefresh = document.getElementById("mbNotifRefresh");
+  let centerCat = "ALL";
+  let centerQuery = "";
+
+  const CENTER_CATS = [
+    ["ALL", "All"],
+    ["UNREAD", "Unread"],
+    ["ANNOUNCEMENT", "Announcements"],
+    ["TRAINER", "Trainers"],
+    ["PAYMENT", "Payments"],
+    ["MEMBERSHIP", "Membership"],
+    ["ATTENDANCE", "Attendance"],
+    ["GENERAL", "Account & Updates"],
+  ];
+
+  function paintCenter() {
+    if (!centerWrap || !centerList) return;
+    if (centerMarkAll) centerMarkAll.hidden = unread === 0;
+    if (centerPills) {
+      centerPills.innerHTML = CENTER_CATS.map(([key, label]) => {
+        const cnt = key === "ALL"
+          ? items.length
+          : key === "UNREAD"
+            ? items.filter(n => !n.read).length
+            : items.filter(n => String(n.kind || "GENERAL").toUpperCase() === key).length;
+        return `<button type="button" role="tab" aria-selected="${centerCat === key}" class="mb-notif-pill${centerCat === key ? " is-active" : ""}" data-mb-cat="${key}">${esc(label)} <span>${cnt}</span></button>`;
+      }).join("");
+    }
+    const q = centerQuery.trim().toLowerCase();
+    const filtered = items.filter(n => {
+      const k = String(n.kind || "GENERAL").toUpperCase();
+      if (centerCat === "UNREAD" && n.read) return false;
+      if (centerCat !== "ALL" && centerCat !== "UNREAD" && k !== centerCat) return false;
+      if (q && !`${n.title || ""} ${n.body || ""} ${k}`.toLowerCase().includes(q)) return false;
+      return true;
+    });
+    if (inFlightLoad && !hasLoadedOnce && !items.length) {
+      centerList.innerHTML = `<div class="mb-notif-empty"><i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i><p>Loading notifications...</p></div>`;
+      return;
+    }
+    if (!filtered.length) {
+      centerList.innerHTML = `<div class="mb-notif-empty"><i class="fa-regular fa-bell-slash" aria-hidden="true"></i><p>${q || centerCat !== "ALL" ? "No notifications match this filter." : "No notifications yet."}</p></div>`;
+      return;
+    }
+    centerList.innerHTML = filtered.map(n => {
+      const meta = META[String(n.kind || "GENERAL").toUpperCase()] || META.GENERAL;
+      return `<div class="mb-notif-row ${n.read ? "is-read" : "is-unread"}">
+        <button type="button" class="mb-notif-main" data-mb-open="${esc(n.id)}">
+          <span class="mb-notif-ico ${meta.cls}" aria-hidden="true"><i class="fa-solid ${meta.icon}"></i></span>
+          <span class="mb-notif-copy">
+            <span class="mb-notif-meta">
+              <span class="mb-notif-kind ${meta.cls}">${meta.label}</span>
+              <small>${ago(n.time)}</small>
+              ${!n.read ? `<span class="mb-notif-dot" aria-label="Unread"></span>` : ""}
+            </span>
+            <strong>${esc(n.title)}</strong>
+            ${n.body ? `<p>${esc(n.body)}</p>` : ""}
+          </span>
+          <i class="fa-solid fa-chevron-right mb-notif-chev" aria-hidden="true"></i>
+        </button>
+        <button type="button" class="mb-notif-del" data-mb-del="${esc(n.id)}" aria-label="Delete notification" title="Delete">
+          <i class="fa-solid fa-trash-can" aria-hidden="true"></i>
+        </button>
+      </div>`;
+    }).join("");
+  }
+
+  centerPills?.addEventListener("click", e => {
+    const btn = e.target.closest("[data-mb-cat]");
+    if (!btn) return;
+    centerCat = btn.dataset.mbCat || "ALL";
+    paintCenter();
+  });
+  centerSearch?.addEventListener("input", () => {
+    centerQuery = centerSearch.value || "";
+    paintCenter();
+  });
+  centerRefresh?.addEventListener("click", () => load(true));
+  centerMarkAll?.addEventListener("click", async () => {
+    try {
+      await window.ProFitAPI.post("/notifications/read-all/", {}, { silent: true });
+      items = items.map(n => ({ ...n, read: true }));
+      unread = 0;
+      try { sessionStorage.setItem(CACHE_KEY, JSON.stringify({ items, unread, ts: lastFetchTs })); } catch {}
+      paint();
+    } catch { /* ignore */ }
+  });
+  centerList?.addEventListener("click", async e => {
+    const delBtn = e.target.closest("[data-mb-del]");
+    if (delBtn) {
+      const id = delBtn.dataset.mbDel;
+      delBtn.disabled = true;
+      try {
+        const res = await window.ProFitAPI.request(`/notifications/${id}/`, { method: "DELETE", silent: true });
+        items = items.filter(n => String(n.id) !== String(id));
+        unread = res?.unread ?? items.filter(n => !n.read).length;
+        try { sessionStorage.setItem(CACHE_KEY, JSON.stringify({ items, unread, ts: lastFetchTs })); } catch {}
+        paint();
+      } catch {
+        delBtn.disabled = false;
+      }
+      return;
+    }
+    const openBtn = e.target.closest("[data-mb-open]");
+    if (!openBtn) return;
+    const item = items.find(n => String(n.id) === openBtn.dataset.mbOpen);
+    if (!item) return;
+    try {
+      if (!item.read) {
+        const res = await window.ProFitAPI.post(`/notifications/${item.id}/read/`, {}, { silent: true });
+        item.read = true;
+        unread = res.unread ?? Math.max(0, unread - 1);
+        try { sessionStorage.setItem(CACHE_KEY, JSON.stringify({ items, unread, ts: lastFetchTs })); } catch {}
+        paint();
+      }
+    } catch { /* still follow link */ }
+    followNotificationLink(item);
   });
 
   if (hasLoadedOnce) paint();

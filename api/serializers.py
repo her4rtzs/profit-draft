@@ -38,6 +38,7 @@ class StaffMemberSerializer(serializers.ModelSerializer):
 
     name = serializers.SerializerMethodField()
     email = serializers.EmailField(source="user.email", read_only=True)
+    is_active = serializers.BooleanField(source="user.is_active", read_only=True)
     photo = serializers.SerializerMethodField()
     trainer = serializers.SerializerMethodField()
     plan = serializers.SerializerMethodField()
@@ -48,6 +49,7 @@ class StaffMemberSerializer(serializers.ModelSerializer):
             "id",
             "name",
             "email",
+            "is_active",
             "photo",
             "phone",
             "address",
@@ -57,7 +59,7 @@ class StaffMemberSerializer(serializers.ModelSerializer):
             "expiry_date",
             "trainer",
         ]
-        read_only_fields = ["photo", "membership_status", "plan", "date_joined", "expiry_date", "trainer"]
+        read_only_fields = ["is_active", "photo", "membership_status", "plan", "date_joined", "expiry_date", "trainer"]
 
     def get_name(self, obj):
         return obj.user.get_full_name() or obj.user.username

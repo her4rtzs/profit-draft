@@ -11,6 +11,7 @@
   const left = m => dayDiff(new Date(), m.end);
   const isFrozen = m => !!m.frozenUntil && dayDiff(new Date(), parseISO(m.frozenUntil)) >= 0;
   function statusFor(m) {
+    if (m.isActive === false) return { key: "cancelled", label: "Deactivated" };
     if (m.cancelledAt) return { key: "cancelled", label: "Cancelled" };
     if (isFrozen(m)) return { key: "frozen", label: "Frozen" };
     const d = left(m);
@@ -141,13 +142,34 @@
       <div class="pp-meter" aria-hidden="true"><span style="width:${pct}%"></span></div>
     </article>`;
   };
+  const isOwnerRole = () => {
+    const r = String(window.ProFitAuth?.role || window.ProFitAuth?.user?.role || "").toUpperCase();
+    if (r) return r === "OWNER" || r === "ADMIN";
+    try {
+      const raw = sessionStorage.getItem("profit-verified-session")
+        || sessionStorage.getItem("profit-demo-session")
+        || localStorage.getItem("profit-demo-session");
+      const parsed = raw ? JSON.parse(raw) : null;
+      const sr = String(parsed?.role || "").toUpperCase();
+      return sr === "OWNER" || sr === "ADMIN";
+    } catch {
+      return false;
+    }
+  };
   const MENU_ITEMS = m => [
     { act: "profile", icon: "fa-id-card", label: "View full profile" },
     { act: "edit", icon: "fa-pen-to-square", label: "Edit details" },
     { act: "renew", icon: "fa-rotate", label: m.cancelledAt ? "Reactivate with renewal" : "Renew membership" },
     { act: "freeze", icon: isFrozen(m) ? "fa-play" : "fa-snowflake", label: isFrozen(m) ? "Unfreeze membership" : "Freeze membership" },
     { sep: true },
-    { act: "cancel", icon: "fa-ban", label: "Cancel membership", danger: true, disabled: !!m.cancelledAt }
+    { act: "cancel", icon: "fa-ban", label: "Cancel membership", danger: true, disabled: !!m.cancelledAt },
+    ...(isOwnerRole()
+      ? [
+          m.isActive === false
+            ? { act: "reactivate", icon: "fa-user-check", label: "Reactivate account" }
+            : { act: "deactivate", icon: "fa-user-slash", label: "Deactivate account", danger: true }
+        ]
+      : [])
   ];
   let syncFailed = false;
   const rowHTML = m => {
@@ -283,12 +305,45 @@
       }
     });
   }
+  function deactivateDialog(m) {
+    modal({
+      title: `Deactivate ${m.name}'s account?`,
+      confirmText: "Deactivate account",
+      cancelText: "Cancel",
+      danger: true,
+      body: `<p class="pp-muted">This immediately blocks ${esc(m.name)} from signing in. Their payment receipts and attendance history stay intact for the Financial Dashboard, and you can reactivate them anytime.</p>`,
+      onConfirm: async () => {
+        if (!m.serverId) throw new Error("This member is not on the server yet.");
+        await ProFitAPI.post(`/staff/members/${m.serverId}/deactivate/`, {});
+        await refreshFromServer();
+        renderAll();
+        toast(`${m.name}'s account has been deactivated.`);
+      }
+    });
+  }
+  function reactivateDialog(m) {
+    modal({
+      title: `Reactivate ${m.name}'s account?`,
+      confirmText: "Reactivate account",
+      cancelText: "Cancel",
+      body: `<p class="pp-muted">This allows ${esc(m.name)} to sign in again using their existing account.</p>`,
+      onConfirm: async () => {
+        if (!m.serverId) throw new Error("This member is not on the server yet.");
+        await ProFitAPI.post(`/staff/members/${m.serverId}/reactivate/`, {});
+        await refreshFromServer();
+        renderAll();
+        toast(`${m.name}'s account is active again.`);
+      }
+    });
+  }
   function runMenuAction(act, m) {
     if (act === "profile") return openDetail(m.id, "overview");
     if (act === "edit") return openDetail(m.id, "edit");
     if (act === "renew") return renewalDialog(m);
     if (act === "freeze") return freezeDialog(m);
     if (act === "cancel") return cancelDialog(m);
+    if (act === "deactivate") return deactivateDialog(m);
+    if (act === "reactivate") return reactivateDialog(m);
   }
   let openMenuEl = null;
   function closeMenu() {

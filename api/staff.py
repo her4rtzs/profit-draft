@@ -38,6 +38,7 @@ from apps.membership.services import (
     update_member_profile,
 )
 
+from .permissions import IsActiveOwner
 from .serializers import (
     CheckInSerializer,
     RenewSerializer,
@@ -65,6 +66,8 @@ class StaffMemberViewSet(viewsets.ModelViewSet):
     http_method_names = ["get", "post", "patch", "head", "options"]
 
     def get_permissions(self):
+        if self.action in ("deactivate", "reactivate"):
+            return [IsActiveOwner()]
         if self.action == "retrieve":
             return [CanViewAttendance()]
         return [CanManageEnrollment()]
@@ -177,6 +180,34 @@ class StaffMemberViewSet(viewsets.ModelViewSet):
         except DjangoValidationError as exc:
             return _bad_request(exc)
         profile.refresh_from_db()
+        return Response(StaffMemberSerializer(profile).data)
+
+    @action(
+        detail=True,
+        methods=["post"],
+        url_path="deactivate",
+        permission_classes=[IsActiveOwner],
+    )
+    def deactivate(self, request, pk=None):
+        """POST /api/staff/members/<id>/deactivate/ — Owner only. Soft-deactivates login (never deletes)."""
+        profile = self.get_object()
+        if profile.user.is_active:
+            profile.user.is_active = False
+            profile.user.save(update_fields=["is_active"])
+        return Response(StaffMemberSerializer(profile).data)
+
+    @action(
+        detail=True,
+        methods=["post"],
+        url_path="reactivate",
+        permission_classes=[IsActiveOwner],
+    )
+    def reactivate(self, request, pk=None):
+        """POST /api/staff/members/<id>/reactivate/ — Owner only. Re-enables login for a deactivated member."""
+        profile = self.get_object()
+        if not profile.user.is_active:
+            profile.user.is_active = True
+            profile.user.save(update_fields=["is_active"])
         return Response(StaffMemberSerializer(profile).data)
 
 

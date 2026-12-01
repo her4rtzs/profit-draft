@@ -1232,7 +1232,48 @@
   };
   const DOW_LABEL = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
-  const classesOn = dateISO => getTimetable().filter(c => c.dow === parseISO(dateISO).getDay()).sort((a, b) => a.time.localeCompare(b.time));
+  const memberTrainerState = { loaded: false, trainer: null, pending: null, sessions: [] };
+  async function loadMemberTrainer(force = false) {
+    if (memberTrainerState.loaded && !force) return memberTrainerState;
+    if (!window.ProFitAPI || typeof window.ProFitAPI.get !== "function") return memberTrainerState;
+    try {
+      const res = await window.ProFitAPI.get("/trainer/me/", { silent: true });
+      memberTrainerState.trainer = res?.trainer || null;
+      memberTrainerState.pending = res?.pending_request || null;
+      memberTrainerState.sessions = Array.isArray(res?.sessions) ? res.sessions : [];
+      memberTrainerState.loaded = true;
+      window.__pfRedrawSchedule?.();
+      initMemberCalendar();
+      renderUpNext();
+    } catch { /* ignore when offline/unauthenticated */ }
+    return memberTrainerState;
+  }
+
+  const trainerSessionsOn = dateISO => {
+    const dow = parseISO(dateISO).getDay();
+    return (memberTrainerState.sessions || [])
+      .filter(s => Number(s.dow) === dow)
+      .map(s => ({
+        id: s.id,
+        dow: Number(s.dow),
+        time: s.time || "09:00",
+        mins: Number(s.mins) || 60,
+        name: s.name || "Training Session",
+        coach: s.coach || memberTrainerState.trainer?.name || "Your Coach",
+        room: s.room || "Main Floor",
+        cap: Number(s.cap) || 12,
+        notes: s.notes || "",
+        emoji: "🏋️",
+        fromCoach: true,
+      }))
+      .sort((a, b) => a.time.localeCompare(b.time));
+  };
+
+  const classesOn = dateISO => {
+    const coachList = trainerSessionsOn(dateISO);
+    const gymList = getTimetable().filter(c => c.dow === parseISO(dateISO).getDay());
+    return [...coachList, ...gymList].sort((a, b) => a.time.localeCompare(b.time));
+  };
   const bookedOn = dateISO => state.bookings.filter(b => b.date === dateISO).sort((a, b) => a.time.localeCompare(b.time));
   // A member's own sessions sit alongside the gym timetable.
   const plansOn = dateISO => (state.plans || []).filter(p => p.date === dateISO).sort((a, b) => a.time.localeCompare(b.time));
@@ -1276,7 +1317,7 @@
     const marks = d => {
       const f = [];
       if (checkins.has(d)) f.push("checkin");
-      if (state.bookings.some(b => b.date === d)) f.push("booked");
+      if (state.bookings.some(b => b.date === d) || trainerSessionsOn(d).length > 0) f.push("booked");
       if (state.diary.some(x => x.date === d)) f.push("diary");
       return f;
     };
@@ -1325,6 +1366,7 @@
       ? `<span class="pp-chip pp-chip-good"><i class="fa-solid fa-circle-check"></i> Checked in</span>`
       : `<span class="pp-chip pp-muted">No check-in</span>`);
     bookedOn(d).forEach(b => parts.push(`<span class="pp-chip">${b.emoji} ${esc(b.name)} · ${esc(b.time)}</span>`));
+    trainerSessionsOn(d).forEach(s => parts.push(`<span class="pp-chip pp-chip-gold">🏋️ ${esc(s.name)} · ${esc(s.time)} (${esc(s.coach)})</span>`));
     plansOn(d).forEach(p => parts.push(`<span class="pp-chip pp-chip-gold">🗒️ ${esc(p.title)} · ${esc(p.time)}</span>`));
     const logged = state.diary.find(x => x.date === d);
     if (logged) parts.push(`<span class="pp-chip">📓 ${esc(logged.title)}</span>`);
@@ -1384,15 +1426,62 @@
   function initSchedule() {
     const root = $("scheduleRoot");
     if (!root) return;
-    root.innerHTML = `<div class="mb-sched-split">
+    root.innerHTML = `<div class="pp-card" id="myAssignedTrainerCard"></div>
+      <div class="mb-sched-split">
         <div class="pp-card mb-sched-cal">
-          <div class="pp-card-head"><div><h3>Book a class</h3><p class="pp-muted">Tap a day to see what is running. Cancel any time.</p></div></div>
+          <div class="pp-card-head"><div><h3>Training schedule</h3><p class="pp-muted">Tap a day to see your trainer's sessions and gym classes.</p></div></div>
           <div id="scheduleCal" class="pp-cal"></div>
         </div>
         <div class="pp-card mb-sched-day" id="scheduleDayCard"></div>
       </div>
       <div class="pp-card" id="myPlanCard"></div>`;
     let anchor = new Date(), selected = todayISO();
+
+    const drawTrainerCard = () => {
+      const box = $("myAssignedTrainerCard");
+      if (!box) return;
+      const t = memberTrainerState.trainer;
+      const pending = memberTrainerState.pending;
+      const sessCount = (memberTrainerState.sessions || []).length;
+      if (t) {
+        const spec = t.specialty ? esc(t.specialty) : "Personal Trainer";
+        const contact = [t.phone, t.email].filter(Boolean).map(esc).join(" · ");
+        const ava = window.ProFitAvatar ? window.ProFitAvatar.resolve(t.photo, t.email || t.name || t.id) : "";
+        box.innerHTML = `<div style="display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap">
+          <div style="display:flex;align-items:center;gap:12px;min-width:0">
+            <span class="mini-avatar" style="width:44px;height:44px;border-radius:50%;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;background:rgba(245,197,24,.16);color:#F5C518;font-weight:700">${ava ? `<img src="${esc(ava)}" alt="" style="width:100%;height:100%;object-fit:cover">` : esc((t.name || "PT").slice(0, 2).toUpperCase())}</span>
+            <div style="min-width:0">
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+                <strong style="font-size:15px">${esc(t.name)}</strong>
+                <span class="pp-chip pp-chip-gold" style="font-size:11px;padding:2px 8px">Assigned Trainer</span>
+              </div>
+              <p class="pp-muted" style="margin:2px 0 0;font-size:12.5px">${spec}${contact ? ` · ${contact}` : ""}</p>
+            </div>
+          </div>
+          <span class="pp-chip" style="font-size:12px"><i class="fa-solid fa-calendar-week" aria-hidden="true"></i> ${sessCount} weekly session${sessCount === 1 ? "" : "s"}</span>
+        </div>`;
+      } else if (pending) {
+        box.innerHTML = `<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+          <div>
+            <strong>Trainer request pending</strong>
+            <p class="pp-muted" style="margin:2px 0 0;font-size:12.5px">Waiting for the gym Owner to approve your trainer assignment${pending.trainer_name ? ` (${esc(pending.trainer_name)})` : ""}.</p>
+          </div>
+          <button type="button" class="pp-btn pp-btn-soft" data-go-profile-trainer>View in Profile</button>
+        </div>`;
+      } else {
+        box.innerHTML = `<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+          <div>
+            <strong>No trainer assigned yet</strong>
+            <p class="pp-muted" style="margin:2px 0 0;font-size:12.5px">Request a personal trainer from your Profile tab to see their weekly coaching sessions here.</p>
+          </div>
+          <button type="button" class="pp-btn pp-btn-primary" data-go-profile-trainer>Choose a trainer</button>
+        </div>`;
+      }
+      box.querySelector("[data-go-profile-trainer]")?.addEventListener("click", () => {
+        document.querySelector('.member-sidebar .nav-link[data-tab="profile"]')?.click();
+      });
+    };
+
     const cal = $("scheduleCal");
     const drawCal = () => { cal.innerHTML = calendarHTML(anchor, selected); };
     cal.addEventListener("click", e => {
@@ -1414,9 +1503,11 @@
           </div>`).join("")}</div>` : "") +
         (list.length ? `<div class="pp-class-list">${list.map(c => {
           const on = isBooked(selected, c.time);
-          return `<div class="pp-class-row ${on ? "is-booked" : ""}">
+          const coachBadge = c.fromCoach ? ` <span class="pp-chip pp-chip-gold" style="font-size:10.5px;padding:1px 7px;margin-left:6px">Your Coach</span>` : "";
+          const roomTxt = c.room ? ` · ${esc(c.room)}` : "";
+          return `<div class="pp-class-row ${on ? "is-booked" : ""}${c.fromCoach ? " is-coach" : ""}">
             <span class="pp-class-emoji" aria-hidden="true">${c.emoji}</span>
-            <div class="pp-class-copy"><strong>${esc(c.name)}</strong><small>${esc(c.time)} · ${c.mins} min · ${esc(c.coach)} · ${c.cap} spots</small></div>
+            <div class="pp-class-copy"><strong>${esc(c.name)}${coachBadge}</strong><small>${esc(c.time)} · ${c.mins} min · ${esc(c.coach)}${roomTxt} · ${c.cap} spots</small></div>
             <button class="pp-btn ${on ? "pp-btn-soft" : "pp-btn-primary"}" type="button" data-book="${esc(c.time)}">${on ? "Cancel" : "Book"}</button>
           </div>`;
         }).join("")}</div>`
@@ -1485,8 +1576,9 @@
       persist(); renderMyPlans(); drawDay(); window.__pfRefreshMemberSpace?.();
     });
 
-    window.__pfRedrawSchedule = () => { drawCal(); drawDay(); renderMyPlans(); };
-    drawCal(); drawDay(); renderMyPlans();
+    window.__pfRedrawSchedule = () => { drawTrainerCard(); drawCal(); drawDay(); renderMyPlans(); };
+    drawTrainerCard(); drawCal(); drawDay(); renderMyPlans();
+    loadMemberTrainer(false);
   }
   function initScheduleList() { window.__pfRedrawSchedule?.(); }
   function isBooked(dateISO, time) { return state.bookings.some(b => b.date === dateISO && b.time === time); }
@@ -1671,6 +1763,10 @@
         <button class="mb-st-row mb-st-danger-row" type="button" id="resetMemberTools">
           <div class="mb-st-copy"><span>Reset local training data</span><small>Clears diary, goals, and bookings saved in this browser</small></div>
           <span class="mb-st-end"><i class="fa-solid fa-trash-can" aria-hidden="true"></i></span>
+        </button>
+        <button class="mb-st-row mb-st-danger-row" type="button" id="mbRequestDeactivateBtn">
+          <div class="mb-st-copy"><span>Request account deactivation</span><small>Notify the gym owner to deactivate your account (payment &amp; attendance history stay intact)</small></div>
+          <span class="mb-st-end"><i class="fa-solid fa-user-slash" aria-hidden="true"></i></span>
         </button>
       </article>
 
@@ -1883,6 +1979,28 @@
         persist();
         initSchedule(); renderUpNext(); initMemberCalendar();
         toast("Your training data was reset.");
+      }
+    }));
+    root.querySelector("#mbRequestDeactivateBtn")?.addEventListener("click", () => modal({
+      title: "Request account deactivation?",
+      body: `<div style="display:flex;flex-direction:column;gap:12px;width:100%;">
+        <p class="pp-muted" style="margin:0;">This notifies the gym owner to deactivate your account. Once deactivated, you can no longer sign in or check in, while past payment receipts and attendance records stay intact for gym accounting.</p>
+        <div class="pp-field">
+          <label for="mbDeactivateReason">Reason (optional)</label>
+          <textarea id="mbDeactivateReason" rows="3" maxlength="300" placeholder="e.g. Moving out of town" style="width:100%;box-sizing:border-box;"></textarea>
+        </div>
+      </div>`,
+      confirmText: "Send request",
+      danger: true,
+      onConfirm: async dlg => {
+        const reason = (dlg.querySelector("#mbDeactivateReason")?.value || "").trim();
+        try {
+          const res = await window.ProFitAPI.post("/member/deactivation-request/", { reason });
+          toast(res?.detail || "Deactivation request sent to the gym owner.");
+        } catch (err) {
+          toast(err?.message || "Could not send your deactivation request.", true);
+          throw err;
+        }
       }
     }));
   }

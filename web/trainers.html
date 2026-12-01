@@ -31,7 +31,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-title" content="ProFit">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
-    <link rel="stylesheet" href="pf-system.css?v=45">
+    <link rel="stylesheet" href="pf-system.css?v=50">
   <link rel="stylesheet" href="/mobile.css?v=3">
 </head>
 
@@ -234,6 +234,32 @@
                     </div>
                 </section>
             </div>
+
+            <!-- Trainer Schedules Supervision Panel -->
+            <section class="panel tr-schedules-panel" id="trSchedulesSection" aria-label="Trainer weekly schedules">
+                <div class="tr-sec-head tr-sec-head-between tr-sched-head">
+                    <div class="tr-sec-title-group">
+                        <span class="tr-sec-ico tr-ico-gold" aria-hidden="true"><i
+                                class="fa-solid fa-calendar-week"></i></span>
+                        <div>
+                            <h2>Trainer Schedules</h2>
+                            <p>Monitor weekly training sessions created by your trainers</p>
+                        </div>
+                    </div>
+                    <div class="tr-sched-controls">
+                        <label for="trSessFilter" class="sr-only">Filter by trainer</label>
+                        <select id="trSessFilter" class="tr-spec-btn tr-sched-select">
+                            <option value="all">All trainers</option>
+                        </select>
+                        <span class="tr-req-count tr-sched-badge" id="trSessCountBadge">0 sessions</span>
+                    </div>
+                </div>
+                <div class="tr-sched-scroll" id="trSessList">
+                    <div class="pf-skel-block" aria-hidden="true"><span class="pf-sk"></span><span
+                            class="pf-sk"></span></div>
+                </div>
+                <div class="tr-sched-pager" id="trSessPager" hidden></div>
+            </section>
         </main>
     </div>
 
@@ -465,8 +491,8 @@
     <script src="settings.js?v=21"></script>
     <script src="portal-fx.js?v=2"></script>
     <script src="change-password.js?v=4" defer></script>
-    <script src="notifications-live.js?v=2" defer></script>
-    <script src="trainers-staff.js?v=20" defer></script>
+    <script src="notifications-live.js?v=3" defer></script>
+    <script src="trainers-staff.js?v=22" defer></script>
     <script src="site-footer.js?v=9" defer></script>
 </body>
 

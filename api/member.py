@@ -359,3 +359,66 @@ class MemberCheckInView(APIView):
                 "location": "Gym check-in",
             },
         })
+
+
+class MemberDeactivationRequestView(APIView):
+    """POST /api/member/deactivation-request/: notify active Owners that a member requested deactivation.
+
+    Users and members are never hard-deleted (Golden Rule 10); Owners review and deactivate
+    so payment and attendance history stay intact for the Financial Dashboard.
+    """
+
+    permission_classes = [TrialAllowedMemberAccess]
+
+    def post(self, request):
+        from django.contrib.auth import get_user_model
+        from apps.notifications.models import Notification
+        from apps.notifications.services import notify, notify_many
+
+        if getattr(request.user, "role", "") != "MEMBER":
+            return Response(
+                {"detail": "Only member accounts can submit a member deactivation request."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
+        profile = MemberProfile.objects.filter(user=request.user).first()
+        if profile is None:
+            raise NotFound("No member profile.")
+
+        raw_reason = request.data.get("reason", "") if isinstance(request.data, dict) else ""
+        if raw_reason is None:
+            raw_reason = ""
+        if not isinstance(raw_reason, str):
+            return Response({"detail": "Reason must be text."}, status=status.HTTP_400_BAD_REQUEST)
+        reason = raw_reason.strip()
+        if len(reason) > 300:
+            return Response({"detail": "Reason must be 300 characters or less."}, status=status.HTTP_400_BAD_REQUEST)
+
+        member_code = f"M{202600 + profile.pk}"
+        owner_body = f"Member {member_code} requested account deactivation."
+        if reason:
+            owner_body += f" Reason: {reason}"
+
+        User = get_user_model()
+        owners = list(User.objects.filter(role="OWNER", is_active=True))
+        if owners:
+            notify_many(
+                owners,
+                "Account deactivation request",
+                kind=Notification.Kind.MEMBERSHIP,
+                body=owner_body,
+                link=f"members?q={member_code}",
+            )
+
+        notify(
+            request.user,
+            "Deactivation request received",
+            kind=Notification.Kind.MEMBERSHIP,
+            body="Your request has been sent to the gym owner. Past payment and attendance records remain intact for gym bookkeeping.",
+            link="dashboard#settings",
+        )
+
+        return Response({
+            "status": "requested",
+            "detail": "Your account deactivation request has been sent to the gym owner.",
+        })

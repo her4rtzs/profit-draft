@@ -517,10 +517,20 @@ class MemberTrainerView(APIView):
             for t in _trainer_qs().filter(is_active=True)
             if services.is_trainer_assignable(t)
         ]
+        sessions = []
+        if current and _has_session_table():
+            session_rows = services.defer_missing_trainer_fields(
+                TrainerSession.objects.filter(trainer=current.trainer, is_active=True)
+                .select_related("trainer__user")
+                .order_by("day_of_week", "start_time", "id"),
+                prefix="trainer__",
+            )
+            sessions = [_session_json(s) for s in session_rows]
         return Response({
             "trainer": _trainer_json(current.trainer) if current else None,
             "pending_request": _request_json(pending) if pending else None,
             "options": options,
+            "sessions": sessions,
         })
 
 
@@ -1322,7 +1332,19 @@ class TrainerScheduleView(APIView):
                 title=f"Schedule Update: {session_name}",
                 kind=Notification.Kind.TRAINER,
                 body=f"{coach_label}: {note}",
-                link="/member-home",
+                link="/member-home#schedule",
+            )
+        User = get_user_model()
+        owner_users = list(
+            User.objects.filter(role=Role.OWNER, is_active=True).exclude(pk=user.pk)
+        )
+        if owner_users:
+            notify_many(
+                owner_users,
+                title=f"Trainer schedule update: {session_name}",
+                kind=Notification.Kind.TRAINER,
+                body=f"{coach_label}: {note[:140]}",
+                link="/trainers#schedules",
             )
         notify(
             user,
@@ -1368,6 +1390,40 @@ class TrainerSessionListCreateView(APIView):
             return Response({"detail": "Trainer profile not found."}, status=404)
         fields = _validate_session_payload(request.data or {}, partial=False)
         session = TrainerSession.objects.create(trainer=profile, **fields)
+
+        coach_label = _name(profile.user)
+        day_label = dict(TrainerSession.DAY_CHOICES).get(session.day_of_week, session.day_of_week)
+        time_label = session.start_time.strftime("%I:%M %p").lstrip("0") if hasattr(session.start_time, "strftime") else str(session.start_time)
+
+        User = get_user_model()
+        owner_users = list(
+            User.objects.filter(role=Role.OWNER, is_active=True).exclude(pk=user.pk)
+        )
+        if owner_users:
+            notify_many(
+                owner_users,
+                title=f"New training session: {session.name}",
+                kind=Notification.Kind.TRAINER,
+                body=f"{coach_label} scheduled {session.name} ({day_label}, {time_label} · {session.room}).",
+                link="/trainers#schedules",
+            )
+
+        assigned_members = list(
+            User.objects.filter(
+                member_profile__trainer_assignments__trainer=profile,
+                member_profile__trainer_assignments__ended_at__isnull=True,
+                is_active=True,
+            ).distinct()
+        )
+        if assigned_members:
+            notify_many(
+                assigned_members,
+                title=f"New training session: {session.name}",
+                kind=Notification.Kind.TRAINER,
+                body=f"{coach_label} added {session.name} on {day_label} at {time_label} ({session.room}).",
+                link="/member-home#schedule",
+            )
+
         return Response(_session_json(session, my_trainer_id=profile.pk), status=201)
 
 

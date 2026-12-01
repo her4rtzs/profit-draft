@@ -309,3 +309,62 @@ class MemberPortalApiTests(TestCase):
         self.assertEqual(claim_row["reason"], "Unreadable screenshot")
         self.assertIn(res.data["membership"]["paymentStatus"], {"VOIDED", "REJECTED"})
 
+    def test_member_can_request_account_deactivation(self):
+        from apps.notifications.models import Notification
+
+        owner = User.objects.create_user(
+            username="owner-deact@gym.test",
+            email="owner-deact@gym.test",
+            password="pass",
+            role="OWNER",
+        )
+        # Unauthenticated blocked
+        self.assertEqual(self.client.post("/api/member/deactivation-request/", {}, format="json").status_code, 403)
+
+        # Authenticated member can request deactivation; account stays active until Owner acts
+        self.client.force_authenticate(self.user)
+        res = self.client.post(
+            "/api/member/deactivation-request/",
+            {"reason": "Moving to another city"},
+            format="json",
+        )
+        self.assertEqual(res.status_code, 200, res.content)
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.is_active)
+
+        owner_note = Notification.objects.filter(recipient=owner, title="Account deactivation request").first()
+        self.assertIsNotNone(owner_note)
+        self.assertIn("Moving to another city", owner_note.body)
+        self.assertIn(f"M{202600 + self.profile.pk}", owner_note.link)
+
+        member_note = Notification.objects.filter(recipient=self.user, title="Deactivation request received").first()
+        self.assertIsNotNone(member_note)
+
+    def test_only_owner_can_deactivate_and_reactivate_member(self):
+        owner = User.objects.create_user(
+            username="owner-act@gym.test", email="owner-act@gym.test", password="pass", role="OWNER"
+        )
+        cashier = User.objects.create_user(
+            username="cashier-act@gym.test", email="cashier-act@gym.test", password="pass", role="CASHIER"
+        )
+        deact_url = f"/api/staff/members/{self.profile.pk}/deactivate/"
+        react_url = f"/api/staff/members/{self.profile.pk}/reactivate/"
+
+        self.client.force_authenticate(cashier)
+        self.assertEqual(self.client.post(deact_url, {}, format="json").status_code, 403)
+
+        self.client.force_authenticate(owner)
+        res = self.client.post(deact_url, {}, format="json")
+        self.assertEqual(res.status_code, 200, res.content)
+        self.assertFalse(res.data["is_active"])
+        self.user.refresh_from_db()
+        self.assertFalse(self.user.is_active)
+        self.assertTrue(MemberProfile.objects.filter(pk=self.profile.pk).exists())
+
+        res2 = self.client.post(react_url, {}, format="json")
+        self.assertEqual(res2.status_code, 200, res2.content)
+        self.assertTrue(res2.data["is_active"])
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.is_active)
+
+

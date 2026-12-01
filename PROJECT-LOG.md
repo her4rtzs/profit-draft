@@ -4641,3 +4641,83 @@ Make sure the dedicated Activity Log view (non-dropdown) works consistently acro
 - Verified with `python manage.py check` (passed) and `DATABASE_URL="sqlite:///:memory:" python manage.py test profit.tests.test_mobile_css` (4/4 passed). `ruff` is not installed in this environment.
 ### Decision-log skill
 Whenever a shared static JS/CSS file is updated across multiple portals, bump its `?v=` query parameter in every portal HTML entry point and keep overlay event listeners idempotent for portals that dynamically re-render tabs.
+
+## 2026-12-02 01:32 (Asia/Manila): Notify Owner & Members on Trainer Sessions and Fix Member Notification Clicks
+### What I asked for
+Notify the Owner (authorized staff) when a Personal Trainer creates a training session or sends a schedule update, and make notifications clickable in the Member Portal so they navigate to the relevant tab.
+### What the agent decided and why
+- Updated `TrainerSessionListCreateView.post()` and `TrainerScheduleView.post()` in `api/trainers.py` to notify all active `OWNER` accounts (linking to `/trainers`) and the trainer's active assigned members (linking to `/member-home#schedule`) whenever a trainer creates a session or posts a schedule update.
+- Updated `web/notifications-live.js` (and bumped `notifications-live.js?v=3` in `web/member-home.html`) with `followNotificationLink()` so clicking a notification or "All notifications" inside the Member Portal closes the bell dropdown and switches directly to the target tab (from the link's `#hash` or inferred from `item.kind`: `TRAINER -> #schedule`, `PAYMENT/MEMBERSHIP -> #membership`, `ATTENDANCE -> #attendance`, `ANNOUNCEMENT -> #announcements`).
+- Verified with `python manage.py check` (passed) and `DATABASE_URL="sqlite:///:memory:" python manage.py test apps.trainers` (23/23 passed). `ruff` is not installed in this environment.
+### Decision-log skill
+In single-page tabbed portals like `member-home.html`, notification click handlers should close the dropdown and trigger the matching tab button directly (with a `kind`-based fallback when a notification link has no `#hash`), rather than relying solely on `window.location.href` which leaves same-page hash popovers open.
+
+## 2026-12-02 01:47 (Asia/Manila): Member Trainer Schedule, Owner Trainer Schedules Panel & Safe Owner Notification Links
+### What I asked for
+Show the member's assigned trainer and their trainer's real weekly sessions on the Member calendar/schedule, add a Trainer Schedules monitoring section on the Owner's Trainers page, and fix the 404 when an Owner clicks a trainer notification pointing to `/trainer/schedule`.
+### What the agent decided and why
+- Extended `MemberTrainerView.get()` in `api/trainers.py` to return `"sessions"` (all active `TrainerSession` rows for the member's assigned trainer) and updated Owner notification links to `/trainers#schedules`.
+- Updated `web/member-tabs.js` (bumped to `member-tabs.js?v=18` in `web/member-home.html`) to fetch `/api/trainer/me/`, display an **Assigned Trainer** card at the top of the Schedule tab, mark trainer session days on the calendar, and list them with a `Your Coach` badge.
+- Added a **Trainer Schedules** supervision panel (`#trSchedulesSection`) in `web/trainers.html` and `web/trainers-staff.js` (bumped to `trainers-staff.js?v=21`) backed by `GET /api/trainer/schedule/sessions/` with a trainer filter and Owner remove action.
+- Added a role-safe redirect in `web/notifications-live.js` so any staff/Owner notification linking to `/trainer/*` (including older database rows) routes cleanly to `/trainers#schedules` instead of 404.
+- Verified with `python manage.py check` (passed) and `DATABASE_URL="sqlite:///:memory:" python manage.py test apps.trainers` (23/23 passed). `ruff` is not installed in this environment.
+### Decision-log skill
+Keep role-specific portal routes isolated in notification links: Owner notifications should target `/trainers#schedules`, and `notifications-live.js` should safely rewrite any legacy `/trainer/*` link on staff pages so older database notifications never 404.
+
+## 2026-12-02 01:53 (Asia/Manila): Polish Owner Trainer Schedules Panel with Avatars, Scroll Box & Pagination
+### What I asked for
+Improve the Trainer Schedules panel on the Owner's Trainers page with trainer avatars, a fixed-height scrollable container + pagination so it doesn't stretch the page, and cleaner header controls.
+### What the agent decided and why
+- Updated `web/trainers.html`, `web/trainers-staff.js` (bumped to `?v=22`), and `web/pf-system.css` (bumped to `?v=50`) to align the `All trainers` filter and session count badge on one line, place the table inside a `max-height: 310px` scrollable box with a sticky header, and paginate at 6 sessions per page (`Prev / Next`).
+- Added circular trainer avatars (via `ProFitAvatar.resolve`) alongside trainer name and specialty, sky-blue day/time pills, and rose/red `Remove` buttons in both Dark and Light modes.
+- Verified with `python manage.py check` (passed) and `DATABASE_URL="sqlite:///:memory:" python manage.py test profit.tests.test_mobile_css` (4/4 passed). `ruff` is not installed in this environment.
+### Decision-log skill
+Combining a fixed-height scrollable table container (`max-height: 310px; overflow-y: auto` with sticky `<thead>`) and 6-per-page `Prev / Next` controls keeps supervision tables scannable and prevents long lists from stretching dashboard pages.
+
+## 2026-12-02 01:56 (Asia/Manila): Equal-Height Member Dashboard Bento & Scrollable Latest from the Gym
+### What I asked for
+Align the Member Dashboard overview cards to match the uploaded Dashboard overview reference (equal-height bottom cards with a scrollable "Latest from the gym" announcement list).
+### What the agent decided and why
+- Updated `web/member-shell.css` (bumped to `member-shell.css?v=50` in `web/member-home.html`) so `.mb-bento-bottom > .mb-bento-card` (Calendar, Challenges, and Latest from the gym) share an equal `430px` desktop height, `.mb-bento-upnext` pins its gold CTA cleanly to the bottom to match Weekly goal, and `#annPreview.mb-ann-compact` scrolls internally (`flex: 1; overflow-y: auto`) with bordered announcement cards in both Dark and Light modes.
+- Verified with `python manage.py check` (passed) and `DATABASE_URL="sqlite:///:memory:" python manage.py test profit.tests.test_mobile_css` (4/4 passed). `ruff` is not installed in this environment.
+### Decision-log skill
+Apply matching desktop card heights (`430px`) and `flex: 1; min-height: 0; overflow-y: auto` on dynamic feed lists inside multi-column bento rows so announcement feeds never stretch neighboring calendar or challenge cards.
+
+## 2026-12-02 01:59 (Asia/Manila): Add Member Account Deactivation Request Flow
+### What I asked for
+Allow members to request account deactivation (instead of permanent deletion) from Member Settings.
+### What the agent decided and why
+- Added `MemberDeactivationRequestView` (`POST /api/member/deactivation-request/`, `TrialAllowedMemberAccess`, member-only) in `api/member.py` and `api/urls.py` using `apps.notifications.services` (`notify_many` to active Owners linking to `members?q=M...` + confirmation `notify` to the member), requiring zero new DB tables or migrations (see [[2026-12-02 Member account deactivation request via Owner notification]]).
+- Added **Request account deactivation** (`#mbRequestDeactivateBtn`) and confirmation modal with optional reason (`#mbDeactivateReason`) under **Settings → My Data** in `web/member-tabs.js` (`member-tabs.js?v=18` in `web/member-home.html`) and added `test_member_can_request_account_deactivation` in `api/tests_member_portal.py`.
+### Decision-log skill
+Honor Golden Rule 10 (never delete users/members) by exposing a non-destructive deactivation request workflow routed through existing Owner notifications so payment and attendance history stay intact without extra schema overhead.
+
+## 2026-12-02 01:59 (Asia/Manila): Style Member Challenges as Inner Cards with Icons
+### What I asked for
+Add card styling to the 4 Challenges rows on the Member Dashboard so there are no awkward empty gaps between them.
+### What the agent decided and why
+- Updated the 4 challenge items in `web/member-home.html` with colored Font Awesome icon badges (`fa-fire`, `fa-bolt`, `fa-calendar-check`, `fa-medal`) and styled each `.mb-ch-item` in `web/member-shell.css` (bumped to `?v=51`) as a full-width `flex: 1` bordered card (`border-radius: 13px`) in Dark and Light modes.
+- Increased `.mb-bento-bottom > .mb-bento-card` height from `430px` to `460px` so the Calendar day summary row stays unclipped alongside Challenges and Latest from the gym.
+- Verified with `python manage.py check` (passed) and `DATABASE_URL="sqlite:///:memory:" python manage.py test profit.tests.test_mobile_css` (4/4 passed). `ruff` is not installed in this environment.
+### Decision-log skill
+Inside a fixed-height card, style stacked progress items as `flex: 1` inner bordered cards with icons rather than bare text rows spaced apart with `justify-content: space-between` so vertical space looks intentional and balanced.
+
+## 2026-12-02 02:02 (Asia/Manila): Build Full Member Notifications Center Inside Announcements & Notifications Tab
+### What I asked for
+Improve the Member Portal's Announcements & Notifications tab so members see all their notifications (Announcements, Trainers, Payments, Membership, Attendance, Account & Updates) with filters, not just gym announcements.
+### What the agent decided and why
+- Added `#memberNotifCenter` above Gym Announcements in `web/member-home.html` (`data-panel="announcements"`), with category filter pills (`All`, `Unread`, `Announcements`, `Trainers`, `Payments`, `Membership`, `Attendance`, `Account & Updates`), search input, Mark all read, and Refresh buttons.
+- Wired `paintCenter()` and click/delete/read-all handlers directly inside `web/notifications-live.js` (bumped to `?v=4`) so the bell dropdown and the full Notifications Center share one live `/api/notifications/` store and stay synchronized.
+- Styled `.mb-notif-center` and its scrollable list (`max-height: 420px`) in `web/member-shell.css` (bumped to `?v=52`) for both Dark and Light modes.
+- Verified with `python manage.py check` (passed) and `DATABASE_URL="sqlite:///:memory:" python manage.py test profit.tests.test_mobile_css` (4/4 passed). `ruff` is not installed in this environment.
+### Decision-log skill
+Sharing one live notification store between the header bell dropdown and the full-page Notifications tab in `notifications-live.js` ensures unread badges, read state, and deletions stay instantly in sync without duplicate API calls.
+
+## 2026-12-02 02:06 (Asia/Manila): Add Owner-Only Deactivate & Reactivate Member Actions
+### What I asked for
+Add an Owner-only action on `/members` to deactivate (and reactivate) a member account after receiving a deactivation request.
+### What the agent decided and why
+- Exposed `is_active` on `StaffMemberSerializer` (`api/serializers.py`) and added Owner-only (`IsActiveOwner`) `POST /api/staff/members/<id>/deactivate/` and `/reactivate/` actions on `StaffMemberViewSet` (`api/staff.py`) that toggle `user.is_active` without deleting the member or any payment/attendance history.
+- Updated `web/data.js` (`data.js?v=4`) and `web/members.js` (`members.js?v=16`) so Owners see **Deactivate account** / **Reactivate account** in the row actions menu, deactivated members display a `Deactivated` badge, bumped `web/sw.js` to `profit-assets-v5`, and added `test_only_owner_can_deactivate_and_reactivate_member` in `api/tests_member_portal.py`.
+### Decision-log skill
+Pair member deactivation requests with an Owner-only server-enforced `is_active` toggle on `StaffMemberViewSet` so Owners can complete the workflow in one click from the notification link (`/members?q=M...`) while keeping all historical records intact.

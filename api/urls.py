@@ -11,7 +11,7 @@ from .cashiers import (
 )
 from .claims import MemberClaimView
 from .join import JoinCheckoutView
-from .member import MemberCheckInView, MemberMeView
+from .member import MemberCheckInView, MemberDeactivationRequestView, MemberMeView
 from .plans import (
     PublicGcashQrView,
     PublicPlanPricesView,
@@ -115,6 +115,7 @@ urlpatterns = [
     path("join/checkout/", JoinCheckoutView.as_view(), name="join-checkout"),
     path("member/me/", MemberMeView.as_view(), name="member-me"),
     path("member/check-in/", MemberCheckInView.as_view(), name="member-checkin"),
+    path("member/deactivation-request/", MemberDeactivationRequestView.as_view(), name="member-deactivation-request"),
     path("member/claims/", MemberClaimView.as_view(), name="member-claims"),
     path("staff/attendance/", StaffAttendanceView.as_view(), name="staff-attendance"),
     path("staff/attendance/check-in/", StaffCheckInView.as_view(), name="staff-checkin"),
