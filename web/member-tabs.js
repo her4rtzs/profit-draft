@@ -1278,7 +1278,7 @@
   // A member's own sessions sit alongside the gym timetable.
   const plansOn = dateISO => (state.plans || []).filter(p => p.date === dateISO).sort((a, b) => a.time.localeCompare(b.time));
   function checkinDays() {
-    const set = new Set(state.diary.map(x => x.date));
+    const set = new Set();
     // window.__pfAttendanceDays is already stored as local YYYY-MM-DD strings
     // (fixed in member-home.html render())
     (window.__pfAttendanceDays || []).forEach(d => set.add(d));

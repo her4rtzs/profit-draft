@@ -4765,3 +4765,11 @@ Fix the member trainer-assigned notification link so it opens My Membership inst
 - Redesigned `web/trainer-member.js` (`trainer-member.js?v=4`) and added `.mt-*` styles in `web/member-shell.css` featuring the 3-column trainer hero (gold-ring avatar + check badge, solid gold Assigned pill, Contact Number / Email / Availability / Gym columns with clickable `tel:`/`mailto:` links), live Training Schedule strip with View Full Schedule jump button, and Need to reach your trainer footer bar with collapsible Request a change drawer.
 ### Decision-log skill
 Keep trainer-related member notification links pointed at `/dashboard#membership` where the My Trainer card lives, and collapse secondary actions ("Request a change") behind a toggle button so the trainer's contact details and schedule stay clean and scannable.
+
+## 2026-12-02 03:09 (Asia/Manila): Fix Calendar Counting Diary Entries as Gym Check-Ins
+### What I asked for
+Fix the Member portal calendar showing "Checked in" (and 1 Visit) on a day when the member never checked in at the gym.
+### What the agent decided and why
+- Removed `state.diary.map(x => x.date)` from `checkinDays()` in `web/member-tabs.js` (`member-tabs.js?v=20` in `web/member-home.html`) so only real server attendance records (`window.__pfAttendanceDays`) mark a day as Checked in or count toward Visits/Best streak. Diary entries still display their own diary pill in the day summary.
+### Decision-log skill
+Keep attendance (`window.__pfAttendanceDays`) strictly separate from local diary entries (`state.diary`) so writing a workout diary note never fabricates a gym check-in.
