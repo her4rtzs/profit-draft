@@ -4326,16 +4326,13 @@ body.member-home:not(.dark) .mb-st-font-prev {
   color: #6f6450;
 }
 
-body.member-home:not(.dark) .mb-st-toggle-row input[type="checkbox"] {
-  background: #dcd3c1 !important;
+body.member-home:not(.dark) .mb-st-toggle-row input[type="checkbox"]:not(:checked) {
+  background: #CBD5E1 !important;
+}
 
-  body.member-home:not(.dark) .mb-st-toggle-row input[type="checkbox"]:not(:checked) {
-    background: #CBD5E1 !important;
-  }
-
-  body.member-home:not(.dark) .mb-st-toggle-row input[type="checkbox"]:checked {
-    background: #F5C518 !important;
-  }
+body.member-home:not(.dark) .mb-st-toggle-row input[type="checkbox"]:checked {
+  background: #F5C518 !important;
+}
 
   body.member-home:not(.dark) .mb-st-pills button {
     border-color: #dfd1b4;

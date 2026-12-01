@@ -4556,3 +4556,13 @@ Fix the Settings on/off toggle buttons in light mode so ON switches clearly stan
 - Updated `web/settings.html` light-mode `.st-switch` to `#CBD5E1` (OFF) and explicit `#F5C518` (ON) to match Member and Trainer portals.
 ### Decision-log skill
 Always qualify light-mode toggle background overrides with `:not(:checked)` so higher-specificity `body:not(.dark)` rules never overwrite the checked `#F5C518` gold track.
+
+## 2026-12-02 00:26 (Asia/Manila): Fix Unclosed CSS Brace, Root Scroll Rule, and Service Worker Cache
+### What I asked for
+Find why the mouse-wheel scrolling fix and Member sidebar updates did not apply after pushing.
+### What the agent decided and why
+- Found an unclosed `{` at line 4329 of `web/member-shell.css` (`834` `{` vs `833` `}`), which caused browsers to ignore every rule from line 4329 to the end of the file (including the Owner-matched Member sidebar, light-mode toggle fix, and `.member-main` scroll rules). Removed the stray unclosed block (`833 == 833` balanced) and removed the duplicate `member-shell.css?v=47` link in `web/member-home.html` (now `member-shell.css?v=49`).
+- Removed `html { overflow-y: auto; }` from `web/mobile.css` (bumping `/mobile.css?v=3` across all 31 HTML files) and set `body` + `.main-content`/`.member-main` to `overflow-y: visible !important; overflow-x: clip !important;` so the viewport scrolls naturally with the mouse wheel.
+- Bumped `ASSETS_CACHE` (`profit-assets-v4`), `PAGES_CACHE` (`profit-pages-v2`), and `PUBLIC_PAGES_CACHE` (`profit-public-pages-v3`) in `web/sw.js` so HTTPS deployments (`functionalfitnessgym.site`) immediately clear stale cached CSS/HTML.
+### Decision-log skill
+Always verify CSS brace balance (`{` == `}`) after editing large stylesheets and bump `web/sw.js` cache versions whenever shipping CSS/JS fixes to HTTPS production, since the Service Worker caches static assets on live HTTPS even when local HTTP dev bypasses it.

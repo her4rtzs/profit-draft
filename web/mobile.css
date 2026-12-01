@@ -36,17 +36,22 @@ html[data-theme="light"] {
 html,
 body {
   overflow-x: clip !important;
-  overflow-y: visible;
   max-width: 100%;
 }
 
 html {
-  overflow-y: auto;
+  height: auto;
+}
+
+body {
+  overflow-y: visible !important;
+  height: auto !important;
 }
 
 html body .main-content,
 html body .member-main {
   overflow-x: clip !important;
+  overflow-y: visible !important;
 }
 
 img,
