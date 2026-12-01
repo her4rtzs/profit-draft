@@ -65,6 +65,7 @@ from .staff import (
     StaffMemberViewSet,
     StaffPaymentDetailView,
     StaffPaymentView,
+    StaffPaymentVoidView,
     StaffRevenueAnalyticsView,
     StaffSummaryView,
 )
@@ -113,6 +114,7 @@ urlpatterns = [
     path("staff/cashier/overview/", StaffCashierOverviewView.as_view(), name="staff-cashier-overview"),
     path("staff/payments/", StaffPaymentView.as_view(), name="staff-payments"),
     path("staff/payments/<int:pk>/", StaffPaymentDetailView.as_view(), name="staff-payment-detail"),
+    path("staff/payments/<int:pk>/void/", StaffPaymentVoidView.as_view(), name="staff-payment-void"),
     path("staff/claims/", StaffClaimListView.as_view(), name="staff-claims"),
     path("staff/claims/<int:pk>/approve/", ClaimApproveView.as_view(), name="staff-claim-approve"),
     path("staff/claims/<int:pk>/reject/", ClaimRejectView.as_view(), name="staff-claim-reject"),

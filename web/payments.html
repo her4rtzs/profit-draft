@@ -402,41 +402,18 @@
         </main>
     </div>
 
-    <div class="pay-modal" id="payEditModal" hidden role="dialog" aria-modal="true" aria-labelledby="payEditTitle">
-        <form class="pay-modal-card" id="payEditForm">
-            <h3 id="payEditTitle">Edit payment</h3>
-            <p class="pay-note" id="payEditInfo"></p>
-            <div class="fn-field"><label for="payEditMethod">Payment method</label><select class="fn-input"
-                    id="payEditMethod"></select></div>
-            <div class="fn-field" style="margin-top:12px;"><label for="payEditDate">Date paid</label><input
-                    class="fn-input" id="payEditDate" type="date"></div>
+    <div class="pay-modal" id="payVoidModal" hidden role="dialog" aria-modal="true" aria-labelledby="payVoidTitle">
+        <form class="pay-modal-card" id="payVoidForm">
+            <h3 id="payVoidTitle">Void this payment?</h3>
+            <p class="pay-note" id="payVoidInfo">The payment will stay in history marked Voided and will be excluded from revenue totals. The member's expiry date does not change.</p>
+            <div class="fn-field"><label for="payVoidReason">Reason for voiding</label><textarea
+                    class="fn-input" id="payVoidReason" rows="3" maxlength="300" required
+                    placeholder="e.g. Wrong plan selected, re-recorded under correct receipt"></textarea></div>
             <div class="pay-modal-actions">
-                <button class="fn-btn-dark" type="button" id="payEditCancel">Cancel</button>
-                <button class="fn-btn-gold" type="submit">Save changes</button>
+                <button class="fn-btn-dark" type="button" id="payVoidCancel">Cancel</button>
+                <button class="pay-danger" type="submit" id="payVoidConfirm">Void payment</button>
             </div>
         </form>
-    </div>
-
-    <div class="pay-modal" id="payDelModal" hidden role="alertdialog" aria-modal="true" aria-labelledby="payDelTitle">
-        <div class="pay-modal-card">
-            <h3 id="payDelTitle">Delete this payment?</h3>
-            <p class="pay-note" id="payDelInfo"></p>
-            <p class="pay-note">This removes the record from the history and the reports. The member's expiry date stays
-                as it is, so adjust it separately if needed. This cannot be undone.</p>
-            <div class="pay-modal-actions">
-                <button class="fn-btn-dark" type="button" id="payDelCancel">Keep it</button>
-                <button class="pay-danger" type="button" id="payDelConfirm">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                        stroke-linejoin="round" aria-hidden="true" style="width:14px;height:14px;">
-                        <polyline points="3 6 5 6 21 6" />
-                        <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
-                        <path d="M10 11v6" />
-                        <path d="M14 11v6" />
-                    </svg>
-                    Delete payment
-                </button>
-            </div>
-        </div>
     </div>
 
     <div class="pay-modal" id="proofPreviewModal" hidden role="dialog" aria-modal="true"
@@ -489,9 +466,9 @@
     </div>
 
     <script src="layout.js?v=27"></script>
-    <script src="sidebar.js?v=21"></script>
-    <script src="data.js"></script>
-    <script src="pages.js?v=6"></script>
+    <script src="sidebar.js?v=22"></script>
+    <script src="data.js?v=2"></script>
+    <script src="pages.js?v=7"></script>
     <script src="payments-review.js?v=5"></script>
     <script src="portal-fx.js?v=2"></script>
     <script src="change-password.js?v=4" defer></script>

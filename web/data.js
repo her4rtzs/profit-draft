@@ -353,6 +353,7 @@ DB.sync = async function (reload = false) {
         });
         this.payments = pays.map(p => ({
             ref: p.ref, id: p.id, desk: typeof p.id === "number", methodCode: p.method,
+            status: p.status || "paid", voidReason: p.void_reason || "",
             date: fromISO(p.paid_on) || TODAY, memberId: idFor(p.member_id),
             plan: p.plan, method: METHOD_LABEL[p.method] || p.method, amount: p.amount_centavos / 100
         }));

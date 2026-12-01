@@ -124,3 +124,4 @@ One note per decision, oldest first; entries with an `Unknown` date are listed l
 - [[2026-11-27 Circular logo crest and standalone auth UX]]: Put the gym logo inside the circular crest badge (removing text badges and duplicate square logo), fix clipped arches/collapsed phone pill/bleeding hero photo, add standalone Reset Password and smooth animations, and play the standalone splash once per launch.
 
 - [[2026-11-30 Centralize mobile fixes in web mobile.css]]: Put all shared and per-page mobile/tablet responsive fixes in one final `web/mobile.css` loaded last on every `web/` page and `templates/base.html`.
+- [[2026-12-01 Replace payment edit and delete with Owner void]]: Replaced Owner edit/delete of desk payments with non-destructive `voided` status, required reason, revenue exclusion, and GCash ref reuse.

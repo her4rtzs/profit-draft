@@ -4424,3 +4424,13 @@ Allow staff and owners to log in using their Gmail accounts if their Google acco
 - Updated comments in `apps/accounts/google_auth.py` and `web/google-auth.js`, and expanded `apps/accounts/tests/test_google_auth.py` to verify connected `OWNER`, `CASHIER`, and `TRAINER` Google Sign-In succeeds directly to `/dashboard` while unconnected staff/owners remain blocked (`403 not_linked`).
 ### Decision-log skill
 Keep member-only onboarding gate flags (`_apply_first_login_gate_flags`) scoped strictly to `Role.MEMBER` inside `authenticate_google_login` so connected `OWNER`, `CASHIER`, and `TRAINER` accounts can use Google Sign-In without being forced into the member onboarding gate.
+
+## 2026-12-01 22:38 (Asia/Manila): Replace Desk Payment Edit/Delete with Owner Void
+### What I asked for
+Replace the Owner desk payment edit (`PATCH`) and permanent delete (`DELETE`) flow with non-destructive `void` so the implementation matches the Golden Rule and Architecture ("a mistake is fixed by `voided` plus a reason and a new record").
+### What the agent decided and why
+- Added `status` (`paid`/`voided`), `void_reason`, `voided_by`, and `voided_at` to `ManualPayment` (migration `finance/0005`), updated `unique_desk_gcash_reference` and `reference_in_use` so voided GCash references can be reused, and added `void_desk_payment` in `apps/finance/services.py` (see [[2026-12-01 Replace payment edit and delete with Owner void]]).
+- Removed `PATCH` and `DELETE` from `StaffPaymentDetailView` (now `405 Method Not Allowed`), added Owner-only `POST /api/staff/payments/<id>/void/` (`StaffPaymentVoidView`), and excluded `voided` rows from `monthly_summary`, `revenue_analytics`, `StaffCashierOverviewView`, and client-side revenue helpers (`web/pages.js`, `web/chart-periods.js`, `web/sidebar.js`).
+- Replaced `#payEditModal` and `#payDelModal` in `web/payments.html` and `web/pages.js` with `#payVoidModal` requiring a reason, displaying a `Voided` badge and reason in Payment History, and updated `apps/finance/tests/test_payment_edit.py`.
+### Decision-log skill
+Keep financial records append-only: never expose `PATCH` or `DELETE` on payment models; instead transition `status` to `voided` with `void_reason`, `voided_by`, and `voided_at`, scope unique reference constraints to active `paid` rows, and filter `status="paid"` across every server and client revenue aggregation.

@@ -98,6 +98,7 @@
         hourglass: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:20px;height:20px;"><path d="M5 22h14"/><path d="M5 2h14"/><path d="M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22"/><path d="M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2"/></svg>`,
         pen: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>`,
         trash: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>`,
+        ban: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>`,
         lock: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>`
     };
     const svgIcon = name => SVG_ICONS[name] || SVG_ICONS.receipt;
@@ -496,7 +497,7 @@
         });
 
         const drawToday = () => {
-            const list = DB.payments.filter(p => toISO(p.date) === toISO(TODAY)).sort(newest);
+            const list = DB.payments.filter(p => p.status !== "voided" && toISO(p.date) === toISO(TODAY)).sort(newest);
             const total = list.reduce((s, p) => s + p.amount, 0);
             const todayTotal = $("#todayTotal");
             if (todayTotal) todayTotal.textContent = peso(total);
@@ -578,21 +579,19 @@
             toast(`Payment recorded. ${fresh.name} is covered until ${fmtShort(fresh.end)}`);
         });
 
-        // ---- Payment history (Owner can correct method / date of desk payments) ----
-        const toDay = d => { const x = new Date(d); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`; };
+        // ---- Payment history (Owner can void desk payments with a reason; rows are never edited or deleted) ----
         const isCashier = () => {
             const r = window.ProFitAuth?.role || (() => {
                 try { return JSON.parse(sessionStorage.getItem("profit-verified-session") || "null")?.role; } catch { return ""; }
             })();
             return String(r || "").toUpperCase() === "CASHIER";
         };
-        let editing = null;
         const drawHist = () => {
             const q = ($("#histSearch")?.value || "").trim().toLowerCase();
             const all = DB.payments.slice().sort((a, b) => b.date - a.date);
             const list = q ? all.filter(p => {
                 const m = DB.member(p.memberId);
-                return `${m ? m.name : ""} ${p.ref} ${p.method}`.toLowerCase().includes(q);
+                return `${m ? m.name : ""} ${p.ref} ${p.method} ${p.status === "voided" ? "voided " + (p.voidReason || "") : ""}`.toLowerCase().includes(q);
             }) : all;
             const histCount = $("#histCount");
             if (histCount) histCount.textContent = `${list.length} of ${all.length} payment${all.length === 1 ? "" : "s"}`;
@@ -601,78 +600,73 @@
             if (histRows) {
                 histRows.innerHTML = list.length ? list.map(p => {
                     const m = DB.member(p.memberId);
-                    const edit = !p.desk
-                        ? `<span class="fn-locked-pill">${svgIcon("lock")}Locked</span>`
-                        : cashierMode
-                            ? `<span class="fn-locked-pill">${svgIcon("receipt")}Recorded</span>`
-                            : `<div class="pay-actions"><button type="button" class="pay-edit-btn" data-edit="${esc(p.id)}" aria-label="Edit payment ${esc(p.ref)}">${svgIcon("pen")}</button><button type="button" class="pay-edit-btn pay-del-btn" data-del="${esc(p.id)}" aria-label="Delete payment ${esc(p.ref)}">${svgIcon("trash")}</button></div>`;
-                    return `<tr><td><span class="fn-ref">${esc(p.ref)}</span></td><td>${m ? memberCell(m) : esc(p.memberId)}</td><td class="fn-center">${planPill(p.plan)}</td><td>${esc(p.method)}</td><td>${fmtShort(p.date)}</td><td class="num"><span class="fn-amt">${peso(p.amount)}</span></td><td class="fn-right">${edit}</td></tr>`;
+                    const isVoided = p.status === "voided";
+                    const action = isVoided
+                        ? `<span class="fn-locked-pill" title="${esc(p.voidReason || "Voided")}">${svgIcon("ban")}Voided</span>`
+                        : !p.desk
+                            ? `<span class="fn-locked-pill">${svgIcon("lock")}Locked</span>`
+                            : cashierMode
+                                ? `<span class="fn-locked-pill">${svgIcon("receipt")}Recorded</span>`
+                                : `<div class="pay-actions"><button type="button" class="pay-edit-btn pay-del-btn" data-void="${esc(p.id)}" aria-label="Void payment ${esc(p.ref)}" title="Void payment">${svgIcon("ban")}</button></div>`;
+                    const refExtra = isVoided && p.voidReason ? `<small class="pay-note" style="display:block;margin-top:2px;">Voided: ${esc(p.voidReason)}</small>` : "";
+                    return `<tr${isVoided ? ' style="opacity:0.65;"' : ""}><td><span class="fn-ref">${esc(p.ref)}</span>${refExtra}</td><td>${m ? memberCell(m) : esc(p.memberId)}</td><td class="fn-center">${planPill(p.plan)}</td><td>${esc(p.method)}</td><td>${fmtShort(p.date)}</td><td class="num"><span class="fn-amt">${peso(p.amount)}</span></td><td class="fn-right">${action}</td></tr>`;
                 }).join("") : `<tr><td colspan="7">${empty("fa-receipt", q ? `No payment matches “${esc(q)}”.` : "No payments recorded yet.")}</td></tr>`;
             }
         };
         window.addEventListener("profit-auth-ready", drawHist);
-        const modal = $("#payEditModal");
-        const closeEdit = () => { if (modal) modal.hidden = true; editing = null; };
-        $("#histRows")?.addEventListener("click", e => {
-            const btn = e.target.closest("[data-edit]");
-            if (!btn) return;
-            editing = DB.payments.find(p => String(p.id) === btn.dataset.edit);
-            if (!editing) return;
-            const m = DB.member(editing.memberId);
-            $("#payEditInfo").textContent = `${editing.ref} · ${m ? m.name : ""} · ${peso(editing.amount)}`;
-            $("#payEditMethod").innerHTML = methodOptions();
-            $("#payEditMethod").value = editing.method;
-            $("#payEditDate").value = toDay(editing.date);
-            $("#payEditDate").max = toDay(new Date());
-            if (modal) modal.hidden = false;
-            $("#payEditMethod").focus();
-        });
-        $("#payEditCancel")?.addEventListener("click", closeEdit);
-        modal?.addEventListener("click", e => { if (e.target === modal) closeEdit(); });
-        document.addEventListener("keydown", e => { if (e.key === "Escape" && modal && !modal.hidden) closeEdit(); });
-        $("#payEditForm")?.addEventListener("submit", async e => {
-            e.preventDefault();
-            if (!editing) return;
-            try {
-                await window.ProFitAPI.patch(`/staff/payments/${editing.id}/`, {
-                    method: METHOD_CODE[$("#payEditMethod").value] || editing.methodCode,
-                    paid_on: $("#payEditDate").value
-                });
-                if (!(await DB.sync(false))) throw new Error("Saved, but the list could not be refreshed. Reload the page.");
-            } catch (err) {
-                return toast(err.message || "The payment could not be updated.", true);
-            }
-            closeEdit(); drawHist(); drawToday(); toast("Payment updated.");
-        });
         $("#histSearch")?.addEventListener("input", drawHist);
 
-        // ---- Delete a desk payment ----
-        const delModal = $("#payDelModal");
-        let deleting = null;
-        const closeDel = () => { if (delModal) delModal.hidden = true; deleting = null; };
+        // ---- Void a desk payment (Owner only) ----
+        const voidModal = $("#payVoidModal");
+        const voidForm = $("#payVoidForm");
+        const voidReason = $("#payVoidReason");
+        const voidConfirm = $("#payVoidConfirm");
+        let voiding = null;
+        const closeVoid = () => {
+            if (voidModal) voidModal.hidden = true;
+            if (voidForm) voidForm.reset();
+            voiding = null;
+        };
         $("#histRows")?.addEventListener("click", e => {
-            const btn = e.target.closest("[data-del]");
+            const btn = e.target.closest("[data-void]");
             if (!btn) return;
-            deleting = DB.payments.find(p => String(p.id) === btn.dataset.del);
-            if (!deleting) return;
-            const m = DB.member(deleting.memberId);
-            $("#payDelInfo").textContent = `${deleting.ref} · ${m ? m.name : ""} · ${peso(deleting.amount)} · ${fmtShort(deleting.date)}`;
-            if (delModal) delModal.hidden = false;
-            $("#payDelCancel").focus();
-        });
-        $("#payDelCancel")?.addEventListener("click", closeDel);
-        delModal?.addEventListener("click", e => { if (e.target === delModal) closeDel(); });
-        document.addEventListener("keydown", e => { if (e.key === "Escape" && delModal && !delModal.hidden) closeDel(); });
-        $("#payDelConfirm")?.addEventListener("click", async () => {
-            if (!deleting) return;
-            const target = deleting;
-            try {
-                await window.ProFitAPI.request(`/staff/payments/${target.id}/`, { method: "DELETE" });
-                if (!(await DB.sync(false))) throw new Error("Deleted, but the list could not be refreshed. Reload the page.");
-            } catch (err) {
-                return toast(err.message || "The payment could not be deleted.", true);
+            voiding = DB.payments.find(p => String(p.id) === btn.dataset.void);
+            if (!voiding) return;
+            const m = DB.member(voiding.memberId);
+            const info = $("#payVoidInfo");
+            if (info) {
+                info.textContent = `${voiding.ref} · ${m ? m.name : ""} · ${peso(voiding.amount)} · ${fmtShort(voiding.date)} — Marked Voided in history and excluded from revenue totals. The member's expiry date does not change.`;
             }
-            closeDel(); drawHist(); drawToday(); toast("Payment deleted.");
+            if (voidReason) voidReason.value = "";
+            if (voidModal) voidModal.hidden = false;
+            voidReason?.focus();
+        });
+        $("#payVoidCancel")?.addEventListener("click", closeVoid);
+        voidModal?.addEventListener("click", e => { if (e.target === voidModal) closeVoid(); });
+        document.addEventListener("keydown", e => { if (e.key === "Escape" && voidModal && !voidModal.hidden) closeVoid(); });
+        voidForm?.addEventListener("submit", async e => {
+            e.preventDefault();
+            if (!voiding) return;
+            const reason = (voidReason?.value || "").trim();
+            if (!reason) {
+                toast("Please enter a reason for voiding.", true);
+                voidReason?.focus();
+                return;
+            }
+            const target = voiding;
+            if (voidConfirm) voidConfirm.disabled = true;
+            try {
+                await window.ProFitAPI.post(`/staff/payments/${target.id}/void/`, { reason });
+                if (!(await DB.sync(false))) throw new Error("Voided, but the list could not be refreshed. Reload the page.");
+                closeVoid();
+                drawHist();
+                drawToday();
+                toast("Payment voided.");
+            } catch (err) {
+                toast(err.message || "The payment could not be voided.", true);
+            } finally {
+                if (voidConfirm) voidConfirm.disabled = false;
+            }
         });
 
         initChips($("#subChips"), f => { filter = f; drawSubs(); });
@@ -707,6 +701,7 @@
         const filtered = () => {
             const q = search.value.trim().toLowerCase();
             return DB.payments.filter(p =>
+                p.status !== "voided" &&
                 (method === "all" || p.method === method) &&
                 (!q || nameOf(p.memberId).toLowerCase().includes(q) || p.ref.toLowerCase().includes(q)))
                 .sort(newest);
@@ -737,7 +732,7 @@
         };
 
         const drawSummary = () => {
-            const all = DB.payments;
+            const all = DB.payments.filter(p => p.status !== "voided");
             const total = all.reduce((s, p) => s + p.amount, 0);
             $("#sumTotal").textContent = peso(total);
             $("#sumCount").textContent = all.length;

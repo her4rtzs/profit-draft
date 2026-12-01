@@ -1,4 +1,4 @@
-"""Owner can correct the method or date of a desk payment; nothing else changes."""
+"""Owner can void a desk payment with a reason; payment rows are never edited or deleted."""
 
 import datetime
 
@@ -8,13 +8,14 @@ from django.utils import timezone
 from rest_framework.test import APIClient
 
 from apps.finance.models import ManualPayment
+from apps.finance.services import monthly_summary, record_desk_payment, revenue_analytics
 from apps.membership.models import MemberProfile
 
 User = get_user_model()
 PASSWORD = "Sup3r-secret-pass"
 
 
-class PaymentEditTests(TestCase):
+class PaymentVoidTests(TestCase):
     def setUp(self):
         self.api = APIClient()
         self.owner = User.objects.create_user(username="o@gym.test", email="o@gym.test", password=PASSWORD, role="OWNER")
@@ -22,60 +23,93 @@ class PaymentEditTests(TestCase):
         member_user = User.objects.create_user(username="m@gym.test", email="m@gym.test", password=PASSWORD, role="MEMBER")
         self.member = MemberProfile.objects.create(user=member_user)
         self.payment = ManualPayment.objects.create(
-            member=self.member, plan="monthly", method="CASH", amount_centavos=80_000,
-            paid_on=timezone.localdate(), recorded_by=self.owner,
+            member=self.member,
+            plan="monthly",
+            method="CASH",
+            amount_centavos=80_000,
+            paid_on=timezone.localdate(),
+            recorded_by=self.owner,
         )
-        self.url = f"/api/staff/payments/{self.payment.pk}/"
+        self.detail_url = f"/api/staff/payments/{self.payment.pk}/"
+        self.void_url = f"/api/staff/payments/{self.payment.pk}/void/"
 
-    def test_owner_can_change_method_and_date(self):
+    def test_patch_and_delete_are_disallowed(self):
         self.api.force_authenticate(self.owner)
-        day = timezone.localdate() - datetime.timedelta(days=2)
-        res = self.api.patch(self.url, {"method": "GCASH", "reference_number": "0917 123 4567", "paid_on": day.isoformat()}, format="json")
-        self.assertEqual(res.status_code, 200, res.content)
-        self.payment.refresh_from_db()
-        self.assertEqual(self.payment.method, "GCASH")
-        self.assertEqual(self.payment.reference_number, "09171234567")
-        self.assertEqual(self.payment.paid_on, day)
-        self.assertEqual(self.payment.amount_centavos, 80_000)
-
-    def test_amount_and_plan_are_ignored(self):
-        self.api.force_authenticate(self.owner)
-        res = self.api.patch(self.url, {"method": "GCASH", "reference_number": "0917 123 4567", "amount_centavos": 1, "plan": "annual"}, format="json")
-        self.assertEqual(res.status_code, 200)
-        self.payment.refresh_from_db()
-        self.assertEqual((self.payment.plan, self.payment.amount_centavos), ("monthly", 80_000))
-        self.assertEqual(self.payment.reference_number, "09171234567")
-
-    def test_bank_method_is_rejected(self):
-        self.api.force_authenticate(self.owner)
-        self.assertEqual(self.api.patch(self.url, {"method": "BANK"}, format="json").status_code, 400)
-
-    def test_future_date_and_empty_body_rejected(self):
-        self.api.force_authenticate(self.owner)
-        future = (timezone.localdate() + datetime.timedelta(days=1)).isoformat()
-        self.assertEqual(self.api.patch(self.url, {"paid_on": future}, format="json").status_code, 400)
-        self.assertEqual(self.api.patch(self.url, {}, format="json").status_code, 400)
-
-    def test_cashier_cannot_edit(self):
-        self.api.force_authenticate(self.cashier)
-        res = self.api.patch(self.url, {"method": "GCASH"}, format="json")
-        self.assertEqual(res.status_code, 403)
-
-    def test_unknown_payment_is_404(self):
-        self.api.force_authenticate(self.owner)
-        self.assertEqual(self.api.patch("/api/staff/payments/99999/", {"method": "CASH"}, format="json").status_code, 404)
-
-    def test_owner_can_delete_and_membership_is_untouched(self):
-        self.member.expiry_date = timezone.localdate() + datetime.timedelta(days=30)
-        self.member.save(update_fields=["expiry_date"])
-        self.api.force_authenticate(self.owner)
-        self.assertEqual(self.api.delete(self.url).status_code, 204)
-        self.assertFalse(ManualPayment.objects.filter(pk=self.payment.pk).exists())
-        self.member.refresh_from_db()
-        self.assertEqual(self.member.expiry_date, timezone.localdate() + datetime.timedelta(days=30))
-        self.assertEqual(self.api.delete(self.url).status_code, 404)
-
-    def test_cashier_cannot_delete(self):
-        self.api.force_authenticate(self.cashier)
-        self.assertEqual(self.api.delete(self.url).status_code, 403)
+        self.assertEqual(self.api.patch(self.detail_url, {"method": "GCASH"}, format="json").status_code, 405)
+        self.assertEqual(self.api.delete(self.detail_url).status_code, 405)
         self.assertTrue(ManualPayment.objects.filter(pk=self.payment.pk).exists())
+
+    def test_owner_can_void_with_reason_and_membership_is_untouched(self):
+        expiry = timezone.localdate() + datetime.timedelta(days=30)
+        self.member.expiry_date = expiry
+        self.member.save(update_fields=["expiry_date"])
+
+        self.api.force_authenticate(self.owner)
+        res = self.api.post(self.void_url, {"reason": "Wrong plan recorded"}, format="json")
+        self.assertEqual(res.status_code, 200, res.content)
+        self.assertEqual(res.data["status"], ManualPayment.Status.VOIDED)
+        self.assertEqual(res.data["void_reason"], "Wrong plan recorded")
+
+        self.payment.refresh_from_db()
+        self.assertEqual(self.payment.status, ManualPayment.Status.VOIDED)
+        self.assertEqual(self.payment.void_reason, "Wrong plan recorded")
+        self.assertEqual(self.payment.voided_by, self.owner)
+        self.assertIsNotNone(self.payment.voided_at)
+
+        self.member.refresh_from_db()
+        self.assertEqual(self.member.expiry_date, expiry)
+
+    def test_blank_reason_and_double_void_rejected(self):
+        self.api.force_authenticate(self.owner)
+        self.assertEqual(self.api.post(self.void_url, {"reason": "   "}, format="json").status_code, 400)
+        self.assertEqual(self.api.post(self.void_url, {}, format="json").status_code, 400)
+        self.assertEqual(self.api.post(self.void_url, {"reason": "Duplicate entry"}, format="json").status_code, 200)
+        self.assertEqual(self.api.post(self.void_url, {"reason": "Void again"}, format="json").status_code, 400)
+
+    def test_cashier_cannot_void_and_unknown_is_404(self):
+        self.api.force_authenticate(self.cashier)
+        self.assertEqual(self.api.post(self.void_url, {"reason": "Test"}, format="json").status_code, 403)
+        self.payment.refresh_from_db()
+        self.assertEqual(self.payment.status, ManualPayment.Status.PAID)
+
+        self.api.force_authenticate(self.owner)
+        self.assertEqual(self.api.post("/api/staff/payments/99999/void/", {"reason": "Missing"}, format="json").status_code, 404)
+
+    def test_voided_payment_excluded_from_revenue_and_cashier_overview(self):
+        today = timezone.localdate()
+        self.api.force_authenticate(self.owner)
+        self.assertEqual(self.api.post(self.void_url, {"reason": "Entered twice"}, format="json").status_code, 200)
+
+        summary = monthly_summary(year=today.year, month=today.month)
+        self.assertEqual(summary["total_centavos"], 0)
+        self.assertEqual(summary["payment_count"], 0)
+
+        analytics = revenue_analytics(period="month", year=today.year)
+        self.assertEqual(analytics["total"], 0)
+
+        overview = self.api.get("/api/staff/cashier/overview/")
+        self.assertEqual(overview.status_code, 200)
+        self.assertEqual(overview.data["collected_today_centavos"], 0)
+        self.assertEqual(overview.data["payments_today_count"], 0)
+
+    def test_voided_gcash_reference_can_be_reused(self):
+        gcash_pay = record_desk_payment(
+            member=self.member,
+            plan="monthly",
+            method=ManualPayment.Method.GCASH,
+            reference_number="1234567890123",
+            recorded_by=self.owner,
+        )
+        self.api.force_authenticate(self.owner)
+        res = self.api.post(f"/api/staff/payments/{gcash_pay.pk}/void/", {"reason": "Wrong member"}, format="json")
+        self.assertEqual(res.status_code, 200, res.content)
+
+        replacement = record_desk_payment(
+            member=self.member,
+            plan="monthly",
+            method=ManualPayment.Method.GCASH,
+            reference_number="1234567890123",
+            recorded_by=self.owner,
+        )
+        self.assertEqual(replacement.status, ManualPayment.Status.PAID)
+        self.assertEqual(replacement.reference_number, "1234567890123")

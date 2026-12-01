@@ -118,7 +118,7 @@
     const newWeek = members.filter(m => m.joined && m.joined >= weekAgo).length;
     const todayStr = today.toDateString();
     const checkedIn = (db.checkins || []).filter(c => c.date && c.date.toDateString() === todayStr).length;
-    const paid = (db.payments || []).filter(p => p.date && p.date.toDateString() === todayStr);
+    const paid = (db.payments || []).filter(p => p.status !== "voided" && p.date && p.date.toDateString() === todayStr);
     const collected = paid.reduce((sum, p) => sum + (p.amount || 0), 0);
     const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
     const items = [];

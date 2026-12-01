@@ -67,15 +67,37 @@ def normalize_gcash_reference(raw):
 
 
 def reference_in_use(reference):
-    """True when a live claim or a desk payment already uses this reference."""
+    """True when a live claim or non-voided desk payment already uses this reference."""
     from apps.billing.models import PaymentClaim
 
     return PaymentClaim.objects.filter(
         reference_number=reference,
         status__in=(PaymentClaim.Status.PENDING_REVIEW, PaymentClaim.Status.APPROVED),
     ).exists() or ManualPayment.objects.filter(
-        method=ManualPayment.Method.GCASH, reference_number=reference
+        method=ManualPayment.Method.GCASH,
+        status=ManualPayment.Status.PAID,
+        reference_number=reference,
     ).exists()
+
+
+def void_desk_payment(*, payment, voided_by, reason):
+    """Mark a settled desk payment voided with a required reason (never deleted)."""
+    cleaned_reason = str(reason or "").strip()
+    if not cleaned_reason:
+        raise ValidationError("Enter a reason for voiding this payment.")
+    if len(cleaned_reason) > 300:
+        raise ValidationError("Void reason must be 300 characters or less.")
+
+    with transaction.atomic():
+        locked = ManualPayment.objects.select_for_update().get(pk=payment.pk)
+        if locked.status == ManualPayment.Status.VOIDED:
+            raise ValidationError("This payment is already voided.")
+        locked.status = ManualPayment.Status.VOIDED
+        locked.void_reason = cleaned_reason
+        locked.voided_by = voided_by
+        locked.voided_at = timezone.now()
+        locked.save(update_fields=["status", "void_reason", "voided_by", "voided_at"])
+    return locked
 
 
 def update_plan_prices(prices_pesos, *, updated_by=None):
@@ -164,7 +186,11 @@ def monthly_summary(year, month):
     """Totals for one calendar month: desk payments plus PAID online payments."""
     from apps.billing.models import Payment as OnlinePayment
 
-    desk = ManualPayment.objects.filter(paid_on__year=year, paid_on__month=month)
+    desk = ManualPayment.objects.filter(
+        status=ManualPayment.Status.PAID,
+        paid_on__year=year,
+        paid_on__month=month,
+    )
     online = OnlinePayment.objects.filter(
         status=OnlinePayment.Status.PAID,
         created_at__year=year,
@@ -242,7 +268,7 @@ def revenue_analytics(*, period="month", year=None, anchor_date=None, offset=0):
     buckets = []
 
     if period == "month":
-        desk = ManualPayment.objects.filter(paid_on__year=year)
+        desk = ManualPayment.objects.filter(status=ManualPayment.Status.PAID, paid_on__year=year)
         online = OnlinePayment.objects.filter(
             status=OnlinePayment.Status.PAID,
             created_at__year=year,
@@ -282,6 +308,7 @@ def revenue_analytics(*, period="month", year=None, anchor_date=None, offset=0):
         start_year = year - 4
         end_year = year
         desk = ManualPayment.objects.filter(
+            status=ManualPayment.Status.PAID,
             paid_on__year__gte=start_year,
             paid_on__year__lte=end_year,
         )
@@ -322,7 +349,11 @@ def revenue_analytics(*, period="month", year=None, anchor_date=None, offset=0):
         monday = target_date - timedelta(days=target_date.weekday())
         sunday = monday + timedelta(days=6)
 
-        desk = ManualPayment.objects.filter(paid_on__gte=monday, paid_on__lte=sunday)
+        desk = ManualPayment.objects.filter(
+            status=ManualPayment.Status.PAID,
+            paid_on__gte=monday,
+            paid_on__lte=sunday,
+        )
         online = OnlinePayment.objects.filter(
             status=OnlinePayment.Status.PAID,
             created_at__date__gte=monday,
@@ -360,7 +391,11 @@ def revenue_analytics(*, period="month", year=None, anchor_date=None, offset=0):
         end_d = anchor_date + timedelta(days=offset * 14)
         start_d = end_d - timedelta(days=13)
 
-        desk = ManualPayment.objects.filter(paid_on__gte=start_d, paid_on__lte=end_d)
+        desk = ManualPayment.objects.filter(
+            status=ManualPayment.Status.PAID,
+            paid_on__gte=start_d,
+            paid_on__lte=end_d,
+        )
         online = OnlinePayment.objects.filter(
             status=OnlinePayment.Status.PAID,
             created_at__date__gte=start_d,

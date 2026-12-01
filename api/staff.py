@@ -8,6 +8,7 @@ capabilities. Business rules live in apps/membership/services.py.
 from datetime import date, datetime, time, timedelta
 
 from django.core.exceptions import ValidationError as DjangoValidationError
+from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import IntegrityError, transaction
 from django.db.models import Prefetch, Q, Sum
 from django.utils import timezone
@@ -22,7 +23,12 @@ from apps.billing.models import Payment, PaymentClaim, Subscription
 from apps.finance.models import ManualPayment
 from apps.trainers.models import TrainerAssignment
 from apps.trainers.services import defer_missing_trainer_fields
-from apps.finance.services import monthly_summary, record_desk_payment, revenue_analytics
+from apps.finance.services import (
+    monthly_summary,
+    record_desk_payment,
+    revenue_analytics,
+    void_desk_payment,
+)
 from apps.membership.services import (
     check_in_member,
     create_member,
@@ -33,13 +39,13 @@ from apps.membership.services import (
 from .serializers import (
     CheckInSerializer,
     RenewSerializer,
-    EditPaymentSerializer,
     ManualPaymentSerializer,
     RecordPaymentSerializer,
     StaffAttendanceSerializer,
     StaffMemberCreateSerializer,
     StaffMemberSerializer,
     StaffMemberUpdateSerializer,
+    VoidPaymentSerializer,
 )
 
 
@@ -306,55 +312,38 @@ class StaffPaymentView(APIView):
 
 
 class StaffPaymentDetailView(APIView):
-    """PATCH or DELETE /api/staff/payments/<id>/ — Owner only. PATCH corrects the method or date of a desk payment; DELETE removes the record.
-
-    Plan and amount stay fixed because the membership was extended from them.
-    Historical online (paymongo) rows are read-only here and cannot be edited.
-    """
+    """GET /api/staff/payments/<id>/ — Owner only. Desk payment rows are never edited or deleted; use POST .../void/."""
 
     permission_classes = [CanViewFinancials]
 
-    def patch(self, request, pk):
-        payment = ManualPayment.objects.select_related("member__user").filter(pk=pk).first()
+    def get(self, request, pk):
+        payment = ManualPayment.objects.select_related("member__user", "recorded_by", "voided_by").filter(pk=pk).first()
         if payment is None:
             return Response({"detail": "Payment not found."}, status=status.HTTP_404_NOT_FOUND)
-        serializer = EditPaymentSerializer(data=request.data)
-        serializer.is_valid(raise_exception=True)
-        data = dict(serializer.validated_data)
-        raw_ref = data.pop("reference_number", None)
-        if raw_ref is not None:
-            data["reference_number"] = str(raw_ref).replace(" ", "") or None
-        final_method = data.get("method", payment.method)
-        final_ref = data.get("reference_number", payment.reference_number)
-        if final_method == ManualPayment.Method.GCASH and not final_ref:
-            return Response(
-                {"detail": "A GCash reference number is required."},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-        if not data:
-            return Response(
-                {"detail": "Send a method, reference or paid_on date to change."},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-        changed = []
-        for field, value in data.items():
-            setattr(payment, field, value)
-            changed.append(field)
-        try:
-            payment.save(update_fields=changed)
-        except IntegrityError:
-            return Response(
-                {"detail": "This GCash reference number is already in use."},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
         return Response(ManualPaymentSerializer(payment).data)
 
-    def delete(self, request, pk):
-        """Remove a desk payment record. The member's expiry date is NOT rolled back."""
-        deleted, _ = ManualPayment.objects.filter(pk=pk).delete()
-        if not deleted:
+
+class StaffPaymentVoidView(APIView):
+    """POST /api/staff/payments/<id>/void/ — Owner only. Marks a desk payment voided with a reason (never deleted)."""
+
+    permission_classes = [CanViewFinancials]
+
+    def post(self, request, pk):
+        payment = ManualPayment.objects.select_related("member__user", "recorded_by", "voided_by").filter(pk=pk).first()
+        if payment is None:
             return Response({"detail": "Payment not found."}, status=status.HTTP_404_NOT_FOUND)
-        return Response(status=status.HTTP_204_NO_CONTENT)
+        serializer = VoidPaymentSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        try:
+            voided = void_desk_payment(
+                payment=payment,
+                voided_by=request.user,
+                reason=serializer.validated_data["reason"],
+            )
+        except (ValueError, DjangoValidationError) as exc:
+            detail = exc.messages[0] if isinstance(exc, DjangoValidationError) and exc.messages else str(exc)
+            return Response({"detail": detail}, status=status.HTTP_400_BAD_REQUEST)
+        return Response(ManualPaymentSerializer(voided).data)
 
 
 class StaffSummaryView(APIView):
@@ -399,7 +388,7 @@ class StaffCashierOverviewView(APIView):
         day_start = timezone.make_aware(datetime.combine(today, time.min), timezone.get_current_timezone())
         day_end = day_start + timedelta(days=1)
 
-        desk_today = ManualPayment.objects.filter(paid_on=today)
+        desk_today = ManualPayment.objects.filter(status=ManualPayment.Status.PAID, paid_on=today)
         online_today = Payment.objects.filter(
             status=Payment.Status.PAID,
             created_at__gte=day_start,

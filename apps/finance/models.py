@@ -41,6 +41,10 @@ class ManualPayment(models.Model):
         CASH = "CASH", "Cash"
         GCASH = "GCASH", "GCash"
 
+    class Status(models.TextChoices):
+        PAID = "paid", "Paid"
+        VOIDED = "voided", "Voided"
+
     member = models.ForeignKey(
         "membership.MemberProfile",
         on_delete=models.PROTECT,
@@ -53,6 +57,20 @@ class ManualPayment(models.Model):
     # matches the reference on a member's GCash claim.
     reference_number = models.CharField(max_length=64, null=True, blank=True)
     paid_on = models.DateField()
+    status = models.CharField(
+        max_length=20,
+        choices=Status.choices,
+        default=Status.PAID,
+    )
+    void_reason = models.CharField(max_length=300, blank=True, default="")
+    voided_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="+",
+    )
+    voided_at = models.DateTimeField(null=True, blank=True)
     recorded_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         null=True,
@@ -66,7 +84,7 @@ class ManualPayment(models.Model):
         constraints = [
             models.UniqueConstraint(
                 fields=["reference_number"],
-                condition=Q(method="GCASH") & ~Q(reference_number=""),
+                condition=Q(method="GCASH", status="paid") & ~Q(reference_number=""),
                 name="unique_desk_gcash_reference",
             ),
         ]

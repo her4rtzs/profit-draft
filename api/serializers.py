@@ -184,7 +184,8 @@ class ManualPaymentSerializer(serializers.ModelSerializer):
         model = ManualPayment
         fields = [
             "id", "ref", "member_id", "name", "plan", "method",
-            "amount_centavos", "paid_on", "created_at",
+            "amount_centavos", "paid_on", "status", "void_reason", "voided_at",
+            "created_at",
         ]
         read_only_fields = fields
 
@@ -214,22 +215,8 @@ class RecordPaymentSerializer(serializers.Serializer):
         return attrs
 
 
-class EditPaymentSerializer(serializers.Serializer):
-    """Fields an owner may correct on a desk payment. Plan and amount are fixed."""
+class VoidPaymentSerializer(serializers.Serializer):
+    """Owner-only void payload. Old payment rows are never edited or deleted."""
 
-    method = serializers.ChoiceField(choices=ManualPayment.Method.values, required=False)
-    paid_on = serializers.DateField(required=False)
-    reference_number = serializers.CharField(max_length=64, required=False, allow_blank=True)
-
-    def validate_paid_on(self, value):
-        from django.utils import timezone
-
-        if value > timezone.localdate():
-            raise serializers.ValidationError("The payment date cannot be in the future.")
-        return value
-
-    def validate(self, attrs):
-        if not attrs:
-            raise serializers.ValidationError("Send a method or a paid_on date to change.")
-        return attrs
+    reason = serializers.CharField(max_length=300, allow_blank=False, trim_whitespace=True)
 

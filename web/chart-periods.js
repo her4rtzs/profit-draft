@@ -180,7 +180,9 @@ window.PFChart = (function () {
   /* Client-side aggregation from in-memory DB (offline or fallback) */
   function seriesFromLocal(kind, period, year, offset) {
     var db = readDB();
-    var rows = kind === "revenue" ? (db.payments || []) : (db.checkins || []);
+    var rows = kind === "revenue"
+      ? (db.payments || []).filter(function (p) { return p && p.status !== "voided"; })
+      : (db.checkins || []);
     var bRes = bucketsFor(period, undefined, year, offset);
     var buckets = bRes.buckets;
     var values = buckets.map(function () { return 0; });
