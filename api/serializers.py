@@ -179,6 +179,9 @@ class ManualPaymentSerializer(serializers.ModelSerializer):
     ref = serializers.SerializerMethodField()
     member_id = serializers.IntegerField(source="member.id", read_only=True)
     name = serializers.SerializerMethodField()
+    status = serializers.SerializerMethodField()
+    void_reason = serializers.SerializerMethodField()
+    voided_at = serializers.SerializerMethodField()
 
     class Meta:
         model = ManualPayment
@@ -195,6 +198,23 @@ class ManualPaymentSerializer(serializers.ModelSerializer):
     def get_name(self, obj):
         user = obj.member.user
         return user.get_full_name() or user.username
+
+    def get_status(self, obj):
+        from apps.finance.services import has_manual_payment_void_columns
+
+        return obj.status if has_manual_payment_void_columns() else ManualPayment.Status.PAID
+
+    def get_void_reason(self, obj):
+        from apps.finance.services import has_manual_payment_void_columns
+
+        return obj.void_reason if has_manual_payment_void_columns() else ""
+
+    def get_voided_at(self, obj):
+        from apps.finance.services import has_manual_payment_void_columns
+
+        if not has_manual_payment_void_columns() or not obj.voided_at:
+            return None
+        return obj.voided_at.isoformat()
 
 
 class RecordPaymentSerializer(serializers.Serializer):

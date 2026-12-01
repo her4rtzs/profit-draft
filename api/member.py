@@ -14,6 +14,7 @@ from rest_framework.views import APIView
 
 from apps.billing.models import Payment, PaymentClaim, Subscription
 from apps.finance.models import ManualPayment
+from apps.finance.services import has_manual_payment_void_columns, manual_payments_qs
 from apps.membership.models import Attendance, Enrollment, MemberProfile
 from apps.membership.services import PLAN_DAYS
 
@@ -51,12 +52,16 @@ def _current_plan_key(profile):
     )
     if claim and claim.plan:
         candidates.append((claim.reviewed_at or claim.created_at, claim.plan))
-    manual = (
-        ManualPayment.objects.filter(member=profile)
-        .exclude(plan="")
-        .order_by("-created_at", "-id")
-        .first()
-    )
+    try:
+        manual = (
+            manual_payments_qs(active_only=True)
+            .filter(member=profile)
+            .exclude(plan="")
+            .order_by("-created_at", "-id")
+            .first()
+        )
+    except (OperationalError, ProgrammingError):
+        manual = None
     if manual and manual.plan:
         candidates.append((manual.created_at, manual.plan))
     if not candidates:
@@ -269,8 +274,9 @@ class MemberMeView(APIView):
             "amount_centavos": c.amount_centavos,
             "amountFormatted": f"₱{c.amount_centavos / 100:,.2f}",
         } for c in PaymentClaim.objects.filter(member=profile).order_by("-created_at", "-id")[:30]]
+        has_void_cols = has_manual_payment_void_columns()
         try:
-            manual_rows = list(ManualPayment.objects.filter(member=profile).order_by("-paid_on", "-id")[:30])
+            manual_rows = list(manual_payments_qs().filter(member=profile).order_by("-paid_on", "-id")[:30])
         except (OperationalError, ProgrammingError):
             manual_rows = []
         payment_history += [{
@@ -278,8 +284,8 @@ class MemberMeView(APIView):
             "reference": f"D-{mp.pk:06d}",
             "date": mp.paid_on.isoformat(),
             "method": "GCash" if mp.method == ManualPayment.Method.GCASH else "Cash",
-            "status": "Voided" if mp.status == ManualPayment.Status.VOIDED else "Paid",
-            "reason": mp.void_reason if mp.status == ManualPayment.Status.VOIDED else "",
+            "status": "Voided" if (has_void_cols and mp.status == ManualPayment.Status.VOIDED) else "Paid",
+            "reason": mp.void_reason if (has_void_cols and mp.status == ManualPayment.Status.VOIDED) else "",
             "plan": mp.plan.title() if mp.plan else "Membership",
             "durationDays": PLAN_DAYS.get(mp.plan) if mp.plan else None,
             "amount_centavos": mp.amount_centavos,

@@ -4479,3 +4479,21 @@ Fix the container layout of the GCash Payment QR upload section in Settings.
 - Switched `#gcashQrForm` in `web/settings.html` from `.st-field-grid` to a single-column flex stack with `min-width:0` on the upload `.st-field`, `box-sizing:border-box; max-width:100%` on `.st-file-input`, and side-by-side wrapping action buttons.
 ### Decision-log skill
 Avoid reusing multi-column `.st-field-grid` on custom flex rows inside Settings drawers; use a single-column flex container with `min-width: 0` and `box-sizing: border-box` on file inputs so nothing overflows or misaligns.
+
+## 2026-12-01 23:39 (Asia/Manila): Fix Prod 500 Before finance/0005 and finance/0006 Migrations
+### What I asked for
+Fix the `Request failed (500)` error on the live site (`https://functionalfitnessgym.site/dashboard`) caused by deploying `finance/0005` (`ManualPayment` void columns) and `finance/0006` (`GcashQrSetting`) before migrating the Prod database.
+### What the agent decided and why
+- Added `has_manual_payment_void_columns()` and `manual_payments_qs()` in `apps/finance/services.py` (matching the existing `apps/trainers/services.py` column-introspection pattern) and fixed `get_gcash_qr_data()` / `update_gcash_qr()` to catch `DatabaseError` instead of unimported `OperationalError`/`ProgrammingError`.
+- Routed all `ManualPayment` read queries across `api/member.py` (including `_current_plan_key`), `api/staff.py`, `api/serializers.py`, and `apps/finance/services.py` through `manual_payments_qs()` so Member Dashboard, My Membership, Payments, Cashier, Members, and Reports stay `200 OK` even while `finance/0005` is pending on Prod, while `POST .../void/` returns a clear `400` instead of `500`.
+- Added `test_pre_migration_fallback_avoids_500` in `apps/finance/tests/test_payment_edit.py` and verified all tests pass.
+### Decision-log skill
+Whenever a migration adds new columns to a heavily queried model (`ManualPayment`) on a Vercel serverless app that does not run `migrate` at build time, guard read queries with a cached column-introspection helper (`defer(...)` when missing) so pushing code never breaks Prod with `500` before the owner runs `manage.py migrate`.
+
+## 2026-12-01 23:46 (Asia/Manila): Fix Choose File Vertical Alignment & Spacing in Settings
+### What I asked for
+Fix the Choose File input container in Settings where the button overlapped the top edge and needed more spacing from the label.
+### What the agent decided and why
+- Moved `.st-file-input` after `.st-field input` in `web/settings.html` as `.st-field input.st-file-input` with `height: auto; min-height: 54px; padding: 10px 14px;` (overriding `.st-field input`'s fixed `height: 40px; padding: 0 12px;`) and added `.st-field.st-qr-upload-field { gap: 10px; }` for clean vertical spacing below the label.
+### Decision-log skill
+When styling `<input type="file">` inside a `.st-field` container, match or exceed `.st-field input` specificity and reset `height: auto` + vertical padding so `::file-selector-button` stays vertically centered and never clips against the top edge.

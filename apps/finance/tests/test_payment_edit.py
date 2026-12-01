@@ -113,3 +113,27 @@ class PaymentVoidTests(TestCase):
         )
         self.assertEqual(replacement.status, ManualPayment.Status.PAID)
         self.assertEqual(replacement.reference_number, "1234567890123")
+
+    def test_pre_migration_fallback_avoids_500(self):
+        from unittest.mock import patch
+
+        today = timezone.localdate()
+        self.api.force_authenticate(self.owner)
+        with patch("apps.finance.services.has_manual_payment_void_columns", return_value=False), \
+             patch("api.staff.has_manual_payment_void_columns", return_value=False), \
+             patch("api.member.has_manual_payment_void_columns", return_value=False):
+            res_list = self.api.get("/api/staff/payments/")
+            self.assertEqual(res_list.status_code, 200)
+            self.assertEqual(res_list.data[0]["status"], ManualPayment.Status.PAID)
+
+            res_void = self.api.post(self.void_url, {"reason": "Test"}, format="json")
+            self.assertEqual(res_void.status_code, 400)
+
+            summary = monthly_summary(year=today.year, month=today.month)
+            self.assertEqual(summary["total_centavos"], 80_000)
+
+            self.api.force_authenticate(self.member.user)
+            res_me = self.api.get("/api/member/me/")
+            self.assertEqual(res_me.status_code, 200)
+            self.assertEqual(res_me.data["membership"]["paymentStatus"], "PAID")
+

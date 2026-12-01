@@ -7,7 +7,7 @@ Prices match the plan list the staff UI shows.
 import re
 
 from django.core.exceptions import ValidationError
-from django.db import DatabaseError, transaction
+from django.db import DatabaseError, connection, transaction
 from django.db.models import Sum
 from django.utils import timezone
 
@@ -66,6 +66,42 @@ def normalize_gcash_reference(raw):
     return digits
 
 
+_FINANCE_SCHEMA_CACHE = {}
+
+
+def has_manual_payment_void_columns() -> bool:
+    """True once finance/0005 (status, void_reason, voided_by, voided_at) is applied."""
+    key = (
+        connection.alias,
+        str(connection.settings_dict.get("NAME") or ""),
+        "manualpayment.status",
+    )
+    if _FINANCE_SCHEMA_CACHE.get(key) is True:
+        return True
+    try:
+        with connection.cursor() as cursor:
+            cols = {
+                c.name
+                for c in connection.introspection.get_table_description(
+                    cursor, ManualPayment._meta.db_table
+                )
+            }
+        has_col = "status" in cols
+        if has_col:
+            _FINANCE_SCHEMA_CACHE[key] = True
+        return has_col
+    except Exception:
+        return False
+
+
+def manual_payments_qs(queryset=None, *, active_only=False):
+    """Return a ManualPayment queryset safe before and after finance/0005 is applied."""
+    qs = ManualPayment.objects.all() if queryset is None else queryset
+    if has_manual_payment_void_columns():
+        return qs.filter(status=ManualPayment.Status.PAID) if active_only else qs
+    return qs.defer("status", "void_reason", "voided_by", "voided_at")
+
+
 def reference_in_use(reference):
     """True when a live claim or non-voided desk payment already uses this reference."""
     from apps.billing.models import PaymentClaim
@@ -73,15 +109,18 @@ def reference_in_use(reference):
     return PaymentClaim.objects.filter(
         reference_number=reference,
         status__in=(PaymentClaim.Status.PENDING_REVIEW, PaymentClaim.Status.APPROVED),
-    ).exists() or ManualPayment.objects.filter(
+    ).exists() or manual_payments_qs(active_only=True).filter(
         method=ManualPayment.Method.GCASH,
-        status=ManualPayment.Status.PAID,
         reference_number=reference,
     ).exists()
 
 
 def void_desk_payment(*, payment, voided_by, reason):
     """Mark a settled desk payment voided with a required reason (never deleted)."""
+    if not has_manual_payment_void_columns():
+        raise ValidationError(
+            "Voiding payments requires applying the latest database migration first."
+        )
     cleaned_reason = str(reason or "").strip()
     if not cleaned_reason:
         raise ValidationError("Enter a reason for voiding this payment.")
@@ -186,8 +225,7 @@ def monthly_summary(year, month):
     """Totals for one calendar month: desk payments plus PAID online payments."""
     from apps.billing.models import Payment as OnlinePayment
 
-    desk = ManualPayment.objects.filter(
-        status=ManualPayment.Status.PAID,
+    desk = manual_payments_qs(active_only=True).filter(
         paid_on__year=year,
         paid_on__month=month,
     )
@@ -268,7 +306,7 @@ def revenue_analytics(*, period="month", year=None, anchor_date=None, offset=0):
     buckets = []
 
     if period == "month":
-        desk = ManualPayment.objects.filter(status=ManualPayment.Status.PAID, paid_on__year=year)
+        desk = manual_payments_qs(active_only=True).filter(paid_on__year=year)
         online = OnlinePayment.objects.filter(
             status=OnlinePayment.Status.PAID,
             created_at__year=year,
@@ -307,8 +345,7 @@ def revenue_analytics(*, period="month", year=None, anchor_date=None, offset=0):
     elif period == "year":
         start_year = year - 4
         end_year = year
-        desk = ManualPayment.objects.filter(
-            status=ManualPayment.Status.PAID,
+        desk = manual_payments_qs(active_only=True).filter(
             paid_on__year__gte=start_year,
             paid_on__year__lte=end_year,
         )
@@ -349,8 +386,7 @@ def revenue_analytics(*, period="month", year=None, anchor_date=None, offset=0):
         monday = target_date - timedelta(days=target_date.weekday())
         sunday = monday + timedelta(days=6)
 
-        desk = ManualPayment.objects.filter(
-            status=ManualPayment.Status.PAID,
+        desk = manual_payments_qs(active_only=True).filter(
             paid_on__gte=monday,
             paid_on__lte=sunday,
         )
@@ -391,8 +427,7 @@ def revenue_analytics(*, period="month", year=None, anchor_date=None, offset=0):
         end_d = anchor_date + timedelta(days=offset * 14)
         start_d = end_d - timedelta(days=13)
 
-        desk = ManualPayment.objects.filter(
-            status=ManualPayment.Status.PAID,
+        desk = manual_payments_qs(active_only=True).filter(
             paid_on__gte=start_d,
             paid_on__lte=end_d,
         )
@@ -461,7 +496,7 @@ def get_gcash_qr_data() -> str:
 
     try:
         row = GcashQrSetting.objects.order_by("-updated_at", "-pk").first()
-    except (OperationalError, ProgrammingError):
+    except DatabaseError:
         return ""
     return (row.image_data or "") if row else ""
 
@@ -483,9 +518,14 @@ def update_gcash_qr(image_data, *, updated_by=None) -> str:
         if len(cleaned) > _MAX_QR_DATA_URL_LEN:
             raise ValidationError("That QR photo is too large. Please pick one under 900 KB.")
 
-    row, _ = GcashQrSetting.objects.update_or_create(
-        pk=1,
-        defaults={"image_data": cleaned, "updated_by": updated_by},
-    )
+    try:
+        row, _ = GcashQrSetting.objects.update_or_create(
+            pk=1,
+            defaults={"image_data": cleaned, "updated_by": updated_by},
+        )
+    except DatabaseError as exc:
+        raise ValidationError(
+            "Saving a custom QR photo requires applying the latest database migration first."
+        ) from exc
     return row.image_data
 

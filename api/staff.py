@@ -24,6 +24,8 @@ from apps.finance.models import ManualPayment
 from apps.trainers.models import TrainerAssignment
 from apps.trainers.services import defer_missing_trainer_fields
 from apps.finance.services import (
+    has_manual_payment_void_columns,
+    manual_payments_qs,
     monthly_summary,
     record_desk_payment,
     revenue_analytics,
@@ -88,7 +90,7 @@ class StaffMemberViewSet(viewsets.ModelViewSet):
                 ),
                 Prefetch(
                     "manual_payments",
-                    queryset=ManualPayment.objects.exclude(plan="").order_by("-created_at", "-id"),
+                    queryset=manual_payments_qs(active_only=True).exclude(plan="").order_by("-created_at", "-id"),
                     to_attr="_prefetched_manual_payments",
                 ),
                 Prefetch(
@@ -224,7 +226,9 @@ class StaffAttendanceView(APIView):
 
 def _combined_payment_rows(*, member_id=None, limit=200, include_meta=False):
     """Return merged desk + paid online payments sorted newest-first."""
-    rows = ManualPayment.objects.select_related("member__user", "recorded_by").order_by("-created_at", "-id")
+    rows = manual_payments_qs(
+        ManualPayment.objects.select_related("member__user", "recorded_by")
+    ).order_by("-created_at", "-id")
     if member_id is not None:
         rows = rows.filter(member_id=int(member_id))
     desk_qs = list(rows[:limit])
@@ -317,7 +321,8 @@ class StaffPaymentDetailView(APIView):
     permission_classes = [CanViewFinancials]
 
     def get(self, request, pk):
-        payment = ManualPayment.objects.select_related("member__user", "recorded_by", "voided_by").filter(pk=pk).first()
+        related = ("member__user", "recorded_by", "voided_by") if has_manual_payment_void_columns() else ("member__user", "recorded_by")
+        payment = manual_payments_qs(ManualPayment.objects.select_related(*related)).filter(pk=pk).first()
         if payment is None:
             return Response({"detail": "Payment not found."}, status=status.HTTP_404_NOT_FOUND)
         return Response(ManualPaymentSerializer(payment).data)
@@ -329,6 +334,11 @@ class StaffPaymentVoidView(APIView):
     permission_classes = [CanViewFinancials]
 
     def post(self, request, pk):
+        if not has_manual_payment_void_columns():
+            return Response(
+                {"detail": "Voiding payments requires applying the latest database migration first."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
         payment = ManualPayment.objects.select_related("member__user", "recorded_by", "voided_by").filter(pk=pk).first()
         if payment is None:
             return Response({"detail": "Payment not found."}, status=status.HTTP_404_NOT_FOUND)
@@ -388,7 +398,7 @@ class StaffCashierOverviewView(APIView):
         day_start = timezone.make_aware(datetime.combine(today, time.min), timezone.get_current_timezone())
         day_end = day_start + timedelta(days=1)
 
-        desk_today = ManualPayment.objects.filter(status=ManualPayment.Status.PAID, paid_on=today)
+        desk_today = manual_payments_qs(active_only=True).filter(paid_on=today)
         online_today = Payment.objects.filter(
             status=Payment.Status.PAID,
             created_at__gte=day_start,
