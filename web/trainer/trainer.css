@@ -7021,3 +7021,122 @@ html[data-theme="light"] body[data-portal="trainer"] .tr-st-toggle-row input[typ
     align-items: center !important;
   }
 }
+
+/* ============================================================================
+   UNIFIED TABLET LAYOUT (768px - 1100px) — Trainer Portal
+   Hamburger + drawer only (no bottom bar, no 76px/252px left margin),
+   clean stacked splits, 44px controls, >=120px single-line action buttons.
+   ============================================================================ */
+@media (min-width: 768px) and (max-width: 1100px) {
+  html,
+  body[data-portal="trainer"],
+  body[data-portal="trainer"] .app,
+  body[data-portal="trainer"] .main {
+    max-width: 100% !important;
+    overflow-x: clip !important;
+  }
+
+  body[data-portal="trainer"] .bottom-nav {
+    display: none !important;
+  }
+
+  body[data-portal="trainer"] .topbar .t-menu,
+  body[data-portal="trainer"] #menuBtn {
+    display: grid !important;
+    place-items: center !important;
+    flex: 0 0 auto !important;
+  }
+
+  body[data-portal="trainer"] .sidebar {
+    transform: translateX(-108%) !important;
+    width: min(300px, 82vw) !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+  }
+
+  body[data-portal="trainer"].drawer .sidebar {
+    transform: translateX(0) !important;
+    width: min(300px, 82vw) !important;
+    visibility: visible !important;
+    pointer-events: auto !important;
+    z-index: 900 !important;
+  }
+
+  body[data-portal="trainer"].drawer .sidebar .brand-txt,
+  body[data-portal="trainer"].drawer .sidebar .nav-label,
+  body[data-portal="trainer"].drawer .sidebar .nav-text,
+  body[data-portal="trainer"].drawer .sidebar .nav-count,
+  body[data-portal="trainer"].drawer .sidebar .side-user .who {
+    display: revert !important;
+  }
+
+  body[data-portal="trainer"] .main,
+  body[data-portal="trainer"].mini .main {
+    margin-left: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    padding-bottom: 32px !important;
+  }
+
+  body[data-portal="trainer"] .content {
+    padding: 18px 24px 32px !important;
+    box-sizing: border-box !important;
+  }
+
+  body[data-portal="trainer"] .tr-st-sidenav {
+    display: none !important;
+  }
+
+  body[data-portal="trainer"] .tr-st-shell,
+  body[data-portal="trainer"] .tw-grid,
+  body[data-portal="trainer"] .tw-split,
+  body[data-portal="trainer"] .tr-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 16px !important;
+  }
+
+  body[data-portal="trainer"] .tw-kpi-grid,
+  body[data-portal="trainer"] .tw-qa-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 14px !important;
+  }
+
+  body[data-portal="trainer"] .tw-form-grid,
+  body[data-portal="trainer"] .tw-field-row,
+  body[data-portal="trainer"] .form-grid,
+  body[data-portal="trainer"] .row-2 {
+    grid-template-columns: repeat(2, minmax(160px, 1fr)) !important;
+    gap: 14px !important;
+  }
+
+  body[data-portal="trainer"] .tw-table-wrap {
+    max-width: 100% !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  body[data-portal="trainer"] input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),
+  body[data-portal="trainer"] select,
+  body[data-portal="trainer"] .pfc-btn {
+    min-height: 44px !important;
+    height: 44px !important;
+    box-sizing: border-box !important;
+  }
+
+  body[data-portal="trainer"] textarea {
+    min-height: 96px !important;
+    height: auto !important;
+  }
+
+  body[data-portal="trainer"] .tw-btn-primary,
+  body[data-portal="trainer"] .tw-btn,
+  body[data-portal="trainer"] .tr-btn-gold {
+    min-width: 120px !important;
+    min-height: 44px !important;
+    height: 44px !important;
+    padding: 0 16px !important;
+    white-space: nowrap !important;
+    justify-content: center !important;
+    box-sizing: border-box !important;
+  }
+}

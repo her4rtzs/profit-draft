@@ -6811,3 +6811,167 @@ body.member-home #scheduleRoot > *:first-child {
     padding: 5px 0 !important;
   }
 }
+
+/* ==========================================================================
+   TABLET LAYOUT (768px - 1100px) — Member Portal
+   Hamburger + drawer only (no bottom bar, no leftover sidebar margin),
+   clean 1-col splits, >=160px fields, 44px controls, >=120px buttons.
+   ========================================================================== */
+@media (min-width: 768px) and (max-width: 1100px) {
+  html,
+  body.member-home,
+  body.member-home .member-shell,
+  body.member-home .member-main {
+    max-width: 100% !important;
+    overflow-x: clip !important;
+  }
+
+  /* Unified tablet nav: hamburger drawer on, mobile bottom nav off */
+  body.member-home #memberMobTabs,
+  body.member-home #memberMobSheet,
+  body.member-home #memberMobBackdrop,
+  body.member-home .pf-mob-tabs {
+    display: none !important;
+  }
+
+  body.member-home #memberMenuBtn,
+  body.member-home .member-menu-btn {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex: 0 0 auto !important;
+  }
+
+  body.member-home:not(.member-side-drawer) .member-sidebar {
+    transform: translateX(-108%) !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+  }
+
+  body.member-home.member-side-drawer .member-sidebar {
+    transform: translateX(0) !important;
+    visibility: visible !important;
+    pointer-events: auto !important;
+    z-index: 950 !important;
+  }
+
+  body.member-home .member-shell,
+  body.member-home.member-side-collapsed .member-shell {
+    display: block !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  body.member-home .member-main,
+  body.member-home.member-side-collapsed .member-main {
+    margin-left: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    padding-bottom: 32px !important;
+  }
+
+  body.member-home .member-content {
+    padding: 20px 24px 36px !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  /* Settings sidebar hidden on tablet */
+  body.member-home .mb-st-sidenav {
+    display: none !important;
+  }
+
+  body.member-home .mb-st-shell {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  /* Multi-column portal layouts stack cleanly at 768-1100px */
+  body.member-home .pp-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 14px !important;
+  }
+
+  body.member-home .pp-two,
+  body.member-home .pp-diary-layout,
+  body.member-home .mb-sched-split,
+  body.member-home .mb-prof-grid,
+  body.member-home .mb-weight-history-grid,
+  body.member-home .mb-bento-mid-2,
+  body.member-home .mb-bento-bottom,
+  body.member-home .md-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 16px !important;
+  }
+
+  /* Form grids: 2 cols with >=160px per field; unit & inline rows never truncate */
+  body.member-home .pp-field-row,
+  body.member-home .pp-form-grid {
+    grid-template-columns: repeat(2, minmax(160px, 1fr)) !important;
+    gap: 14px !important;
+  }
+
+  body.member-home .pp-field {
+    min-width: 160px;
+  }
+
+  body.member-home .pp-unit-row {
+    display: grid !important;
+    grid-template-columns: minmax(110px, 1fr) minmax(84px, auto) !important;
+    gap: 8px !important;
+  }
+
+  body.member-home .pp-unit-row:has(.pp-sub-unit:not([hidden])) {
+    grid-template-columns: minmax(80px, 1fr) minmax(80px, 1fr) minmax(84px, auto) !important;
+  }
+
+  body.member-home #goalForm.pp-inline-form {
+    display: grid !important;
+    grid-template-columns: minmax(160px, 1fr) auto !important;
+    gap: 10px !important;
+  }
+
+  body.member-home #goalForm.pp-inline-form #goalText {
+    grid-column: 1 / -1 !important;
+    width: 100% !important;
+  }
+
+  body.member-home .mb-bc-row {
+    display: grid !important;
+    grid-template-columns: minmax(160px, 1fr) auto !important;
+    gap: 10px !important;
+  }
+
+  /* Matching 44px controls & >=120px single-line action buttons */
+  body.member-home input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),
+  body.member-home select,
+  body.member-home .pfc-btn {
+    min-height: 44px !important;
+    height: 44px !important;
+    box-sizing: border-box !important;
+  }
+
+  body.member-home textarea {
+    min-height: 96px !important;
+    height: auto !important;
+  }
+
+  body.member-home .pp-btn-primary,
+  body.member-home #renewMembershipBtn,
+  body.member-home #bcLogBtn,
+  body.member-home #goalForm button[type="submit"],
+  body.member-home #healthForm button[type="submit"],
+  body.member-home .mb-ticket-renew {
+    min-width: 120px !important;
+    min-height: 44px !important;
+    height: 44px !important;
+    padding: 0 16px !important;
+    white-space: nowrap !important;
+    justify-content: center !important;
+    box-sizing: border-box !important;
+  }
+
+  body.member-home .pp-table-wrap {
+    max-width: 100% !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+  }
+}

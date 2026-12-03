@@ -4349,3 +4349,25 @@ Fix the overlapping session boxes in Member Schedule on desktop and tablet too.
 - Bumped `mobile.css?v=37` in `web/member-home.html` and `profit-assets-v59` in `web/sw.js`.
 ### Decision-log skill
 Apply spacing between consecutive `.pp-class-list` containers globally rather than only inside `@media (max-width: 768px)` so desktop and tablet views stay separated too.
+
+
+## 2026-12-03 21:29 (Asia/Manila): Remove overlapping gym title behind installed PWA welcome logo
+### What I asked for
+Find the installed app welcome screen file and remove the "FUNCTIONAL FITNESS GYM" text appearing behind the circular logo.
+### What the agent decided and why
+- Located the installed-app welcome UI inside `web/welcome.html` (`#pf-app-welcome`) and removed the visible `<span>FUNCTIONAL</span> <span>FITNESS</span> <span>GYM</span>` text inside `.pf-w-title` (retaining `role="heading" aria-level="1" aria-label="Functional Fitness Gym"` and the gold `::after` accent bar with tighter `margin-top` spacing) since the circular crest already displays the gym name.
+- Bumped `PUBLIC_PAGES_CACHE` to `profit-public-pages-v4` in `web/sw.js` so installed PWAs refresh the cached welcome page.
+- Verified with `python manage.py check` (passed with pre-existing `staticfiles.W004`) and `DATABASE_URL="sqlite:///:memory:" python manage.py test profit.tests.test_installable profit.tests.test_clean_urls profit.tests.test_mobile_css` (22/22 passed; `ruff` not installed in environment; pre-existing unrelated failures in `profit.tests.test_seo` for phone number and `faq.html`).
+### Decision-log skill
+Avoid repeating the gym name in `.pf-w-title` directly behind the `.pf-w-badge` crest on the standalone welcome screen, and bump `PUBLIC_PAGES_CACHE` in `web/sw.js` whenever `web/welcome.html` changes.
+
+## 2026-12-03 21:30 (Asia/Manila): Unified 768px-1100px tablet layout across all portals
+### What I asked for
+Fix tablet responsiveness (768px to 1100px, including 960px Surface Pro 10 and 1032px iPad Pro 13) across all portals (owner/admin, cashier, trainer, member) using one `@media (min-width: 768px) and (max-width: 1100px)` block per shared stylesheet without changing JS, routes, IDs, desktop (>= 1280px), or phone (393px).
+### What the agent decided and why
+- Added `@media (min-width: 768px) and (max-width: 1100px)` tablet blocks across `web/pf-system.css`, `web/finance-ui.css`, `web/members-ui.css`, `web/member-shell.css`, `web/trainer/trainer.css`, and `web/mobile.css`:
+  - Standardized tablet navigation on the topbar hamburger + off-canvas drawer across all portals (hiding mobile bottom navs at 768px-1100px and zeroing leftover sidebar margins/paddings).
+  - Converted multi-column form+list splits to 1 column on tablet, enforced 2-column form grids with `>= 160px` fields (plus stacked `#goalText` in `#goalForm` and clean `.pp-unit-row`), matched input/select/button height to `44px`, and gave action buttons (`Add`, `Save`, `Log`, `Renew`, `Confirm`, `Reject`, `Extend`) `min-width: 120px` and `white-space: nowrap`.
+- Bumped CSS cache versions across `web/*.html` and `web/trainer/*.html`, and bumped `web/sw.js` to `profit-assets-v60`.
+### Decision-log skill
+Use a single `@media (min-width: 768px) and (max-width: 1100px)` block per shared stylesheet for tablet parity across Staff, Trainer, and Member portals so 960px and 1032px share the exact same hamburger drawer and roomy form grids while leaving desktop and phone untouched.

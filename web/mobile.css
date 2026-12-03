@@ -178,8 +178,8 @@ iframe {
   max-width: 100%;
 }
 
-/* Prevent closed off-canvas drawers from leaking focus or bounds on tablet/phone */
-@media (max-width: 1024px) {
+/* Prevent closed off-canvas drawers from leaking focus or bounds on phone (<= 767px) */
+@media (max-width: 767px) {
   body.member-home:not(.member-side-drawer) .member-sidebar {
     visibility: hidden;
     pointer-events: none;
@@ -190,7 +190,7 @@ iframe {
     pointer-events: auto;
   }
 
-  /* Tablet & mobile Member Home: single frame on hero, aligned inner radius, true circle calendar, even hero CTAs */
+  /* Mobile Member Home: single frame on hero, aligned inner radius, true circle calendar, even hero CTAs */
   html body.member-home .mb-bento-hero-photo .mb-ticket-card,
   html body.member-home .mb-bento-hero-photo .mb-ticket-card:hover {
     border: 0 !important;
@@ -240,8 +240,12 @@ iframe {
     margin: 0 auto !important;
     border-radius: 50% !important;
   }
+}
 
-  /* Tablet responsive layout across Member, Staff, and Trainer portals (<= 1024px) */
+/* ==========================================================================
+   SHARED TABLET POLISH (768px - 1100px) — Cashiers, Trainers, Hero & Tables
+   ========================================================================== */
+@media (min-width: 768px) and (max-width: 1100px) {
   html,
   body,
   html body .dashboard,
@@ -265,65 +269,68 @@ iframe {
     box-sizing: border-box;
   }
 
-  /* Hide cramped settings sidebars on tablet & stack full-width */
-  html body.pf-staff[data-page="settings"] .st-sidenav,
-  html body.member-home .mb-st-sidenav,
-  html body[data-portal="trainer"] .tr-st-sidenav {
-    display: none !important;
+  html body.member-home .mb-bento-hero-photo .mb-ticket-card,
+  html body.member-home .mb-bento-hero-photo .mb-ticket-card:hover {
+    border: 0 !important;
+    outline: 0 !important;
+    box-shadow: none !important;
+    border-radius: 14px !important;
   }
 
-  html body.pf-staff[data-page="settings"] .st-shell,
-  html body.member-home .mb-st-shell,
-  html body[data-portal="trainer"] .tr-st-shell {
-    grid-template-columns: minmax(0, 1fr) !important;
+  html body.member-home .mb-hero-ticket-layout,
+  html body.member-home .mb-bento-hero-photo {
+    padding: 20px 20px 24px !important;
+    margin-bottom: 6px !important;
   }
 
-  /* Member portal tablet stacking */
-  html body.member-home .pp-diary-layout,
-  html body.member-home .mb-sched-split,
-  html body.member-home .mb-prof-grid,
-  html body.member-home .mb-bento-mid-2,
-  html body.member-home .mb-bento-bottom,
-  html body.member-home .md-grid {
-    grid-template-columns: minmax(0, 1fr) !important;
+  html body.member-home .mb-bento-hero-photo .mb-hero-photo-bg {
+    filter: brightness(0.65) saturate(0.95);
   }
 
-  html body.member-home .pp-card-head {
-    flex-wrap: wrap !important;
+  html body.member-home .mb-hero-cta-row {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr !important;
     gap: 10px !important;
+    width: 100% !important;
   }
 
-  /* Staff portal tablet grids & toolbars */
-  html body.pf-staff .fn-kpi-grid,
-  html body.pf-staff .fn-kpi-grid--4,
-  html body.pf-staff .csh-kpi-grid,
-  html body.pf-staff .pp-stats-grid {
+  html body.member-home #showMemberQrBtn,
+  html body.member-home .mb-hero-book-btn {
+    width: 100% !important;
+    min-width: 120px !important;
+    min-height: 44px !important;
+    height: 44px !important;
+    padding: 0 14px !important;
+    font-size: 13.5px !important;
+    white-space: nowrap !important;
+    justify-content: center !important;
+    box-sizing: border-box !important;
+  }
+
+  html body.member-home .pp-cal-day {
+    width: 38px !important;
+    height: 38px !important;
+    min-width: 38px !important;
+    min-height: 38px !important;
+    max-width: 38px !important;
+    max-height: 38px !important;
+    aspect-ratio: 1 / 1 !important;
+    padding: 0 !important;
+    margin: 0 auto !important;
+    border-radius: 50% !important;
+  }
+
+  html body.pf-staff .csh-kpi-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 14px !important;
   }
 
-  html body.pf-staff .fn-toolbar,
   html body.pf-staff .csh-filterbar,
-  html body.pf-staff .pp-members-toolbar,
   html body.pf-staff .tr-toolbar {
     flex-wrap: wrap !important;
     gap: 10px !important;
   }
 
-  /* Trainer portal tablet stacking */
-  html body[data-portal="trainer"] .tw-grid,
-  html body[data-portal="trainer"] .tw-split,
-  html body[data-portal="trainer"] .tr-grid {
-    grid-template-columns: minmax(0, 1fr) !important;
-  }
-
-  html body[data-portal="trainer"] .tw-table-wrap {
-    max-width: 100% !important;
-    overflow-x: auto !important;
-    -webkit-overflow-scrolling: touch;
-  }
-}
-
-@media (min-width: 769px) and (max-width: 1024px) {
   html body .fn-table-scroll,
   html body .pp-table-wrap,
   html body .csh-table-wrap,
