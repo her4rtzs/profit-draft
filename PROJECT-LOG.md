@@ -4101,3 +4101,12 @@ Fix the `Place info couldn't load` card inside the embedded Google Map.
 - Updated the iframe `data-src` in `web/welcome.html` from raw coordinates (`q=14.1166754,120.8668605`) to `q=Functional+Fitness+Gym,+Luksuhin+-+Mangas+Rd,+Alfonso,+Cavite&ll=14.1166754,120.8668605&z=17&output=embed` so Google Maps resolves the place info card cleanly, and bumped `web/sw.js` to `profit-assets-v35`.
 ### Decision-log skill
 Google Maps `output=embed` requires a named place query (`q=Place+Name,+City`) alongside `ll=` coordinates to populate the place info card instead of `Place info couldn't load`.
+
+
+## 2026-12-03 18:36 (Asia/Manila): Pin Python 3.13 in pyproject.toml for Vercel uv build
+### What I asked for
+Fix the Vercel build failure where `uv pip install` used CPython 3.15.2 and failed on `psycopg[binary]==3.2.10` (no `cp315` wheel).
+### What the agent decided and why
+- Added `pyproject.toml` with `requires-python = "==3.13.*"` and the exact dependencies from `requirements.txt` so Vercel's `uv` builder selects Python 3.13 (which has `cp313` wheels for `psycopg-binary==3.2.10`) instead of defaulting to CPython 3.15.2.
+### Decision-log skill
+Vercel CLI 68+'s `uv` Python builder can ignore `.python-version` and default to Python 3.15 unless `pyproject.toml` specifies `requires-python` with the project dependencies.
