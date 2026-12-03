@@ -16009,7 +16009,7 @@ tbody tr:hover {
 .badge,
 .status,
 .pill,
-[class*="status-"] {
+[class*="status-"]:not(td):not(th):not(tr) {
   border-radius: 999px;
   font-weight: 600;
   font-size: .76rem;

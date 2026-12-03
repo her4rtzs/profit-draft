@@ -3885,6 +3885,7 @@ Move the Membership Type hover tooltip box above the donut instead of below it o
 ... [truncated for diff preview]
 
 
+... [truncated for diff preview]
 ## 2026-12-03 17:01 (Asia/Manila): Fix Members view toggle overflow, Reports mobile badge layout, and Announcements modal clearance
 ### What I asked for
 Fix the remaining mobile UI issues shown in the 5 screenshots (`announcements` modal/sheet, `settings`, `members` Table/Cards toggle, and `reports` transaction card badge).
@@ -4552,3 +4553,12 @@ Remove the dash indicators and keep only compact arrows on the right on phones.
 - Hid `.c-dots` and shrank `.carousel-ctrls` to a compact bottom-right pair of arrows in `web/mobile.css`; bumped `mobile.css?v=51`. Chip on the left stays visible.
 ### Decision-log skill
 On narrow hero images, drop decorative dots before shrinking tap targets.
+
+## 2026-12-04 02:05 (Asia/Manila): Remove rounded cut on Cashiers status cell hover (desktop)
+### What I asked for
+Remove the rounded "cut" shape around the Status cell when hovering a Cashiers row.
+### What the agent decided and why
+- Root cause: `[class*="status-"]` in `web/dashboard.css` matched `<td class="csh-status-cell">` and gave it a pill radius/padding. Excluded `td/th/tr` from that wildcard (`:not(td):not(th):not(tr)`), which fixes desktop and phone.
+- Bumped `dashboard.css?v=20`, `mobile.css?v=52`.
+### Decision-log skill
+Wildcard class selectors like `[class*="status-"]` also match table cells; always exclude td/th/tr.
