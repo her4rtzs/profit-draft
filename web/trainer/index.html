@@ -25,7 +25,7 @@
   <meta name="apple-mobile-web-app-title" content="ProFit">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <link rel="stylesheet" href="/pf-system.css?v=51">
-  <link rel="stylesheet" href="/mobile.css?v=38">
+  <link rel="stylesheet" href="/mobile.css?v=45">
 </head>
 
 <body data-portal="trainer" data-page="dashboard" data-tagline="off" data-title="Dashboard"
@@ -819,10 +819,13 @@
         const ptsAbsent = [];
         const bucketCoords = [];
 
-        // Helper to format clean X-axis labels
+        // Helper to format clean X-axis labels without overlapping on phone/tablet
         let lastMonthSeen = null;
+        let lastLabelX = -Infinity;
         let xLabelsHtml = '';
-        const labelStep = n > 28 ? 4 : (n > 16 ? 2 : (n > 8 ? 2 : 1));
+        const minLabelGap = W < 420 ? 48 : (W < 640 ? 44 : 40);
+        const targetTicks = W < 420 ? 5 : (W < 640 ? 7 : 10);
+        const labelStep = Math.max(1, Math.ceil(n / targetTicks));
 
         buckets.forEach((b, i) => {
           const cx = n > 1 ? (padL + (i / (n - 1)) * plotW) : (padL + plotW / 2);
@@ -841,31 +844,35 @@
           // Determine label text
           let showLabel = false;
           let labelText = b.label || '';
+          const isEdge = (i === 0 || i === n - 1);
 
           if (currentGranularity === 'day') {
             const dObj = b.start ? new Date(b.start + 'T00:00:00') : null;
             if (dObj && !isNaN(dObj)) {
               const mName = dObj.toLocaleDateString('en-US', { month: 'short' });
               const dayNum = dObj.getDate();
-              if (i === 0 || mName !== lastMonthSeen) {
+              const monthChanged = mName !== lastMonthSeen;
+              if (i === 0 || monthChanged) {
                 labelText = `${mName} ${dayNum}`;
-                lastMonthSeen = mName;
-                showLabel = true;
-              } else if (i % labelStep === 0) {
+                if (i === 0 || (cx - lastLabelX) >= minLabelGap) {
+                  lastMonthSeen = mName;
+                  showLabel = true;
+                }
+              } else if ((i % labelStep === 0 || isEdge) && (cx - lastLabelX) >= minLabelGap) {
                 labelText = String(dayNum);
                 showLabel = true;
               }
-            } else if (i % labelStep === 0) {
+            } else if ((i % labelStep === 0 || isEdge) && (cx - lastLabelX) >= minLabelGap) {
               showLabel = true;
             }
-          } else {
-            if (i % labelStep === 0 || i === n - 1) {
-              showLabel = true;
-            }
+          } else if ((i % labelStep === 0 || isEdge) && (cx - lastLabelX) >= minLabelGap) {
+            showLabel = true;
           }
 
           if (showLabel) {
-            xLabelsHtml += `<text class="tw-chart-axis-txt" x="${cx.toFixed(1)}" y="${H - 8}" text-anchor="middle">${esc(labelText)}</text>`;
+            lastLabelX = cx;
+            const anchor = i === 0 ? 'start' : (i === n - 1 ? 'end' : 'middle');
+            xLabelsHtml += `<text class="tw-chart-axis-txt" x="${cx.toFixed(1)}" y="${H - 8}" text-anchor="${anchor}">${esc(labelText)}</text>`;
           }
         });
 

@@ -4404,3 +4404,105 @@ Make the installed ProFit PWA resume the user's last visited route and form draf
 - Implemented per-user `localStorage` route restore (`profit-last-route-v1`), form draft auto-save (`pf-draft:v1:*`), explicit `POST /api/auth/refresh/` session renewal preserving `SESSION_COOKIE_AGE = 3 days` & `SESSION_SAVE_EVERY_REQUEST = False`, `Offline, last updated <time>` banner, and IndexedDB (`profit_offline_v1`) write queue for check-ins/weights/activities with `Pending sync` badges and auto-flush on reconnect while keeping auth and payment flows strictly online, see [[2026-12-03 Offline resume IndexedDB queue and drafts]].
 ### Decision-log skill
 Keep `SESSION_SAVE_EVERY_REQUEST = False` with explicit client `/api/auth/refresh/` renewal, guard `request.body` against `RawPostDataException` on form-POST logout calls, emit single-line base64url VAPID private keys instead of multiline PEMs, and keep `fetch` network-only on `IS_LOCAL_DEV` without unregistering the Service Worker so local Web Push testing works without stale dev caches.
+
+
+## 2026-12-03 23:19 (Asia/Manila): Polish mobile UI on Dashboard, Members, Reports, and Announcements
+### What I asked for
+Fix mobile/narrow-screen UI alignment issues shown in 5 screenshots across Dashboard, Members, Reports, and Announcements.
+### What the agent decided and why
+- Dashboard (`web/mobile.css`): Kept `.membership-type-panel .panel-header` on a single left-aligned horizontal row (`flex-direction: row`, `justify-content: space-between`) so the `...` menu button no longer drops centered underneath the title.
+- Members (`web/mobile.css`): Removed `.pp-members-table tbody td:nth-child(3)` from the vertical-stack rule and aligned `STATUS` (`nth-child(3)`) and `ENDS` (`nth-child(4)`) as horizontal left-label / right-value rows (with `.pp-ends-cell` right-aligned) to match `PLAN` and `ACTIONS`.
+- Reports (`web/mobile.css`): Stacked `.fn-card-head` cleanly on `<= 768px`, left-aligned the transaction count (`.fn-card-meta`), and turned `.fn-toolbar-right` into an equal 2-column grid for `Export PDF` and `Export CSV`.
+- Announcements (`web/mobile.css`, `web/announcements.css`): Turned `.ann-toolbar-right` into a 2-column grid below full-width search so the status dropdown and `+ New announcement` sit evenly side-by-side; softened `.ann-thumb` dark border from `rgba(255, 255, 255, 0.73)` to `rgba(255, 255, 255, 0.08)` and increased mobile thumbnail height to `140px` with rounded corners.
+- Bumped `mobile.css?v=39` on `web/index.html`, `web/members.html`, `web/reports.html`, and `web/announcements.html`, bumped `announcements.css?v=13`, and bumped `ASSETS_CACHE` to `profit-assets-v63` in `web/sw.js`.
+- Verified CSS brace balance (`mobile.css` 433/433, `announcements.css` 244/244), `python manage.py check` (passed with pre-existing `staticfiles.W004`), and `DATABASE_URL="sqlite:///:memory:" python manage.py test profit.tests.test_mobile_css profit.tests.test_installable profit.tests.test_clean_urls` (23/23 passed; `ruff` not installed in environment).
+### Decision-log skill
+Keep all mobile table-card rows consistent (`left label / right value`) and pair secondary controls (`Export PDF`/`Export CSV`, filter select + primary CTA) into equal 2-column grids on `<= 768px`.
+
+## 2026-12-03 23:49 (Asia/Manila): Fix phone Settings toggle wrapping and Members Table/Cards views
+### What I asked for
+Fix the Settings > Notifications Push toggle wrapping to a second line on phone, and make the Members page Table and Cards views compact and distinct on phone (full-width segmented Table/Cards toggle, compact horizontal Table rows, and shorter Cards).
+### What the agent decided and why
+- Updated `web/mobile.css` under `@media (max-width: 768px)`:
+  - Included `.st-row:has(.st-switch)` and `.st-row:has(select)` in the `flex-wrap: nowrap` rule with `flex: 1 1 0; min-width: 0` on `.st-row-copy` and `flex: 0 0 auto; margin-left: auto` on `.st-switch`, keeping toggles and dropdowns aligned on the right even when descriptions wrap to two lines.
+  - Made `.pp-view-toggle` a full-width 2-column segmented control on phone, converted `.pp-members-table` into compact horizontal rows (avatar+name, status pill, compact expiry, actions) inside one bordered list container, and tightened `.pp-member` card padding/gaps/avatar/meter height so Cards view is noticeably shorter.
+- Bumped `mobile.css?v=39` across `web/*.html` and `web/trainer/*.html`.
+### Decision-log skill
+Exclude `.st-row:has(.st-switch)` and `.st-row:has(select)` from mobile `flex-wrap: wrap` rules so multi-line setting descriptions never push toggle switches onto a second row.
+
+## 2026-12-04 00:01 (Asia/Manila): Add action menu button to phone Members Table & Cards view
+### What I asked for
+Update the phone Members page so both Table view and Cards view have a comfortably sized `...` action button at the end of every row and card that never overlaps member names, matching the uploaded mockup.
+### What the agent decided and why
+- Added a `...` (`data-row-menu`) button inside a `.pp-card-bar` row beside `.pp-meter` in `memberCard` (`web/members.js`) and wired `#memberGrid` clicks to reuse `showRowMenu` without opening the detail modal.
+- Styled `.pp-card-bar` in `web/members-ui.css` and refined the phone `@media (max-width: 768px)` Members rules in `web/mobile.css` so table names truncate cleanly with ellipsis, cards stack `PLAN` and `EMAIL` on separate lines, and all `...` buttons are a consistent 38x38px tap target.
+- Bumped `mobile.css?v=40`, `members-ui.css?v=40`, and `members.js?v=19` so phones load the updated layout immediately.
+### Decision-log skill
+Reuse existing `data-row-menu` / `showRowMenu` handlers across Table and Cards views instead of duplicating menu logic, and pair `min-width: 0; overflow: hidden; text-overflow: ellipsis` on name columns with fixed-size action buttons so narrow phone screens never overlap.
+
+## 2026-12-04 00:20 (Asia/Manila): Mobile & 375px phone UI fixes across Staff pages
+### What I asked for
+Fix mobile/narrow-screen layouts across Dashboard (Membership Type `...` button alignment), Payments (Subscription Monitor, Payment History, Payments for Review side-by-side search & dropdowns), Reports (Transactions count alignment + full-width 2-col Export PDF/CSV + 2-col filters), Attendance (`Check in` vs `Scan QR` mismatched button colors), Announcements (`All` dropdown + `+ New announcement` side by side), and Members 375px iPhone SE Table & Cards views inside `@media (max-width: 480px)` without changing JS/routes/IDs.
+### What the agent decided and why
+- Moved Dashboard Membership Type header, Reports Transactions header/export/filters, and Announcements toolbar rules from `@media (max-width: 480px)` into `@media (max-width: 768px)` in `web/mobile.css` so they apply at both phone and narrow split-screen widths (`481px–768px`).
+- Updated Payments mobile toolbars in `web/mobile.css` so Subscription Monitor and Payments for Review place Search + dropdown side-by-side (`<= 768px`), and Payment History places Search + All statuses + All methods in one 3-col row (`481px–768px`) or Search above 2-col dropdowns (`<= 480px`).
+- Used CSS Grid with `display: contents` on `.fn-card-head-actions` in Reports (`web/mobile.css`) so the transaction count aligns right on the header row while Export PDF and Export CSV span full width in 2 equal columns underneath.
+- Replaced the legacy metallic gradient on `.checkin-submit` in `web/attendance-ui.css` with flat ProFit gold for `#ciBtn` and a clean dark/light outline secondary style for `#ciQrBtn` (`Scan QR`).
+- Replaced the stale `@media (max-width: 480px)` Members table rule in `web/mobile.css` with a clean 375px-verified block: 64px rows, 30px avatar with 10px left padding, `min-width: 0` ellipsis names (>=13px), compact auto-width status pills, `40x40px` `...` buttons with >=8px gap from expiry, no bottom clipping, and 12px-padded Cards (8px gap) with stacked Plan/Email and bottom progress bar + `40x40px` `...` row.
+- Bumped `attendance-ui.css?v=16` and `mobile.css?v=41` across `web/**/*.html`.
+### Decision-log skill
+Keep narrow-screen responsive toolbar fixes in `@media (max-width: 768px)` rather than trapping them in `@media (max-width: 480px)`, and reserve `@media (max-width: 480px)` for compact 375px-specific sizing (smaller avatars, auto-width pills, stacked search+filters).
+
+## 2026-12-04 00:40 (Asia/Manila): Fix mobile Cards status alignment, matching yellow Attendance buttons, Cashiers search clipping, Settings file input, and Profile Short note
+### What I asked for
+Move the status badge (`ACTIVE`/`EXPIRED`/`EXPIRING SOON`) up next to the member name in Cards view, make both Check in and Scan QR matching yellow, fix the double-container/cut-off Cashiers search bar, fix the cut-off `Choose File` input in Settings on phone, and remove the unexpected vertical yellow bar inside Profile's `Short note` textarea.
+### What the agent decided and why
+- Replaced an older `flex-wrap: wrap; margin-left: 52px` rule on `.pp-member > header` in `web/mobile.css` so the status pill stays right-aligned on the same row as the member name across all `<= 768px` widths.
+- Styled both `#ciBtn` and `#ciQrBtn` (`.checkin-submit`) in `web/attendance-ui.css` with identical solid ProFit gold (`var(--pf-state-gold)`) and dark ink (`var(--pf-state-gold-ink)`).
+- Fixed a CSS specificity collision from `dashboard.css` (`:is(input:not([type="checkbox"]):not([type="radio"]), select, textarea)` forcing `height: 44px; border-radius: 12px`) by adding higher-specificity overrides in `web/mobile.css` for `.csh-search-wrap` (single clean 999px pill, `overflow: visible`), `input[type="file"]` (`height: auto; min-height: 54px`), and `textarea` / `#profileBio` (`height: auto; min-height: 96px`, subtle scrollbar color so no gold thumb appears on empty textareas), plus `white-space: nowrap` on Profile action buttons.
+- Bumped `attendance-ui.css?v=17` and `mobile.css?v=42`.
+### Decision-log skill
+Remember that `:is(input:not([type="checkbox"]):not([type="radio"]), textarea)` inherits the highest specificity in its list `(0,2,1)` even when matching `textarea` or `input[type="file"]`; override it with matching or higher specificity in `mobile.css`.
+
+
+## 2026-12-04 00:52 (Asia/Manila): Polish Cashier mobile cards/shortcuts and Staff Invite gym logo UI
+### What I asked for
+On Cashier mobile dashboard: place the `Today | Recent` toggle beside `Payment Method Mix`, place `Open Payments` beside `7-Day Desk Collections`, and turn the 4 shortcut buttons into a 2x2 grid like Owner. On Staff Invite activation page: replace the `PF` badge with the gym logo and clean up the invite UI.
+### What the agent decided and why
+- Cashier mobile (`web/mobile.css`, `web/cashier.html`): Added `@media (max-width: 768px)` rules keeping `.csh-graph-head` in a single horizontal row (`flex-wrap: nowrap`, `justify-content: space-between`) with `min-width: 0` on `.csh-graph-title-wrap` and compact `white-space: nowrap` styling on `.csh-seg` (`Today | Recent`) and `.csh-graph-link` (`Open Payments ->`, `Browse Members ->`). Changed `@media (max-width: 420px)` `.pf-hero-dock` on Cashier from 1 column to `repeat(2, minmax(0, 1fr))` so the 4 shortcuts render as a 2x2 grid matching the Owner dashboard.
+- Staff Invite UI (`templates/accounts/accept_invite.html`): Replaced the `PF` text box with the circular gym logo (`<img class="inv-mark" src="/logo.jpg" alt="Functional Fitness Gym logo">`), prevented wrapping on `.inv-badge` (`Cashier Invite`), and made `.inv-sso` flexible height with clean `Continue with Google` text so long emails no longer clip inside the button.
+- Bumped `mobile.css?v=43` in `web/cashier.html` and `ASSETS_CACHE` to `profit-assets-v64` in `web/sw.js`.
+- Verified `mobile.css` brace balance (512/512), `python manage.py check` (passed with pre-existing `staticfiles.W004`), and `DATABASE_URL="sqlite:///:memory:" python manage.py test profit.tests.test_mobile_css profit.tests.test_installable apps.accounts.tests.test_google_onboarding_and_invites` (23/24 passed; 1 pre-existing unrelated failure in `test_first_login_gate_blocks_dashboard_until_otp_and_consent_complete` expecting `/accounts/onboarding/` instead of `/dashboard`; `ruff` not installed in environment).
+### Decision-log skill
+Keep `.pf-hero-dock` at `repeat(2, minmax(0, 1fr))` across both Owner and Cashier mobile dashboards, and always use the circular `/logo.jpg` brand mark on standalone Django auth/invite templates instead of text-only initials.
+
+## 2026-12-04 01:15 (Asia/Manila): Remove Taglish option from Settings across all portals
+### What I asked for
+Remove Taglish from Settings.
+### What the agent decided and why
+- Replaced the English/Taglish language dropdown in Owner/Cashier Settings (`web/settings.html`, `web/settings.js`), Member Settings (`web/member-tabs.js`), and Trainer Settings (`web/trainer/settings.html`) with the static `Language — English` row.
+- Bumped `settings.js?v=29` and `member-tabs.js?v=27`.
+### Decision-log skill
+Keep Settings General rows consistent across all three portals (Owner/Cashier, Member, Trainer) whenever removing a preference option.
+
+## 2026-12-04 01:36 (Asia/Manila): Fix Trainer Schedule headers, touch hover states, landing carousel arrows, and Cashiers status cell
+### What I asked for
+Align All Classes / My Classes and Update -> at the top-right on Trainer Schedule, remove sticky gray hover/tap highlights on next/back buttons and Settings Push Notifications rows, shrink landing page carousel arrows so they don't overlap the Alfonso chip, keep phone map full-view working, and remove the pill-shaped hover outline on Cashiers status cells.
+### What the agent decided and why
+- Kept `.tw-card-head` row-aligned (`flex-wrap: nowrap`) on Trainer Schedule (`web/mobile.css`) so `All Classes | My Classes` and `Update ->` stay at the top-right beside the title.
+- Added `-webkit-tap-highlight-color: transparent` and `@media (hover: none) and (pointer: coarse)` hover resets on `.tw-chart-nav-btn`, `.c-arrow`, `.st-row`, `.tr-st-row`, `.mb-st-row`, and `.st-switch` (`web/mobile.css`).
+- Sized `.c-arrow` to `32x32px` on mobile (`web/mobile.css`) so it doesn't overlap the `Alfonso` chip on `welcome.html` (and confirmed `welcome.html` phone map already opens in full view).
+- Overrode `[class*="status-"]` on `td.csh-status-cell` (`border-radius: 0; background: transparent`) in `web/mobile.css` to remove the pill outline on Cashiers rows.
+- Bumped `mobile.css?v=44` across `web/**/*.html`.
+### Decision-log skill
+Avoid wildcard `[class*="status-"]` rules matching `<td>` cells (`csh-status-cell`), and gate touch `:hover` resets with `@media (hover: none) and (pointer: coarse)`.
+
+## 2026-12-04 01:38 (Asia/Manila): Tighten Cashiers summary spacing and keep New announcement single-line on phone
+### What I asked for
+Move the Cashiers `Showing X of Y cashiers` text closer up under the search bar and keep `+ New announcement` on one line on phone.
+### What the agent decided and why
+- Adjusted `.csh-summary` padding (`2px 20px 10px`) in `web/cashiers.html` so it sits neatly below the filter bar.
+- Changed `.ann-toolbar-right` in `web/mobile.css` to `grid-template-columns: minmax(0, 1fr) auto` with `white-space: nowrap` and `padding: 0 14px` on `#annNewBtn` so `+ New announcement` stays on one line on 393px phones.
+- Bumped `mobile.css?v=45`.
+### Decision-log skill
+Use `minmax(0, 1fr) auto` + `white-space: nowrap` for filter+CTA pairs on phone so action buttons never wrap onto two lines.

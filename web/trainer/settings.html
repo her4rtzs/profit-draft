@@ -26,7 +26,7 @@
   <meta name="apple-mobile-web-app-title" content="ProFit">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <link rel="stylesheet" href="../pf-system.css?v=51">
-  <link rel="stylesheet" href="/mobile.css?v=38">
+  <link rel="stylesheet" href="/mobile.css?v=45">
 </head>
 
 <body data-page="settings" data-portal="trainer" data-head="none" data-eyebrow="App Preferences" data-title="Settings">
@@ -163,12 +163,8 @@
             <article class="tr-st-card" id="trStGeneral">
               <div class="tr-st-head"><i class="fa-solid fa-globe" aria-hidden="true"></i> General</div>
               <div class="tr-st-row">
-                <label for="prefTrainerLang">Language</label>
-                <select id="prefTrainerLang" aria-label="Notification language"
-                  style="min-width:120px;padding:7px 10px;border-radius:10px;border:1px solid var(--line,rgba(148,163,184,.25));background:var(--surface-2,rgba(255,255,255,.04));color:var(--text,#f8fafc);font:600 13px/1.2 inherit">
-                  <option value="en">English</option>
-                  <option value="tl">Taglish</option>
-                </select>
+                <span>Language</span>
+                <span class="tr-st-end">English</span>
               </div>
               <button class="tr-st-row" type="button" id="trStHelpBtn">
                 <span>Help &amp; Support</span>
@@ -224,70 +220,124 @@
           </div>
         </section>
 
-        <!-- Help & Support Modal (exact OG Functional Performance info) -->
-        <div class="tr-help-backdrop" id="trHelpModal" role="dialog" aria-modal="true" aria-labelledby="trHelpTitle"
-          hidden>
-          <div class="tr-help-modal">
-            <div class="tr-help-head">
-              <h2 id="trHelpTitle"><i class="fa-regular fa-circle-question" style="color:#F5C518"
-                  aria-hidden="true"></i> Help &amp; Support</h2>
-              <button type="button" id="trHelpClose" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
+        <!-- Help & Support Full-Screen View (matches Owner Settings, no popup) -->
+        <section class="st-help-full" id="trHelpView" aria-label="Help &amp; Support" hidden>
+          <div class="st-help-full-head">
+            <div class="st-help-head-left">
+              <button type="button" class="st-help-icon-btn" id="trHelpBack" aria-label="Back to Help &amp; Support"
+                hidden><i class="fa-solid fa-arrow-left" aria-hidden="true"></i></button>
+              <h2><i class="fa-regular fa-circle-question" style="color:#F5C518" aria-hidden="true"></i> <span
+                  id="trHelpTitleText">Help &amp; Support</span></h2>
             </div>
-            <div class="tr-st-pills" role="tablist" aria-label="Help topics"
-              style="margin-bottom:14px;display:flex;gap:8px;flex-wrap:wrap">
-              <button type="button" role="tab" class="active" data-tr-help="contact"
-                aria-selected="true">Contact</button>
-              <button type="button" role="tab" data-tr-help="faqs" aria-selected="false">FAQs</button>
-              <button type="button" role="tab" data-tr-help="terms" aria-selected="false">Terms</button>
-              <button type="button" role="tab" data-tr-help="privacy" aria-selected="false">Privacy</button>
-            </div>
-            <div style="max-height:50vh;overflow-y:auto;display:grid;gap:10px;font-size:13px">
-              <div data-tr-help-pane="contact" style="display:grid;gap:10px">
-                <a class="tr-help-item" href="tel:+639060536064"><span class="tr-st-ico"><i
-                      class="fa-solid fa-phone"></i></span>
-                  <div><strong>Call Functional Performance</strong><small>0906 053 6064</small></div>
-                </a>
-                <a class="tr-help-item" href="mailto:FunctionalPerformance.2022@gmail.com"><span class="tr-st-ico"><i
-                      class="fa-regular fa-envelope"></i></span>
-                  <div><strong>Email</strong><small>FunctionalPerformance.2022@gmail.com</small></div>
-                </a>
-                <div class="tr-help-item"><span class="tr-st-ico"><i class="fa-solid fa-location-dot"></i></span>
-                  <div><strong>Address</strong><small>Luksuhin - Mangas Rd., Saray, Mangas 1, Alfonso, Cavite,
-                      Philippines</small></div>
+            <button type="button" class="st-help-icon-btn" id="trHelpClose" aria-label="Close Help &amp; Support"><i
+                class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+          </div>
+          <div class="st-help-ig-menu" aria-label="Help and support options">
+            <button type="button" class="st-help-ig-item" data-help-open="faqs" data-help-title="FAQs">
+              <div class="st-help-ig-lead">
+                <i class="fa-regular fa-circle-question" aria-hidden="true"></i>
+                <div class="st-help-ig-copy"><strong>FAQs</strong><small>Common questions about ProFit</small></div>
+              </div>
+              <i class="fa-solid fa-chevron-right st-help-ig-end" aria-hidden="true"></i>
+            </button>
+            <button type="button" class="st-help-ig-item" data-help-open="terms" data-help-title="Terms of Service">
+              <div class="st-help-ig-lead">
+                <i class="fa-solid fa-file-contract" aria-hidden="true"></i>
+                <div class="st-help-ig-copy"><strong>Terms of Service</strong><small>Gym rules, memberships &amp;
+                    payments</small></div>
+              </div>
+              <i class="fa-solid fa-chevron-right st-help-ig-end" aria-hidden="true"></i>
+            </button>
+            <button type="button" class="st-help-ig-item" data-help-open="privacy" data-help-title="Privacy Policy">
+              <div class="st-help-ig-lead">
+                <i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
+                <div class="st-help-ig-copy"><strong>Privacy Policy</strong><small>How we protect your data</small></div>
+              </div>
+              <i class="fa-solid fa-chevron-right st-help-ig-end" aria-hidden="true"></i>
+            </button>
+            <a class="st-help-ig-item" href="tel:+639060536064">
+              <div class="st-help-ig-lead">
+                <i class="fa-solid fa-phone" aria-hidden="true"></i>
+                <div class="st-help-ig-copy"><strong>Call Functional Fitness Gym</strong><small>0906 053 6064</small>
                 </div>
               </div>
-              <div data-tr-help-pane="faqs" hidden style="display:grid;gap:10px">
-                <div class="tr-help-item"><span class="tr-st-ico"><i class="fa-regular fa-circle-question"></i></span>
-                  <div><strong>How do I record attendance?</strong><small>Open Attendance from the sidebar to check in
-                      assigned athletes and review check-in logs.</small></div>
-                </div>
-                <div class="tr-help-item"><span class="tr-st-ico"><i class="fa-solid fa-lock"></i></span>
-                  <div><strong>How do I change my password?</strong><small>Open Settings &rarr; Account &rarr; Change
-                      Password anytime.</small></div>
-                </div>
+              <i class="fa-solid fa-chevron-right st-help-ig-end" aria-hidden="true"></i>
+            </a>
+            <a class="st-help-ig-item" href="mailto:FunctionalPerformance.2022@gmail.com">
+              <div class="st-help-ig-lead">
+                <i class="fa-regular fa-envelope" aria-hidden="true"></i>
+                <div class="st-help-ig-copy"><strong>Email
+                    Support</strong><small>FunctionalPerformance.2022@gmail.com</small></div>
               </div>
-              <div data-tr-help-pane="terms" hidden style="display:grid;gap:10px">
-                <div class="tr-help-item"><span class="tr-st-ico"><i class="fa-solid fa-file-contract"></i></span>
-                  <div><strong>Terms of Service (Last updated: October 2026)</strong><small>By using ProFit, the gym
-                      management system used by Functional Performance (the "Gym"), you agree to keep your login details
-                      private and provide accurate personal details. Staff accounts are created by invitation from the
-                      gym owner.</small></div>
-                </div>
+              <i class="fa-solid fa-chevron-right st-help-ig-end" aria-hidden="true"></i>
+            </a>
+            <div class="st-help-ig-item">
+              <div class="st-help-ig-lead">
+                <i class="fa-solid fa-location-dot" aria-hidden="true"></i>
+                <div class="st-help-ig-copy"><strong>Gym Address</strong><small>Luksuhin - Mangas Rd, Alfonso, 4123
+                    Cavite</small></div>
               </div>
-              <div data-tr-help-pane="privacy" hidden style="display:grid;gap:10px">
-                <div class="tr-help-item"><span class="tr-st-ico"><i class="fa-solid fa-shield-halved"></i></span>
-                  <div><strong>Privacy Policy (Last updated: October 2026)</strong><small>Data controller: Functional
-                      Performance. Passwords are stored only as secure hashes, traffic runs over HTTPS, and gym staff
-                      see only what their role allows (Data Privacy Act of 2012 / RA 10173).</small></div>
-                </div>
-              </div>
-            </div>
-            <div style="display:flex;justify-content:flex-end;margin-top:14px">
-              <button type="button" class="tw-btn-primary" id="trHelpDone"
-                style="min-height:38px;padding:0 20px;border-radius:10px">Close</button>
             </div>
           </div>
-        </div>
+          <div class="st-help-tabbed-body">
+            <div class="st-help-list" data-help-pane="faqs" hidden>
+              <div class="st-help-item"><i class="fa-regular fa-circle-question" aria-hidden="true"></i>
+                <div><strong>How do I record attendance?</strong><small>Open Attendance from the menu to check in
+                    assigned athletes by name or QR code and review daily check-in logs.</small></div>
+              </div>
+              <div class="st-help-item"><i class="fa-solid fa-calendar-days" aria-hidden="true"></i>
+                <div><strong>How do I update my coaching schedule?</strong><small>Open Schedule to add, edit, or notify
+                    athletes about your classes and update your coaching hours.</small></div>
+              </div>
+              <div class="st-help-item"><i class="fa-solid fa-lock" aria-hidden="true"></i>
+                <div><strong>How do I change my password?</strong><small>Open Settings &rarr; Account &rarr; Change
+                    Password anytime.</small></div>
+              </div>
+              <div class="st-help-item"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
+                <div><strong>Is my information safe?</strong><small>Yes. Passwords and verification codes are stored
+                    only as hashes, production traffic runs over HTTPS, and access is limited by role.</small></div>
+              </div>
+            </div>
+            <div class="st-help-list" data-help-pane="terms" hidden>
+              <div class="st-help-item"><i class="fa-solid fa-file-contract" aria-hidden="true"></i>
+                <div><strong>Terms of Service (Last updated: October 2026)</strong><small>By using ProFit, the gym
+                    management system used by Functional Fitness Gym (the "Gym"), you agree to these terms. Keep your
+                    login details private, provide accurate personal details, and tell the front desk right away if you
+                    think someone else used your account.</small></div>
+              </div>
+              <div class="st-help-item"><i class="fa-solid fa-id-card" aria-hidden="true"></i>
+                <div><strong>Memberships, Attendance &amp; Payments</strong><small>Sign-up is free and starts a
+                    seven-day trial with app access only. Active membership is required for gym access. Staff accounts
+                    are created by invitation from the gym owner.</small></div>
+              </div>
+              <div class="st-help-item"><i class="fa-solid fa-scale-balanced" aria-hidden="true"></i>
+                <div><strong>Acceptable Use &amp; Suspension</strong><small>Do not use another person's account, try to
+                    access unauthorized information, interfere with the system or its security, or submit false,
+                    offensive, or unlawful content. The Gym may suspend or end an account that breaks these terms or the
+                    Gym's house rules.</small></div>
+              </div>
+            </div>
+            <div class="st-help-list" data-help-pane="privacy" hidden>
+              <div class="st-help-item"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
+                <div><strong>Privacy Policy (Last updated: October 2026)</strong><small>The data controller is
+                    Functional Fitness Gym. We collect account details (passwords stored only as secure hashes), profile
+                    details, attendance/schedule records, and verification hashes to operate the Gym and keep accounts
+                    secure.</small></div>
+              </div>
+              <div class="st-help-item"><i class="fa-solid fa-server" aria-hidden="true"></i>
+                <div><strong>Access, Service Providers &amp; Retention</strong><small>Gym staff see only what their role
+                    allows; members see only their own information. Data is processed through Supabase, Vercel, and
+                    Resend over HTTPS.</small></div>
+              </div>
+              <div class="st-help-item"><i class="fa-solid fa-user-check" aria-hidden="true"></i>
+                <div><strong>Your Rights (Data Privacy Act of 2012 / RA 10173)</strong><small>You may ask to be
+                    informed, access, correct, object, or request erasure/blocking where the law allows, or complain to
+                    the National Privacy Commission. Contact Functional Fitness Gym at 0906 053 6064 or
+                    FunctionalPerformance.2022@gmail.com.</small></div>
+              </div>
+            </div>
+          </div>
+        </section>
 
         <!-- Hidden compatibility hooks for legacy theme/accent script -->
         <div id="themeOptGroup" hidden></div>
@@ -402,24 +452,48 @@
       document.querySelectorAll('[data-tr-font]').forEach(function (b) {
         b.addEventListener('click', function () { applyFont(b.getAttribute('data-tr-font')); });
       });
-      var hm = document.getElementById('trHelpModal');
-      var openH = function () { if (hm) hm.hidden = false; };
-      var closeH = function () { if (hm) hm.hidden = true; };
+      var trStShell = document.querySelector('.tr-st-shell');
+      var helpView = document.getElementById('trHelpView');
+      var helpBack = document.getElementById('trHelpBack');
+      var helpClose = document.getElementById('trHelpClose');
+      var helpTitleText = document.getElementById('trHelpTitleText');
+      var selectHelpPane = function (key) {
+        if (!helpView) return;
+        helpView.querySelectorAll('[data-help-pane]').forEach(function (p) {
+          p.hidden = p.getAttribute('data-help-pane') !== key;
+        });
+      };
+      var resetHelpDetail = function () {
+        if (helpView) helpView.classList.remove('is-detail');
+        if (helpBack) helpBack.hidden = true;
+        if (helpTitleText) helpTitleText.textContent = 'Help & Support';
+      };
+      var openH = function () {
+        resetHelpDetail();
+        if (trStShell) trStShell.hidden = true;
+        if (helpView) helpView.hidden = false;
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      };
+      var closeH = function () {
+        resetHelpDetail();
+        if (helpView) helpView.hidden = true;
+        if (trStShell) trStShell.hidden = false;
+      };
       document.getElementById('trStHelpBtn')?.addEventListener('click', openH);
-      document.getElementById('trHelpClose')?.addEventListener('click', closeH);
-      document.getElementById('trHelpDone')?.addEventListener('click', closeH);
-      hm?.addEventListener('click', function (e) { if (e.target === hm) closeH(); });
-      hm?.querySelectorAll('[data-tr-help]').forEach(function (btn) {
+      helpClose?.addEventListener('click', closeH);
+      helpBack?.addEventListener('click', resetHelpDetail);
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && helpView && !helpView.hidden) {
+          if (helpView.classList.contains('is-detail')) resetHelpDetail();
+          else closeH();
+        }
+      });
+      helpView?.querySelectorAll('[data-help-open]').forEach(function (btn) {
         btn.addEventListener('click', function () {
-          var k = btn.getAttribute('data-tr-help');
-          hm.querySelectorAll('[data-tr-help]').forEach(function (b) {
-            var on = b === btn;
-            b.classList.toggle('active', on);
-            b.setAttribute('aria-selected', String(on));
-          });
-          hm.querySelectorAll('[data-tr-help-pane]').forEach(function (p) {
-            p.hidden = p.getAttribute('data-tr-help-pane') !== k;
-          });
+          selectHelpPane(btn.getAttribute('data-help-open'));
+          helpView.classList.add('is-detail');
+          if (helpBack) helpBack.hidden = false;
+          if (helpTitleText) helpTitleText.textContent = btn.getAttribute('data-help-title') || 'Help & Support';
         });
       });
     })();
@@ -564,14 +638,7 @@
         }
       }
 
-      const trLangSelect = document.getElementById('prefTrainerLang');
-      if (trLangSelect && window.ProFitAPI && window.ProFitAPI.lang) {
-        trLangSelect.value = window.ProFitAPI.lang.get();
-        trLangSelect.addEventListener('change', async () => {
-          const next = await window.ProFitAPI.lang.set(trLangSelect.value);
-          PF.toast(`Notification language set to ${next === 'tl' ? 'Taglish' : 'English'}.`, 'success');
-        });
-      }
+      // Language stays English
 
       if (new URLSearchParams(window.location.search).get('force_password_change') === '1') {
         setTimeout(() => {

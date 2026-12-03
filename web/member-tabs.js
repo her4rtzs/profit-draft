@@ -1893,13 +1893,7 @@
       <!-- General -->
       <article class="mb-st-card" id="mbStGeneral">
         <div class="mb-st-head"><i class="fa-solid fa-globe" aria-hidden="true"></i> General</div>
-        <div class="mb-st-row">
-          <div class="mb-st-copy"><label for="mbPrefLang">Language</label><small>Language used in push notifications</small></div>
-          <select id="mbPrefLang" class="pp-unit-select" aria-label="Notification language" style="min-width:120px">
-            <option value="en">English</option>
-            <option value="tl">Taglish</option>
-          </select>
-        </div>
+        <div class="mb-st-row"><span>Language</span><span class="mb-st-end">English</span></div>
         <button class="mb-st-row" type="button" id="mbStHelpBtn">
           <span>Help &amp; Support</span>
           <span class="mb-st-end"><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></span>
@@ -2202,15 +2196,7 @@
       });
     }
 
-    // Notification Language selector
-    const langSelect = root.querySelector("#mbPrefLang");
-    if (langSelect && window.ProFitAPI?.lang) {
-      langSelect.value = window.ProFitAPI.lang.get();
-      langSelect.addEventListener("change", async () => {
-        const next = await window.ProFitAPI.lang.set(langSelect.value);
-        toast(`Notification language set to ${next === "tl" ? "Taglish" : "English"}.`);
-      });
-    }
+    // Language stays English
 
     // Unread Badge toggle
     const badgeToggle = root.querySelector("#mbPrefBadge");

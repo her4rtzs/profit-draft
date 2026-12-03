@@ -926,7 +926,7 @@
     }
   </style>
   <link rel="stylesheet" href="pf-system.css?v=51">
-  <link rel="stylesheet" href="/mobile.css?v=38">
+  <link rel="stylesheet" href="/mobile.css?v=45">
 </head>
 
 <body class="pf-staff" data-page="settings" data-title="Settings" data-welcome="Manage your account and preferences">
@@ -1192,15 +1192,8 @@
           <article class="st-card st-rv" id="general" style="--i:3">
             <div class="st-head"><i class="fa-solid fa-globe" aria-hidden="true"></i> General</div>
             <div class="st-row">
-              <div class="st-row-copy">
-                <label for="prefLang">Language</label>
-                <small>Language used in push notifications</small>
-              </div>
-              <select id="prefLang" aria-label="Notification language"
-                style="min-width:120px;padding:7px 10px;border-radius:10px;border:1px solid var(--border,#263246);background:var(--card-2,rgba(255,255,255,.04));color:var(--text,#f8fafc);font:600 13px/1.2 inherit">
-                <option value="en">English</option>
-                <option value="tl">Taglish</option>
-              </select>
+              <span>Language</span>
+              <span class="st-row-end">English</span>
             </div>
             <button class="st-row" type="button" id="stHelpBtn">
               <span>Help &amp; Support</span>
@@ -1409,7 +1402,7 @@
   <script src="layout.js?v=28"></script>
   <script src="sidebar.js?v=21"></script>
   <script src="data.js?v=3"></script>
-  <script src="settings.js?v=28"></script>
+  <script src="settings.js?v=29"></script>
   <script src="portal-fx.js?v=2"></script>
   <script src="/static/js/install-help.js" defer></script>
   <script src="change-password.js?v=5" defer></script>

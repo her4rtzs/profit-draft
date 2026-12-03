@@ -144,8 +144,11 @@
     return `<article class="pp-member" tabindex="0" role="button" data-open="${esc(m.id)}" aria-label="Open ${esc(m.name)}">
       <header>${avatar(m)}<div class="pp-member-title"><h3>${esc(m.name)}</h3><span>${esc(m.id)}</span></div><span class="pp-status ${s.key}">${s.label}</span></header>
       <dl class="pp-kv"><div><dt>Plan</dt><dd>${esc(planLabel(m.plan))}</dd></div><div><dt>Email</dt><dd class="pp-truncate">${esc(m.email)}</dd></div></dl>
+      <div class="pp-card-bar">
+        <div class="pp-meter" aria-hidden="true"><span style="width:${pct}%"></span></div>
+        <button class="pp-icon-btn pp-card-menu-btn" type="button" data-row-menu="${esc(m.id)}" aria-haspopup="menu" aria-expanded="false" aria-label="More actions for ${esc(m.name)}" title="More actions"><i class="fa-solid fa-ellipsis" aria-hidden="true"></i></button>
+      </div>
       <p class="pp-expiry">${esc(expiryText(m))}</p>
-      <div class="pp-meter" aria-hidden="true"><span style="width:${pct}%"></span></div>
     </article>`;
   };
   const isOwnerRole = () => {
@@ -960,7 +963,17 @@
     const el = e.target.closest("[data-open]");
     if (el) openDetail(el.dataset.open);
   };
-  $("memberGrid").addEventListener("click", openFrom);
+  $("memberGrid").addEventListener("click", e => {
+    const btn = e.target.closest("[data-row-menu]");
+    if (btn) {
+      e.stopPropagation();
+      if (openMenuEl && openMenuEl.dataset.id === btn.dataset.rowMenu) return closeMenu();
+      const m = DB.member(btn.dataset.rowMenu);
+      if (m) showRowMenu(btn, m);
+      return;
+    }
+    openFrom(e);
+  });
   $("memberGrid").addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.matches("[data-open]")) { e.preventDefault(); openDetail(e.target.dataset.open); } });
   $("memberPager").addEventListener("click", e => {
     const b = e.target.closest("[data-page]");

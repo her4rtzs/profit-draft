@@ -79,7 +79,6 @@ html body .fn-search-pill,
 html body .pp-search,
 html body .ann-search-box,
 html body .tw-search-box,
-html body .csh-search-wrap,
 html body .pf-act-search,
 html body .pf-act-search input {
   border-radius: 999px !important;
@@ -87,6 +86,16 @@ html body .pf-act-search input {
   box-sizing: border-box !important;
 }
 
+html body .csh-search-wrap {
+  border-radius: 999px !important;
+  overflow: visible !important;
+  border: 0 !important;
+  background: transparent !important;
+  padding: 0 !important;
+  box-sizing: border-box !important;
+}
+
+html body .main-content .csh-search-wrap input:not([type="checkbox"]):not([type="radio"]),
 html body .csh-search-wrap input,
 html body .fn-search-pill input,
 html body .pp-search input,
@@ -106,6 +115,31 @@ html body #notificationToggle {
 
 html body .notification-badge {
   z-index: 3 !important;
+}
+
+/* Prevent [class*="status-"] wildcard from turning Cashiers status <td> into a pill */
+html body .csh-table tbody td.csh-status-cell {
+  border-radius: 0 !important;
+  background: transparent !important;
+}
+
+/* Remove sticky gray hover/tap flash on touch devices */
+html {
+  -webkit-tap-highlight-color: transparent;
+}
+
+@media (hover: none) and (pointer: coarse) {
+  html body .tw-chart-nav-btn:hover,
+  html body .c-arrow:hover,
+  html body .st-row:hover,
+  html body .tr-st-row:hover,
+  html body .mb-st-row:hover,
+  html body .st-switch:hover,
+  html body .tr-st-toggle-row:hover {
+    background-color: transparent !important;
+    box-shadow: none !important;
+    transform: none !important;
+  }
 }
 
 /* Keep bottom-docked hero shortcut bar clipped cleanly inside hero card radius */
@@ -246,6 +280,7 @@ iframe {
    SHARED TABLET POLISH (768px - 1100px) — Cashiers, Trainers, Hero & Tables
    ========================================================================== */
 @media (min-width: 768px) and (max-width: 1100px) {
+
   html,
   body,
   html body .dashboard,
@@ -339,6 +374,59 @@ iframe {
     max-width: 100% !important;
     overflow-x: auto !important;
     -webkit-overflow-scrolling: touch;
+  }
+
+  /* Trainer Dashboard: Daily attendance card on tablet (768px - 1100px) */
+  html body[data-portal="trainer"] .tw-att-head {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 12px !important;
+  }
+
+  html body[data-portal="trainer"] .tw-att-head-right {
+    margin-left: auto !important;
+    flex: 0 1 auto !important;
+  }
+
+  html body[data-portal="trainer"] .tw-att-head .tw-period-tabs {
+    display: grid !important;
+    grid-template-columns: repeat(4, minmax(64px, 1fr)) !important;
+    height: 40px !important;
+    padding: 3px !important;
+    gap: 3px !important;
+  }
+
+  html body[data-portal="trainer"] .tw-att-head .tw-period-tab {
+    height: 32px !important;
+    padding: 0 10px !important;
+    justify-content: center !important;
+  }
+
+  html body[data-portal="trainer"] .tw-att-filters {
+    display: grid !important;
+    grid-template-columns: minmax(180px, 1.35fr) minmax(150px, 1fr) minmax(150px, 1fr) !important;
+    gap: 10px !important;
+    width: 100% !important;
+    align-items: end !important;
+  }
+
+  html body[data-portal="trainer"] .tw-att-filters .tw-ctrl-field {
+    min-width: 0 !important;
+    width: 100% !important;
+  }
+
+  html body[data-portal="trainer"] .tw-att-filters .tw-date-wrap,
+  html body[data-portal="trainer"] .tw-att-filters .tw-date-text,
+  html body[data-portal="trainer"] .tw-att-filters .tw-select,
+  html body[data-portal="trainer"] .tw-att-filters .pfc-wrap,
+  html body[data-portal="trainer"] .tw-att-filters .pfc-btn {
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 44px !important;
+    height: 44px !important;
+    box-sizing: border-box !important;
   }
 }
 
@@ -443,13 +531,21 @@ iframe {
   html body .stepper-btn,
   html body .jn-eye,
   html body #qrScanClose,
-  html body #profileAvaBadge,
-  html body .c-arrow {
+  html body #profileAvaBadge {
     width: var(--mob-tap) !important;
     min-width: var(--mob-tap) !important;
     max-width: none !important;
     height: var(--mob-tap) !important;
     min-height: var(--mob-tap) !important;
+  }
+
+  /* Keep landing carousel arrows compact so they never overlap the Alfonso location chip */
+  html body .c-arrow {
+    width: 32px !important;
+    min-width: 32px !important;
+    height: 32px !important;
+    min-height: 32px !important;
+    background: transparent !important;
   }
 
   /* Inline editable year/month label in chart steppers */
@@ -626,7 +722,7 @@ html body.member-home .pp-class-list {
   gap: 10px !important;
 }
 
-html body.member-home .pp-class-list + .pp-class-list {
+html body.member-home .pp-class-list+.pp-class-list {
   margin-top: 10px !important;
 }
 
@@ -727,7 +823,8 @@ body:not(.dark) .st-help-icon-btn {
   box-sizing: border-box;
 }
 
-body:not(.dark) .st-help-full .st-help-ig-item {
+body:not(.dark) .st-help-full .st-help-ig-item,
+html[data-theme="light"] .st-help-full .st-help-ig-item {
   background: #ffffff;
   border-color: #e2e8f0;
 }
@@ -809,7 +906,8 @@ body:not(.dark) .st-help-full .st-help-ig-item {
   text-decoration: none;
 }
 
-body:not(.dark) .st-help-full .st-help-item {
+body:not(.dark) .st-help-full .st-help-item,
+html[data-theme="light"] .st-help-full .st-help-item {
   background: #ffffff;
   border-color: #e2e8f0;
 }
@@ -1239,7 +1337,6 @@ body:not(.dark) .st-help-full .st-help-item {
 
   /* Status badge sits cleanly on its own row on mobile */
   html body .csh-table tbody td.csh-status-cell,
-  html body .pp-members-table tbody td:nth-child(3):not([colspan]),
   html body .fn-table--sub tbody td:nth-child(4):not([colspan]) {
     flex-direction: column !important;
     align-items: flex-start !important;
@@ -1248,19 +1345,25 @@ body:not(.dark) .st-help-full .st-help-item {
   }
 
   html body[data-page="members"] .pp-member>header {
-    flex-wrap: wrap !important;
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
     align-items: center !important;
+    gap: 10px !important;
   }
 
   html body[data-page="members"] .pp-member>header .pp-member-title {
-    flex: 1 1 calc(100% - 60px) !important;
+    flex: 1 1 auto !important;
     min-width: 0 !important;
+    overflow: hidden !important;
   }
 
   html body[data-page="members"] .pp-member>header .pp-status {
-    margin-left: 52px !important;
-    flex-basis: auto !important;
-    align-self: flex-start !important;
+    margin-left: auto !important;
+    flex: 0 0 auto !important;
+    width: auto !important;
+    min-width: 0 !important;
+    align-self: center !important;
   }
 
   /* Action cells align cleanly and wrap buttons */
@@ -1783,13 +1886,55 @@ body:not(.dark) .st-help-full .st-help-item {
     display: none !important;
   }
 
+  html body.pf-staff[data-page="payments"] #pane-subscription .fn-toolbar,
+  html body.pf-staff[data-page="payments"] #pane-review .fn-toolbar {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    gap: 8px !important;
+  }
+
+  html body.pf-staff[data-page="payments"] #pane-subscription .fn-toolbar-left,
+  html body.pf-staff[data-page="payments"] #pane-review .fn-toolbar-left {
+    flex: 1 1 0 !important;
+    min-width: 0 !important;
+    width: auto !important;
+  }
+
+  html body.pf-staff[data-page="payments"] #pane-subscription .fn-search-pill,
+  html body.pf-staff[data-page="payments"] #pane-review .fn-search-pill {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+  }
+
   html body.pf-staff[data-page="payments"] .pf-review-select,
   html body.pf-staff[data-page="payments"] .pfc-wrap:has(.pf-review-select),
   html body.pf-staff[data-page="payments"] .pf-sub-select,
   html body.pf-staff[data-page="payments"] .pfc-wrap:has(.pf-sub-select) {
+    width: auto !important;
+    min-width: 118px !important;
+    max-width: 46% !important;
+    flex: 0 0 auto !important;
+  }
+
+  html body.pf-staff[data-page="payments"] #pane-history .fn-toolbar-left {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr) minmax(0, 1fr) !important;
+    align-items: center !important;
+    gap: 8px !important;
     width: 100% !important;
+  }
+
+  html body.pf-staff[data-page="payments"] #pane-history .fn-toolbar-left>.fn-search-pill,
+  html body.pf-staff[data-page="payments"] #pane-history .fn-toolbar-left>.pfc-wrap,
+  html body.pf-staff[data-page="payments"] #pane-history .fn-toolbar-left>.pfc-wrap .pfc-btn,
+  html body.pf-staff[data-page="payments"] #pane-history .fn-toolbar-left>.fn-toolbar-select {
+    width: 100% !important;
+    min-width: 0 !important;
     max-width: 100% !important;
-    flex: 1 1 100% !important;
+    flex: none !important;
   }
 
   html body.pf-staff[data-page="payments"] .review-card header {
@@ -1890,12 +2035,60 @@ body:not(.dark) .st-help-full .st-help-item {
     min-height: var(--mob-tap) !important;
   }
 
-  html body.pf-staff[data-page="cashier"] .csh-seg button,
   html body.pf-staff[data-page="cashier"] .csh-tabs button,
   html body.pf-staff[data-page="cashier"] .csh-pill-btn {
     min-height: var(--mob-tap) !important;
     padding-top: 8px !important;
     padding-bottom: 8px !important;
+  }
+
+  /* Cashier graph cards: keep Today/Recent toggle and Open Payments/Browse Members button beside the title */
+  html body.pf-staff[data-page="cashier"] .csh-graph-head {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    flex-wrap: nowrap !important;
+    gap: 10px !important;
+  }
+
+  html body.pf-staff[data-page="cashier"] .csh-graph-title-wrap {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+  }
+
+  html body.pf-staff[data-page="cashier"] .csh-graph-title-wrap>div {
+    min-width: 0 !important;
+  }
+
+  html body.pf-staff[data-page="cashier"] .csh-graph-title-wrap h2 {
+    font-size: 14.5px !important;
+    line-height: 1.25 !important;
+  }
+
+  html body.pf-staff[data-page="cashier"] .csh-graph-title-wrap p {
+    font-size: 11.5px !important;
+    line-height: 1.3 !important;
+  }
+
+  html body.pf-staff[data-page="cashier"] .csh-seg {
+    flex: 0 0 auto !important;
+    white-space: nowrap !important;
+  }
+
+  html body.pf-staff[data-page="cashier"] .csh-seg button {
+    min-height: 36px !important;
+    padding: 6px 10px !important;
+    font-size: 12px !important;
+    white-space: nowrap !important;
+  }
+
+  html body.pf-staff[data-page="cashier"] .csh-graph-link {
+    flex: 0 0 auto !important;
+    white-space: nowrap !important;
+    padding: 0 10px !important;
+    min-height: 36px !important;
+    font-size: 12px !important;
   }
 }
 
@@ -1906,7 +2099,7 @@ body:not(.dark) .st-help-full .st-help-item {
   }
 
   html body.pf-staff[data-page="cashier"] .pf-hero-dock {
-    grid-template-columns: minmax(0, 1fr) !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
   }
 }
 
@@ -2070,12 +2263,30 @@ body:not(.dark) .st-help-full .st-help-item {
     content: "Amount";
   }
 
-  /* Browse Members Table view -> clean stacked mobile cards */
+  /* Browse Members Table view -> compact scannable rows on phone */
+  html body.pf-staff[data-page="members"] .pp-view-toggle {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr !important;
+    width: 100% !important;
+    padding: 4px !important;
+    border-radius: 12px !important;
+    gap: 4px !important;
+  }
+
+  html body.pf-staff[data-page="members"] .pp-view-toggle button {
+    width: 100% !important;
+    justify-content: center !important;
+    min-height: 40px !important;
+    border-radius: 9px !important;
+    font-weight: 700 !important;
+  }
+
   html body.pf-staff[data-page="members"] .pp-members-wrap {
-    overflow: visible !important;
+    overflow: hidden !important;
     max-width: 100% !important;
-    border: 0 !important;
-    background: transparent !important;
+    border: 1px solid var(--mob-card-border) !important;
+    border-radius: 14px !important;
+    background: var(--mob-card-bg) !important;
     box-shadow: none !important;
     padding: 0 !important;
   }
@@ -2092,78 +2303,196 @@ body:not(.dark) .st-help-full .st-help-item {
   }
 
   html body.pf-staff[data-page="members"] .pp-members-table tbody {
-    display: grid !important;
-    gap: 10px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 0 !important;
     width: 100% !important;
     padding: 0 !important;
   }
 
   html body.pf-staff[data-page="members"] .pp-members-table tbody tr {
     display: grid !important;
-    grid-template-columns: minmax(0, 1fr) !important;
-    gap: 8px !important;
+    grid-template-columns: minmax(0, 1fr) auto 40px !important;
+    align-items: center !important;
+    gap: 10px !important;
     width: 100% !important;
     min-width: 0 !important;
     height: auto !important;
-    padding: 14px !important;
-    border: 1px solid var(--mob-card-border) !important;
-    border-radius: 14px !important;
-    background: var(--mob-card-bg) !important;
+    padding: 10px 12px !important;
+    border: 0 !important;
+    border-bottom: 1px solid var(--mob-card-border) !important;
+    border-radius: 0 !important;
+    background: transparent !important;
     box-sizing: border-box !important;
+  }
+
+  html body.pf-staff[data-page="members"] .pp-members-table tbody tr:last-child {
+    border-bottom: 0 !important;
   }
 
   html body.pf-staff[data-page="members"] .pp-members-table tbody td {
     display: flex !important;
     align-items: center !important;
-    justify-content: space-between !important;
-    gap: 12px !important;
-    width: 100% !important;
+    justify-content: flex-end !important;
+    gap: 6px !important;
+    width: auto !important;
     min-width: 0 !important;
     height: auto !important;
-    padding: 4px 0 !important;
+    padding: 0 !important;
     border: 0 !important;
     background: transparent !important;
     text-align: right !important;
-    white-space: normal !important;
-    word-break: break-word !important;
+    white-space: nowrap !important;
     box-sizing: border-box !important;
+  }
+
+  html body.pf-staff[data-page="members"] .pp-members-table tbody td::before {
+    display: none !important;
+    content: none !important;
   }
 
   html body.pf-staff[data-page="members"] .pp-members-table tbody td:first-child {
     justify-content: flex-start !important;
     text-align: left !important;
+    overflow: hidden !important;
+    min-width: 0 !important;
+  }
+
+  html body.pf-staff[data-page="members"] .pp-members-table tbody td:first-child>div,
+  html body.pf-staff[data-page="members"] .pp-members-table tbody td:first-child .pp-cell-member {
+    min-width: 0 !important;
+    overflow: hidden !important;
+  }
+
+  html body.pf-staff[data-page="members"] .pp-members-table tbody td:first-child strong,
+  html body.pf-staff[data-page="members"] .pp-members-table tbody td:first-child span {
+    display: block;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  html body.pf-staff[data-page="members"] .pp-members-table tbody td:nth-child(2),
+  html body.pf-staff[data-page="members"] .pp-members-table tbody td:nth-child(3) {
+    display: none !important;
+  }
+
+  html body.pf-staff[data-page="members"] .pp-members-table tbody td:nth-child(4) {
+    font-size: 11.5px !important;
+    line-height: 1.25 !important;
+    color: var(--mob-label-color) !important;
   }
 
   html body.pf-staff[data-page="members"] .pp-members-table tbody td:last-child {
-    padding-top: 8px !important;
-    margin-top: 2px;
-    border-top: 1px dashed var(--mob-card-border) !important;
+    padding-top: 0 !important;
+    margin-top: 0 !important;
+    border-top: 0 !important;
   }
 
-  html body.pf-staff[data-page="members"] .pp-members-table tbody td:not(:first-child)::before {
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: var(--mob-label-color);
-    text-align: left;
-    flex: 0 0 auto;
+  html body.pf-staff[data-page="members"] .pp-members-table .pp-actions-cell .pp-icon-btn,
+  html body.pf-staff[data-page="members"] .pp-member .pp-card-menu-btn {
+    width: 38px !important;
+    height: 38px !important;
+    min-width: 38px !important;
+    min-height: 38px !important;
+    border-radius: 10px !important;
+    padding: 0 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex: 0 0 38px !important;
   }
 
-  html body.pf-staff[data-page="members"] .pp-members-table tbody td:nth-child(2)::before {
-    content: "Plan";
+  /* Compact Cards view on phone */
+  html body.pf-staff[data-page="members"] .pp-member-grid {
+    gap: 10px !important;
   }
 
-  html body.pf-staff[data-page="members"] .pp-members-table tbody td:nth-child(3)::before {
-    content: "Status";
+  html body.pf-staff[data-page="members"] .pp-member {
+    padding: 12px 14px !important;
+    gap: 8px !important;
+    border-radius: 14px !important;
   }
 
-  html body.pf-staff[data-page="members"] .pp-members-table tbody td:nth-child(4)::before {
-    content: "Ends";
+  html body.pf-staff[data-page="members"] .pp-member>header {
+    gap: 10px !important;
+    align-items: center !important;
   }
 
-  html body.pf-staff[data-page="members"] .pp-members-table tbody td:nth-child(5)::before {
-    content: "Actions";
+  html body.pf-staff[data-page="members"] .pp-member>header .pp-avatar {
+    width: 36px !important;
+    height: 36px !important;
+    flex: 0 0 36px !important;
+  }
+
+  html body.pf-staff[data-page="members"] .pp-member-title h3 {
+    font-size: 14.5px !important;
+    line-height: 1.2 !important;
+  }
+
+  html body.pf-staff[data-page="members"] .pp-member-title span {
+    font-size: 12px !important;
+  }
+
+  html body.pf-staff[data-page="members"] .pp-member .pp-kv {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 4px !important;
+    padding: 4px 0 !important;
+    margin: 0 !important;
+  }
+
+  html body.pf-staff[data-page="members"] .pp-member .pp-kv>div {
+    display: flex !important;
+    align-items: baseline !important;
+    gap: 8px !important;
+    min-width: 0 !important;
+  }
+
+  html body.pf-staff[data-page="members"] .pp-member .pp-kv dt {
+    font-size: 10.5px !important;
+    margin: 0 !important;
+    flex: 0 0 auto !important;
+    letter-spacing: 0.04em !important;
+  }
+
+  html body.pf-staff[data-page="members"] .pp-member .pp-kv dd {
+    font-size: 13px !important;
+    margin: 0 !important;
+    min-width: 0 !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+  }
+
+  html body.pf-staff[data-page="members"] .pp-member .pp-card-bar {
+    display: flex !important;
+    align-items: center !important;
+    gap: 10px !important;
+    margin-top: 2px !important;
+  }
+
+  html body.pf-staff[data-page="members"] .pp-member .pp-card-bar .pp-meter {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    height: 6px !important;
+  }
+
+  html body.pf-staff[data-page="members"] .pp-member .pp-expiry {
+    font-size: 12px !important;
+    margin: 0 !important;
+  }
+
+  html body.pf-staff[data-page="members"] .pp-member .pp-expiry {
+    font-size: 12px !important;
+    margin: 0 !important;
+  }
+
+  html body.pf-staff[data-page="members"] .pp-member .pp-meter {
+    height: 5px !important;
+    margin-top: 2px !important;
   }
 }
 
@@ -2194,13 +2523,26 @@ body:not(.dark) .st-help-full .st-help-item {
 
   html body.pf-staff[data-page="settings"] a.st-row,
   html body.pf-staff[data-page="settings"] button.st-row,
-  html body.pf-staff[data-page="settings"] .st-row:has(.st-row-end) {
+  html body.pf-staff[data-page="settings"] .st-row:has(.st-row-end),
+  html body.pf-staff[data-page="settings"] .st-row:has(.st-switch),
+  html body.pf-staff[data-page="settings"] .st-row:has(select) {
     flex-wrap: nowrap !important;
     align-items: center !important;
+    justify-content: space-between !important;
     gap: 12px !important;
   }
 
-  html body.pf-staff[data-page="settings"] .st-row:not(a):not(button):not(:has(.st-row-end)) {
+  html body.pf-staff[data-page="settings"] .st-row-copy {
+    flex: 1 1 0 !important;
+    min-width: 0 !important;
+  }
+
+  html body.pf-staff[data-page="settings"] .st-switch {
+    flex: 0 0 auto !important;
+    margin-left: auto !important;
+  }
+
+  html body.pf-staff[data-page="settings"] .st-row:not(a):not(button):not(:has(.st-row-end)):not(:has(.st-switch)):not(:has(select)) {
     flex-wrap: wrap !important;
     gap: 12px !important;
   }
@@ -2977,6 +3319,285 @@ body:not(.dark) .st-help-full .st-help-item {
     flex-wrap: wrap !important;
     gap: 8px !important;
   }
+
+  /* Staff Dashboard: keep Membership Type header left-aligned with action button on same row (<= 768px) */
+  html body.pf-staff[data-page="dashboard"] .membership-type-panel .panel-header {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    flex-wrap: nowrap !important;
+    gap: 12px !important;
+    text-align: left !important;
+  }
+
+  html body.pf-staff[data-page="dashboard"] .membership-type-panel .panel-header>.mt-title-wrap {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    text-align: left !important;
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+  }
+
+  html body.pf-staff[data-page="dashboard"] .membership-type-panel .panel-header>.mt-title-wrap>div {
+    text-align: left !important;
+    min-width: 0 !important;
+  }
+
+  html body.pf-staff[data-page="dashboard"] .membership-type-panel .panel-header>.menu-wrap {
+    flex: 0 0 auto !important;
+    margin-left: auto !important;
+  }
+
+  /* Staff Reports: clean card header count aligned right + full-width 2-column Export PDF / CSV + 2-col filters (<= 768px) */
+  html body.pf-staff[data-page="reports"] .fn-card-head {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) auto !important;
+    align-items: center !important;
+    gap: 12px 12px !important;
+  }
+
+  html body.pf-staff[data-page="reports"] .fn-card-head-actions {
+    display: contents !important;
+  }
+
+  html body.pf-staff[data-page="reports"] .fn-card-head-actions .fn-card-meta {
+    justify-self: end !important;
+    align-self: center !important;
+    text-align: right !important;
+    white-space: nowrap !important;
+    font-size: 12px !important;
+  }
+
+  html body.pf-staff[data-page="reports"] .fn-card-head-actions .fn-toolbar-right {
+    grid-column: 1 / -1 !important;
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+    width: 100% !important;
+  }
+
+  html body.pf-staff[data-page="reports"] .fn-card-head-actions .fn-toolbar-right button {
+    width: 100% !important;
+    justify-content: center !important;
+  }
+
+  html body.pf-staff[data-page="reports"] .fn-toolbar--tx .fn-toolbar-left {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+    width: 100% !important;
+  }
+
+  html body.pf-staff[data-page="reports"] .fn-toolbar--tx .fn-search-pill,
+  html body.pf-staff[data-page="reports"] .fn-toolbar--tx .fn-date-range {
+    grid-column: 1 / -1 !important;
+    width: 100% !important;
+  }
+
+  html body.pf-staff[data-page="reports"] .fn-toolbar--tx .fn-toolbar-left>.pfc-wrap,
+  html body.pf-staff[data-page="reports"] .fn-toolbar--tx .fn-toolbar-left>.fn-toolbar-select {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    flex: none !important;
+  }
+
+  /* Staff Announcements: 2-column filter + one-line New announcement row below full-width search (<= 768px) */
+  html body.pf-staff[data-page="announcements"] .ann-toolbar-right {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) auto !important;
+    gap: 10px !important;
+    width: 100% !important;
+    margin-left: 0 !important;
+    align-items: center !important;
+  }
+
+  html body.pf-staff[data-page="announcements"] .ann-search-box {
+    grid-column: 1 / -1 !important;
+    width: 100% !important;
+  }
+
+  html body.pf-staff[data-page="announcements"] .ann-select-wrap,
+  html body.pf-staff[data-page="announcements"] .ann-select-wrap .pfc-wrap,
+  html body.pf-staff[data-page="announcements"] .ann-select-wrap .pfc-btn,
+  html body.pf-staff[data-page="announcements"] #annNewBtn {
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 44px !important;
+    justify-content: center !important;
+  }
+
+  html body.pf-staff[data-page="announcements"] #annNewBtn {
+    white-space: nowrap !important;
+    padding: 0 14px !important;
+    font-size: 13px !important;
+  }
+
+  /* Fix file inputs & textareas overridden to 44px by dashboard.css :is() specificity */
+  html body .main-content input[type="file"]:not([type="checkbox"]):not([type="radio"]),
+  html body .main-content .st-field input.st-file-input:not([type="checkbox"]):not([type="radio"]) {
+    height: auto !important;
+    min-height: 54px !important;
+    padding: 8px 10px !important;
+    line-height: 1.4 !important;
+    overflow: visible !important;
+  }
+
+  html body .main-content textarea:not([type="checkbox"]):not([type="radio"]),
+  html body .main-content #profileBio:not([type="checkbox"]):not([type="radio"]) {
+    height: auto !important;
+    min-height: 96px !important;
+    padding: 12px 14px !important;
+    line-height: 1.5 !important;
+    overflow-y: auto !important;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(148, 163, 184, 0.35) transparent !important;
+  }
+
+  html body[data-page="profile"] .pp-actions button {
+    white-space: nowrap !important;
+  }
+
+  /* Center Trainer/Staff PF.confirm & PF.modal (.modal-back) above bottom nav on phones (fixes cut-off Log out? modal) */
+  html body .modal-back {
+    position: fixed !important;
+    inset: 0 !important;
+    z-index: 9600 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    place-items: center !important;
+    padding: 16px 16px calc(16px + var(--mob-safe-bottom)) !important;
+    box-sizing: border-box !important;
+  }
+
+  html body .modal-back .modal {
+    width: min(420px, calc(100vw - 32px)) !important;
+    max-width: calc(100vw - 32px) !important;
+    max-height: calc(100dvh - 40px) !important;
+    border-radius: 20px !important;
+    margin: auto !important;
+  }
+
+  /* Trainer Schedule: keep All Classes / My Classes and Update -> aligned at top-right */
+  html body[data-portal="trainer"][data-page="schedule"] .tw-card-head {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: flex-start !important;
+    justify-content: space-between !important;
+    gap: 10px !important;
+  }
+
+  html body[data-portal="trainer"][data-page="schedule"] .tw-card-head > div:first-child {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+  }
+
+  html body[data-portal="trainer"][data-page="schedule"] .tw-filter-pills,
+  html body[data-portal="trainer"][data-page="schedule"] .tw-card-head > .tw-link {
+    flex: 0 0 auto !important;
+    white-space: nowrap !important;
+  }
+
+  html body[data-portal="trainer"][data-page="schedule"] .tw-filter-pills {
+    width: auto !important;
+  }
+
+  html body[data-portal="trainer"][data-page="schedule"] .tw-filter-pill {
+    padding: 0 10px !important;
+    min-height: 34px !important;
+    font-size: 12px !important;
+  }
+
+  /* Trainer Dashboard: Daily attendance card on phone (<= 768px) */
+  html body[data-portal="trainer"] .tw-att-head {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 10px !important;
+  }
+
+  html body[data-portal="trainer"] .tw-att-head-right {
+    width: 100% !important;
+    margin-left: 0 !important;
+  }
+
+  html body[data-portal="trainer"] .tw-att-head .tw-period-tabs {
+    display: grid !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    width: 100% !important;
+    height: 42px !important;
+    padding: 3px !important;
+    gap: 3px !important;
+    box-sizing: border-box !important;
+  }
+
+  html body[data-portal="trainer"] .tw-att-head .tw-period-tab {
+    width: 100% !important;
+    height: 34px !important;
+    padding: 0 4px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    font-size: 12.5px !important;
+    white-space: nowrap !important;
+  }
+
+  html body[data-portal="trainer"] .tw-att-filters {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+    width: 100% !important;
+  }
+
+  html body[data-portal="trainer"] .tw-att-filters .tw-ctrl-field {
+    min-width: 0 !important;
+    width: 100% !important;
+    flex: none !important;
+  }
+
+  html body[data-portal="trainer"] .tw-att-filters .tw-ctrl-field.is-member {
+    grid-column: 1 / -1 !important;
+  }
+
+  html body[data-portal="trainer"] .tw-att-filters .tw-date-wrap,
+  html body[data-portal="trainer"] .tw-att-filters .tw-date-text,
+  html body[data-portal="trainer"] .tw-att-filters .tw-select,
+  html body[data-portal="trainer"] .tw-att-filters .pfc-wrap,
+  html body[data-portal="trainer"] .tw-att-filters .pfc-btn {
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 44px !important;
+    height: 44px !important;
+    box-sizing: border-box !important;
+  }
+
+  html body[data-portal="trainer"] .tw-att-filters .tw-date-text {
+    font-size: 13.5px !important;
+    padding-right: 36px !important;
+  }
+
+  html body[data-portal="trainer"] .tw-att-legend-bar {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 8px !important;
+  }
+
+  html body[data-portal="trainer"] .tw-att-summary {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+  }
+
+  html body[data-portal="trainer"] .tw-sum-card {
+    padding: 10px !important;
+    min-width: 0 !important;
+  }
 }
 
 @media (max-width: 480px) {
@@ -3075,5 +3696,297 @@ body:not(.dark) .st-help-full .st-help-item {
     display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
+  }
+
+  /* Payment History on very narrow phones (<= 480px): Search row 1, Status + Method side by side on row 2 */
+  html body.pf-staff[data-page="payments"] #pane-history .fn-toolbar-left {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+
+  html body.pf-staff[data-page="payments"] #pane-history .fn-toolbar-left>.fn-search-pill {
+    grid-column: 1 / -1 !important;
+  }
+
+  /* =========================================================
+     MEMBERS PAGE — PHONE LAYOUT (<= 480px, tested at 375px)
+     ========================================================= */
+
+  /* Toggle: full width, two equal halves, gold active state preserved */
+  html body.pf-staff[data-page="members"] .pp-view-toggle {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr !important;
+    width: 100% !important;
+    padding: 4px !important;
+    border-radius: 12px !important;
+    gap: 4px !important;
+  }
+
+  html body.pf-staff[data-page="members"] .pp-view-toggle button {
+    width: 100% !important;
+    justify-content: center !important;
+    min-height: 40px !important;
+    border-radius: 9px !important;
+    font-weight: 700 !important;
+  }
+
+  /* Table view: compact 64px rows, 30px avatar with >=8px left padding, no clipping */
+  html body.pf-staff[data-page="members"] .pp-members-wrap {
+    overflow-x: hidden !important;
+    overflow-y: visible !important;
+    max-height: none !important;
+    margin-bottom: 16px !important;
+    padding: 0 !important;
+  }
+
+  html body.pf-staff[data-page="members"] .pp-members-table thead {
+    display: none !important;
+  }
+
+  html body.pf-staff[data-page="members"] .pp-members-table tbody tr {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) auto 40px !important;
+    align-items: center !important;
+    column-gap: 8px !important;
+    row-gap: 0 !important;
+    min-height: 64px !important;
+    height: auto !important;
+    padding: 8px 10px 8px 10px !important;
+    box-sizing: border-box !important;
+  }
+
+  html body.pf-staff[data-page="members"] .pp-members-table tbody td {
+    display: flex !important;
+    align-items: center !important;
+    min-width: 0 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    border: 0 !important;
+  }
+
+  html body.pf-staff[data-page="members"] .pp-members-table tbody td:first-child {
+    justify-content: flex-start !important;
+    overflow: hidden !important;
+  }
+
+  html body.pf-staff[data-page="members"] .pp-members-table .pp-cell-member {
+    display: flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    overflow: hidden !important;
+  }
+
+  html body.pf-staff[data-page="members"] .pp-members-table .pp-cell-member .pp-avatar,
+  html body.pf-staff[data-page="members"] .pp-members-table .pp-cell-member .pp-av {
+    width: 30px !important;
+    height: 30px !important;
+    min-width: 30px !important;
+    min-height: 30px !important;
+    flex: 0 0 30px !important;
+    margin: 0 !important;
+  }
+
+  html body.pf-staff[data-page="members"] .pp-members-table .pp-cell-member>div {
+    min-width: 0 !important;
+    flex: 1 1 0 !important;
+    overflow: hidden !important;
+  }
+
+  html body.pf-staff[data-page="members"] .pp-members-table .pp-cell-member strong {
+    display: block !important;
+    font-size: 13px !important;
+    line-height: 1.25 !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+  }
+
+  html body.pf-staff[data-page="members"] .pp-members-table .pp-cell-member small {
+    display: block !important;
+    font-size: 10px !important;
+    line-height: 1.25 !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+  }
+
+  html body.pf-staff[data-page="members"] .pp-members-table tbody td:nth-child(2),
+  html body.pf-staff[data-page="members"] .pp-members-table tbody td:nth-child(3) {
+    display: none !important;
+  }
+
+  html body.pf-staff[data-page="members"] .pp-members-table .pp-status {
+    width: auto !important;
+    min-width: 0 !important;
+    height: 22px !important;
+    padding: 0 7px !important;
+    font-size: 10px !important;
+    letter-spacing: 0.01em !important;
+    white-space: nowrap !important;
+  }
+
+  html body.pf-staff[data-page="members"] .pp-members-table tbody td:nth-child(4) {
+    justify-content: flex-end !important;
+    padding-right: 2px !important;
+    text-align: right !important;
+  }
+
+  html body.pf-staff[data-page="members"] .pp-members-table .pp-ends-cell {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: flex-end !important;
+    text-align: right !important;
+    gap: 1px !important;
+  }
+
+  html body.pf-staff[data-page="members"] .pp-members-table .pp-ends-date {
+    font-size: 11px !important;
+    line-height: 1.2 !important;
+    white-space: nowrap !important;
+  }
+
+  html body.pf-staff[data-page="members"] .pp-members-table .pp-ends-sub {
+    font-size: 10px !important;
+    line-height: 1.2 !important;
+    white-space: nowrap !important;
+  }
+
+  html body.pf-staff[data-page="members"] .pp-members-table tbody td.pp-actions-cell {
+    justify-content: flex-end !important;
+  }
+
+  html body.pf-staff[data-page="members"] .pp-members-table .pp-actions-cell .pp-icon-btn,
+  html body.pf-staff[data-page="members"] .pp-member .pp-card-menu-btn {
+    width: 40px !important;
+    height: 40px !important;
+    min-width: 40px !important;
+    min-height: 40px !important;
+    flex: 0 0 40px !important;
+    border-radius: 10px !important;
+    border: 1px solid rgba(255, 255, 255, 0.16) !important;
+    background: rgba(255, 255, 255, 0.06) !important;
+    padding: 0 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+
+  html body.pf-staff:not(.dark)[data-page="members"] .pp-members-table .pp-actions-cell .pp-icon-btn,
+  html body.pf-staff:not(.dark)[data-page="members"] .pp-member .pp-card-menu-btn {
+    border-color: #cbd5e1 !important;
+    background: #f8fafc !important;
+    color: #334155 !important;
+  }
+
+  /* Cards view: 12px padding, 8px gap, status right-aligned on name line, plan & email stacked, progress bar + 40px "..." at bottom */
+  html body.pf-staff[data-page="members"] .pp-member-grid {
+    gap: 8px !important;
+    margin-bottom: 16px !important;
+  }
+
+  html body.pf-staff[data-page="members"] .pp-member {
+    display: flex !important;
+    flex-direction: column !important;
+    padding: 12px !important;
+    gap: 6px !important;
+    border-radius: 14px !important;
+  }
+
+  html body.pf-staff[data-page="members"] .pp-member>header {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    gap: 10px !important;
+  }
+
+  html body.pf-staff[data-page="members"] .pp-member>header .pp-avatar,
+  html body.pf-staff[data-page="members"] .pp-member>header .pp-av {
+    width: 34px !important;
+    height: 34px !important;
+    min-width: 34px !important;
+    flex: 0 0 34px !important;
+  }
+
+  html body.pf-staff[data-page="members"] .pp-member .pp-member-title {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    overflow: hidden !important;
+  }
+
+  html body.pf-staff[data-page="members"] .pp-member .pp-member-title h3 {
+    font-size: 14px !important;
+    line-height: 1.25 !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+  }
+
+  html body.pf-staff[data-page="members"] .pp-member .pp-member-title span {
+    font-size: 11px !important;
+    line-height: 1.2 !important;
+  }
+
+  html body.pf-staff[data-page="members"] .pp-member>header .pp-status {
+    margin-left: auto !important;
+    flex: 0 0 auto !important;
+    width: auto !important;
+    min-width: 0 !important;
+    font-size: 10px !important;
+    padding: 0 8px !important;
+    height: 24px !important;
+  }
+
+  html body.pf-staff[data-page="members"] .pp-member .pp-kv {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 4px !important;
+    padding: 2px 0 !important;
+    margin: 0 !important;
+  }
+
+  html body.pf-staff[data-page="members"] .pp-member .pp-kv>div {
+    display: flex !important;
+    align-items: baseline !important;
+    gap: 8px !important;
+    min-width: 0 !important;
+  }
+
+  html body.pf-staff[data-page="members"] .pp-member .pp-kv dt {
+    font-size: 11px !important;
+    flex: 0 0 auto !important;
+    margin: 0 !important;
+  }
+
+  html body.pf-staff[data-page="members"] .pp-member .pp-kv dd {
+    font-size: 12.5px !important;
+    margin: 0 !important;
+    min-width: 0 !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+  }
+
+  html body.pf-staff[data-page="members"] .pp-member .pp-expiry {
+    order: 3 !important;
+    font-size: 11px !important;
+    line-height: 1.3 !important;
+    margin: 0 !important;
+  }
+
+  html body.pf-staff[data-page="members"] .pp-member .pp-card-bar {
+    order: 4 !important;
+    display: flex !important;
+    align-items: center !important;
+    gap: 10px !important;
+    margin-top: 2px !important;
+  }
+
+  html body.pf-staff[data-page="members"] .pp-member .pp-card-bar .pp-meter {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    height: 6px !important;
+    margin: 0 !important;
   }
 }

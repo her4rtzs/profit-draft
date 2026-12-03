@@ -100,15 +100,7 @@
     });
   }
 
-  // ---- Notification Language selector ----
-  const langSelect = $("prefLang");
-  if (langSelect && window.ProFitAPI?.lang) {
-    langSelect.value = window.ProFitAPI.lang.get();
-    langSelect.addEventListener("change", async () => {
-      const next = await window.ProFitAPI.lang.set(langSelect.value);
-      flash(`Notification language set to ${next === "tl" ? "Taglish" : "English"}.`, false);
-    });
-  }
+  // ---- Language stays English ----
 
   // ---- Unread Badge toggle ----
   const badgeInput = $("prefBadge");

@@ -92,21 +92,29 @@ body[data-page="attendance"] .checkin-input-wrap .input:focus {
   outline: none;
 }
 
-body[data-page="attendance"] .checkin-submit {
+body[data-page="attendance"] .checkin-submit,
+body[data-page="attendance"] #ciBtn.checkin-submit,
+body[data-page="attendance"] #ciQrBtn.checkin-submit {
   height: 44px !important;
   padding: 0 22px !important;
   border-radius: 12px !important;
-  background: linear-gradient(160deg, #f8e08c, #e8c45a 50%, #c99a2e) !important;
-  color: #1b1406 !important;
-  border: 1px solid rgba(255, 224, 140, 0.65) !important;
+  background: var(--pf-state-gold, #f5b915) !important;
+  background-color: var(--pf-state-gold, #f5b915) !important;
+  color: var(--pf-state-gold-ink, #111827) !important;
+  border: 1px solid var(--pf-state-gold, #f5b915) !important;
   font-weight: 800 !important;
-  box-shadow: 0 8px 22px rgba(255, 176, 32, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.55) !important;
+  box-shadow: none !important;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
   white-space: nowrap;
   cursor: pointer;
+}
+
+body[data-page="attendance"] .checkin-submit:hover,
+body[data-page="attendance"] #ciQrBtn.checkin-submit:hover {
+  filter: brightness(1.05);
 }
 
 /* 1) DAILY ATTENDANCE CHART PANEL (Monthly Revenue parity) */

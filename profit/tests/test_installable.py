@@ -222,7 +222,7 @@ class OfflineSupportTests(TestCase):
 
         tabs_src = (WEB / "member-tabs.js").read_text(encoding="utf-8")
         self.assertIn("mbPrefPush", tabs_src)
-        self.assertIn("mbPrefLang", tabs_src)
+        self.assertNotIn("Taglish", tabs_src)
         self.assertIn("Pending sync", tabs_src)
         self.assertIn("member-diary", tabs_src)
         self.assertIn("member-weight", tabs_src)
@@ -231,10 +231,10 @@ class OfflineSupportTests(TestCase):
         trainer_settings = (WEB / "trainer" / "settings.html").read_text(encoding="utf-8")
         self.assertIn('id="prefPush"', staff_settings)
         self.assertIn('id="prefPushTestBtn"', staff_settings)
-        self.assertIn('id="prefLang"', staff_settings)
+        self.assertNotIn("Taglish", staff_settings)
         self.assertIn('id="prefTrainerPush"', trainer_settings)
         self.assertIn('id="prefTrainerPushTestBtn"', trainer_settings)
-        self.assertIn('id="prefTrainerLang"', trainer_settings)
+        self.assertNotIn("Taglish", trainer_settings)
         self.assertIn('mbPrefPushTestBtn', tabs_src)
 
         login_html = (WEB / "login.html").read_text(encoding="utf-8")
