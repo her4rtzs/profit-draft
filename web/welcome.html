@@ -2461,9 +2461,11 @@
     }
 
     html.pf-standalone #pf-app-welcome::before {
+      display: block;
       content: "";
-      flex: none;
+      flex: 0 0 var(--pf-w-arch-top);
       height: var(--pf-w-arch-top);
+      min-height: var(--pf-w-arch-top);
     }
 
     #pf-app-welcome .pf-w-ring {
@@ -2727,9 +2729,9 @@
       margin-inline: auto;
       display: flex;
       flex-direction: column;
-      justify-content: center;
+      justify-content: flex-start;
       text-align: center;
-      padding: 96px max(28px, env(safe-area-inset-right, 28px)) 12px max(28px, env(safe-area-inset-left, 28px));
+      padding: calc((var(--pf-w-badge-size) / 2) + 28px) max(28px, env(safe-area-inset-right, 28px)) 12px max(28px, env(safe-area-inset-left, 28px));
       z-index: 1;
     }
 
@@ -3221,7 +3223,7 @@
       }
 
       #pf-app-welcome .pf-w-copy {
-        padding-top: 76px;
+        padding-top: calc((var(--pf-w-badge-size) / 2) + 18px);
       }
 
       #pf-app-welcome .pf-w-sub {
@@ -3352,7 +3354,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="ProFit">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <link rel="stylesheet" href="/mobile.css?v=7">
+  <link rel="stylesheet" href="/mobile.css?v=36">
 </head>
 
 <body class="dark">

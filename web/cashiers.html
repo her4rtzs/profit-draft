@@ -162,28 +162,39 @@
 
     .csh-search-wrap i {
       position: absolute;
-      left: 13px;
-      font-size: .82rem;
-      color: var(--muted, #9aa4b8);
+      left: 15px;
+      font-size: .88rem;
+      color: var(--pf-gold, #f5c518);
       pointer-events: none
     }
 
     .csh-search-wrap input {
       width: 100%;
-      min-height: 38px;
-      padding: 0 14px 0 36px;
+      min-height: 44px;
+      padding: 0 16px 0 40px;
       border-radius: 999px;
-      border: 1px solid var(--border, rgba(255, 255, 255, .14));
-      background: rgba(0, 0, 0, .18);
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      background: rgba(11, 16, 32, 0.65);
       color: var(--text, #f6f7fb);
       font: inherit;
-      font-size: .85rem
+      font-size: .88rem;
+      transition: border-color .16s ease, box-shadow .16s ease
+    }
+
+    .csh-search-wrap input:focus {
+      outline: none;
+      border-color: rgba(245, 197, 24, 0.65);
+      box-shadow: 0 0 0 3px rgba(245, 197, 24, 0.14)
     }
 
     body:not(.dark) .csh-search-wrap input {
       background: #fff;
       border-color: #cbd5e1;
       color: #0f172a
+    }
+
+    body:not(.dark) .csh-search-wrap i {
+      color: #d97706
     }
 
     .csh-filter-controls {
@@ -594,7 +605,7 @@
     }
   </style>
   <link rel="stylesheet" href="pf-system.css?v=45">
-  <link rel="stylesheet" href="/mobile.css?v=14">
+  <link rel="stylesheet" href="/mobile.css?v=36">
 </head>
 
 <body class="pf-staff" data-page="cashiers" data-title="Cashiers" data-welcome="Front desk staff accounts">

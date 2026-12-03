@@ -680,23 +680,31 @@
                                 : `<div class="pay-actions"><button type="button" class="pay-edit-btn pay-del-btn" data-void="${esc(p.id)}" aria-label="Void payment ${esc(p.ref)}" title="Void payment">${svgIcon("ban")}</button></div>`;
                     const refExtra = isVoided && p.voidReason ? `<small class="pay-note">Voided: ${esc(p.voidReason)}</small>` : "";
                     const mobName = m ? m.name : p.memberId;
+                    const mobBadge = isVoided
+                        ? `<span class="badge inactive">Voided</span>`
+                        : `<span class="badge paid">Paid</span>`;
+                    const canVoid = p.desk && !isVoided && !cashierMode;
+                    const mobVoidBtn = canVoid
+                        ? `<button type="button" class="pay-edit-btn pay-del-btn fn-mob-pay-void" data-void="${esc(p.id)}" aria-label="Void payment ${esc(p.ref)}" title="Void payment">${svgIcon("ban")}</button>`
+                        : "";
                     const mobCard = `<td class="fn-mob-card-cell" colspan="7">
                         <div class="fn-mob-pay-card">
                             <div class="fn-mob-pay-top">
                                 <strong class="fn-mob-pay-name">${esc(mobName)}</strong>
                                 <span class="fn-amt fn-mob-pay-amt">${peso(p.amount)}</span>
                             </div>
-                            <div class="fn-mob-pay-body">
-                                <div class="fn-mob-pay-info">
-                                    <div class="fn-mob-pay-meta">
-                                        <span>${esc(planLabel(p.plan))}</span><span aria-hidden="true">&middot;</span><span>${esc(p.method)}</span><span aria-hidden="true">&middot;</span><span>${fmtShort(p.date)}</span>
-                                    </div>
-                                    <div class="fn-mob-pay-ref-row">
-                                        <span class="fn-ref">${esc(p.ref)}</span>
-                                        ${refExtra}
-                                    </div>
+                            <div class="fn-mob-pay-mid">
+                                <div class="fn-mob-pay-meta">
+                                    <span>${esc(planLabel(p.plan))}</span><span aria-hidden="true">&middot;</span><span>${esc(p.method)}</span><span aria-hidden="true">&middot;</span><span>${fmtShort(p.date)}</span>
                                 </div>
-                                <div class="fn-mob-pay-act">${action}</div>
+                                ${mobVoidBtn}
+                            </div>
+                            <div class="fn-mob-pay-bot">
+                                <div class="fn-mob-pay-ref-row">
+                                    <span class="fn-ref">${esc(p.ref)}</span>
+                                    ${refExtra}
+                                </div>
+                                ${mobBadge}
                             </div>
                         </div>
                     </td>`;
@@ -766,7 +774,20 @@
             }
         });
 
-        initChips($("#subChips"), f => { filter = f; subPage = 1; drawSubs(); });
+        const subSelect = $("#subStatusSelect");
+        initChips($("#subChips"), f => {
+            filter = f;
+            subPage = 1;
+            if (subSelect && subSelect.value !== f) subSelect.value = f;
+            drawSubs();
+        });
+        subSelect?.addEventListener("change", () => {
+            const val = subSelect.value || "all";
+            filter = val;
+            subPage = 1;
+            $$("#subChips .chip").forEach(c => c.classList.toggle("active", c.dataset.filter === val));
+            drawSubs();
+        });
         // Typing narrows as you go, same as the reports search.
         $("#subSearch")?.addEventListener("input", () => { subPage = 1; drawSubs(); });
         afterSync(() => { drawToday(); drawSubs(); drawHist(); });

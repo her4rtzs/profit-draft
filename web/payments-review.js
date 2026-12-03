@@ -10,6 +10,7 @@
   const previewFrame = $("proofPreviewFrame");
   const previewOpen = $("proofPreviewOpen");
   const chips = $("reviewChips");
+  const statusSelect = $("reviewStatusSelect");
   const searchInput = $("reviewSearch");
   let rejectId = null;
   let currentStatus = "pending_review";
@@ -108,9 +109,11 @@
           + '</div>'
           : '<div>' + statusBadge(c.status) + rejectNote + '</div>';
         const cardActions = isPending
-          ? '<button type="button" class="fn-btn-confirm" data-confirm="' + id + '"><i class="fa-solid fa-check" aria-hidden="true"></i><span>Confirm</span></button>'
+          ? '<div class="review-decision-actions">'
+          + '<button type="button" class="fn-btn-confirm" data-confirm="' + id + '"><i class="fa-solid fa-check" aria-hidden="true"></i><span>Confirm</span></button>'
           + '<button type="button" class="fn-btn-reject" data-reject="' + id + '" data-member="' + member + '"><i class="fa-solid fa-xmark" aria-hidden="true"></i><span>Reject</span></button>'
-          : '<div style="width:100%;text-align:center;">' + statusBadge(c.status) + rejectNote + '</div>';
+          + '</div>'
+          : (rejectNote ? '<div class="review-decision-actions"><div style="width:100%;text-align:left;">' + rejectNote + '</div></div>' : '');
         return '<tr>'
           + '<td><strong>' + member + '</strong></td>'
           + '<td>' + plan + '</td>'
@@ -124,6 +127,7 @@
           + '<header>'
           + avaHtml
           + '<div class="pp-member-title"><h3>' + member + '</h3><span>' + submitted + '</span></div>'
+          + statusBadge(c.status)
           + '</header>'
           + '<dl class="pp-kv">'
           + '<div><dt>Plan</dt><dd>' + plan + '</dd></div>'
@@ -134,7 +138,7 @@
           + '<div class="review-proof-actions">'
           + '<button type="button" class="fn-btn-proof" data-preview="' + link + '"><i class="fa-solid fa-up-right-from-square" aria-hidden="true"></i><span>Open proof</span></button>'
           + '</div>'
-          + '<div class="review-decision-actions">' + cardActions + '</div>'
+          + cardActions
           + '</article></td></tr>';
       }).join("")
       : '<tr class="fn-review-empty"><td colspan="7">' + esc(emptyMessage()) + '</td></tr>';
@@ -225,6 +229,24 @@
       el.classList.toggle("active", on);
       el.setAttribute("aria-pressed", String(on));
     });
+    if (statusSelect && statusSelect.value !== currentStatus) {
+      statusSelect.value = currentStatus;
+      statusSelect.dispatchEvent(new Event("change", { bubbles: true }));
+    }
+    load();
+  });
+  statusSelect?.addEventListener("change", () => {
+    const next = statusSelect.value || "pending_review";
+    if (next === currentStatus) return;
+    currentStatus = next;
+    reviewPage = 1;
+    if (chips) {
+      chips.querySelectorAll("[data-status]").forEach((el) => {
+        const on = el.dataset.status === currentStatus;
+        el.classList.toggle("active", on);
+        el.setAttribute("aria-pressed", String(on));
+      });
+    }
     load();
   });
   searchInput?.addEventListener("input", () => {

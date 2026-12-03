@@ -4138,3 +4138,214 @@ Fix the empty footer icon boxes and broken email wrapping on `/login`.
 - Changed `.site-footer a` from `overflow-wrap: anywhere` to `overflow-wrap: break-word` in `web/site-footer.css` (`?v=9`) so `.com` doesn't split onto a new line, bumped `site-footer.js?v=14` on `login.html`, `join.html`, `forgot.html`, `welcome.html`, and bumped `web/sw.js` to `profit-assets-v37`.
 ### Decision-log skill
 Shared injected components (`site-footer.js`) used across pages with different `<head>` stacks should use inline SVGs rather than Font Awesome classes so icons never render as empty boxes.
+
+
+## 2026-12-03 19:03 (Asia/Manila): Convert Payments review chips to mobile dropdown and replace ⊘ icon on Payment History cards
+### What I asked for
+Convert the Payments for review status pills to a dropdown on mobile, remove the confusing `⊘` button on Payment History mobile cards, and ensure only one card border renders.
+### What the agent decided and why
+- Added `#reviewStatusSelect` in `web/payments.html` and synced it with `#reviewChips` in `web/payments-review.js`; on `<= 768px` (`web/mobile.css?v=18`), `#reviewChips` is hidden and `#reviewStatusSelect` renders full-width (while desktop keeps the pill chips).
+- Replaced the `⊘` void icon button in `drawHist()` mobile cards (`web/pages.js?v=13`) with a clean `Paid` / `Voided` status badge matching Reports, added `outline: 0 !important` on card rows, and bumped `web/sw.js` to `profit-assets-v38`.
+### Decision-log skill
+Never render a `⊘` (ban/prohibited) icon button inside a compact mobile card without text, as users read it as "disabled/blocked"; show a clear status badge on the card instead.
+
+
+## 2026-12-03 19:07 (Asia/Manila): Match Payment History mobile cards to 3-row layout with chevron and right PAID pill
+### What I asked for
+Match the Payment History mobile card to the 3-row reference (`Name / Amount`, `Plan · Method · Date / >`, `Ref / • PAID`).
+### What the agent decided and why
+- Updated `drawHist()` in `web/pages.js` (`pages.js?v=14`) to render the 3-row mobile card (`.fn-mob-pay-top`, `.fn-mob-pay-mid` with `>` chevron for voidable desk payments, `.fn-mob-pay-bot` with reference + `Paid`/`Voided` badge).
+- Styled `.fn-mob-pay-mid`, `.fn-mob-pay-bot`, and `.fn-mob-pay-chev` in `web/mobile.css` (`mobile.css?v=19`), and bumped `web/sw.js` to `profit-assets-v39`.
+### Decision-log skill
+Separating `.fn-mob-pay-mid` (metadata + chevron) and `.fn-mob-pay-bot` (reference + status badge) keeps each row balanced and scannable on phones.
+
+## 2026-12-03 19:18 (Asia/Manila): Mobile payment history, void modal, subscription filter, and reports cards
+### What I asked for
+Remove the inner double border on mobile Payment History and Reports Transaction cards, replace the `>` chevron with a `Void` button, fix the cramped `#payVoidModal` layout on phones, and fix the `Deactivated` chip wrapping in Subscription monitor.
+### What the agent decided and why
+- Stripped borders, padding, background, and radius from `tr:has(.fn-mob-card-cell)` and `td.fn-mob-card-cell` in `web/mobile.css` and moved the single card frame onto `.fn-mob-pay-card` so both `/payments#history` and `/reports` render one clean border.
+- Replaced `.fn-mob-pay-chev` with a clear `Void` pill button (`.fn-mob-pay-void`) in `web/pages.js` and `web/mobile.css`.
+- Improved `#payVoidModal` mobile spacing, textarea height, and two-column action buttons in `web/mobile.css`.
+- Added `#subStatusSelect` (`web/payments.html`, `web/pages.js`, `web/mobile.css`) to replace `#subChips` with a full-width dropdown on mobile (`<= 768px`), and bumped `mobile.css?v=20`, `pages.js?v=15`, and `sw.js` (`profit-assets-v40`).
+### Decision-log skill
+Put the mobile card border/padding on a single inner wrapper (`.fn-mob-pay-card`) while zeroing `tr` and `td` frames to prevent nested-border regressions from desktop table rules; sync mobile filter `<select>` controls with desktop chip groups.
+
+## 2026-12-03 19:22 (Asia/Manila): Mobile PWA welcome overlap, void icon, trainers schedule, and members detail fixes
+### What I asked for
+Fix the `FUNCTIONAL FITNESS GYM` heading overlapping behind the circular logo on the mobile PWA welcome screen, restore the ban icon button (like desktop) for voiding payments on mobile, make Trainer Schedules and its filter dropdown full-width/stacked on mobile, and fix Members Detail right-edge clipping.
+### What the agent decided and why
+- Updated `#pf-app-welcome::before` and `.pf-w-copy` in `web/welcome.html` (`justify-content: flex-start` + `padding-top: calc((var(--pf-w-badge-size) / 2) + 28px)`) so the title always starts cleanly below the circular logo.
+- Restored the `svgIcon("ban")` rounded-square icon button (`.pay-edit-btn.pay-del-btn.fn-mob-pay-void`) in `web/pages.js` and `web/mobile.css`.
+- Converted `.tr-sched-table` into stacked mobile cards, made `#trSessFilter` full-width on `<= 768px`, added width/overflow guards for `members#detail` in `web/mobile.css`, and bumped `mobile.css?v=21`, `pages.js?v=16`, and `sw.js` (`profit-assets-v41`).
+### Decision-log skill
+Keep `.tr-sched-table` consistent with the other stacked card tables on mobile instead of mixing `min-width: 640px` with `td::before` card labels, and anchor standalone PWA welcome copy below `--pf-w-badge-size / 2` rather than relying on vertical centering.
+
+## 2026-12-03 19:25 (Asia/Manila): Members detail billing table & review card status badge placement
+### What I asked for
+Fix the overflowing Members Detail containers caused by the Billing table, and move the status badge (`Approved`, `Rejected`, `Pending`) to the top-right next to the member's name on `Payments for review` mobile cards.
+### What the agent decided and why
+- Converted `.md-card .pp-table` and `.pp-card .pp-table` inside `members#detail` into stacked mobile cards with `::before` labels and width guards in `web/mobile.css` so the cards never push past the viewport.
+- Moved `statusBadge(c.status)` into `.review-card header` (aligned right with `margin-left: auto`) in `web/payments-review.js` and `web/mobile.css`, and bumped `mobile.css?v=22`, `payments-review.js?v=7`, and `sw.js` (`profit-assets-v42`).
+### Decision-log skill
+Check nested `.pp-table` instances inside detail tabs (`members#detail`) as well as main list tables when fixing mobile horizontal overflow.
+
+## 2026-12-03 19:28 (Asia/Manila): Swipeable Trainer Schedules cards & consistent view-toggle pills
+### What I asked for
+Fix the vertically clipped second card in Trainer Schedules on mobile (make cards swipeable for better UX), fix the active button overflowing the view-toggle pill in Trainers, and unify the active/hover gold color on the Members view-toggle pill.
+### What the agent decided and why
+- Removed `max-height` on `.tr-sched-scroll` on `<= 768px` and converted `.tr-sched-table tbody` into a horizontal scroll-snap swipeable card strip (`88%` card width when 2+ cards, `100%` when 1 card) in `web/mobile.css`.
+- Constrained `.tr-view-toggle` button height/padding (`36px`, `4px` container padding, `overflow: hidden`) and unified active/hover states for `.tr-view-toggle` and `.pp-view-toggle` to solid `var(--pf-gold, #f5c518)` with no gradient/hover mismatch; bumped `mobile.css?v=23` and `sw.js` (`profit-assets-v43`).
+### Decision-log skill
+Override desktop `max-height` on `.tr-sched-scroll` before turning schedule rows into mobile cards, and keep segmented toggle buttons shorter than their padded pill wrapper so active backgrounds never bleed outside.
+
+## 2026-12-03 19:29 (Asia/Manila): Browse Members table view stacked mobile cards
+### What I asked for
+Fix the Browse Members Table view on mobile so columns (`Plan`, `Status`, `Ends`, `Actions`) are not cut off horizontally.
+### What the agent decided and why
+- Converted `.pp-members-wrap` and `.pp-members-table` in `web/mobile.css` (`<= 768px`) into stacked mobile cards with `Plan`, `Status`, `Ends`, and `Actions` labels, and bumped `mobile.css?v=24` and `sw.js` (`profit-assets-v44`).
+### Decision-log skill
+Apply the same stacked mobile card pattern to `.pp-members-table` when Table view is selected on mobile so no columns overflow horizontally.
+
+## 2026-12-03 19:32 (Asia/Manila): Cashiers search pill styling & mobile CSS version bump
+### What I asked for
+Improve the search bar in the Cashiers tab.
+### What the agent decided and why
+- Styled `.csh-search-wrap` in `web/cashiers.html` to match the Payments/Reports `.fn-search-pill` (crisp visible border, `44px` height, gold magnifying glass icon, and gold focus ring), bumped `mobile.css?v=24` in `web/cashiers.html`, and bumped `web/sw.js` to `profit-assets-v45`.
+### Decision-log skill
+Keep search inputs across Staff pages (`cashiers.html`, `payments.html`, `reports.html`) visually consistent with a visible border, gold icon, and `44px` tap target.
+
+## 2026-12-03 19:40 (Asia/Manila): Member portal mobile polish (Current plan, Schedule, More sheet, Help & Support)
+### What I asked for
+Keep Extend membership on the upper right of Current plan, fix the Plan bottom-nav icon turning black on hover, separate overlapping Schedule cards, remove the unclickable Payments item from the Member More sheet, and match the Member Help & Support modal to the Staff Settings Instagram-style mobile menu.
+### What the agent decided and why
+- Kept `#membershipPanel .pf-panel-head` horizontal on mobile (`web/mobile.css`) so `#renewMembershipBtn` stays on the upper right.
+- Added explicit hover/active text & icon color rules for `#memberMobTabs .pf-mob-tab` in `web/mobile.css` so icons never turn black on dark backgrounds.
+- Added `display: grid; gap: 10px` to `.pp-class-list` and `margin-top: 10px` between consecutive `.pp-class-list` blocks so Schedule cards never overlap.
+- Removed `payments` from `moreItems` / `moreTabs` in `web/member-shell.js`.
+- Added `.st-help-ig-menu` + `.mb-help-back` mobile menu/detail flow to Member Help & Support in `web/member-tabs.js` and `web/mobile.css`, and bumped `mobile.css?v=25`, `member-tabs.js?v=21`, `member-shell.js?v=5`, and `sw.js` (`profit-assets-v46`).
+### Decision-log skill
+Keep `member-home.html` synced with the latest `/mobile.css` version and reuse `.st-help-ig-menu` across both Staff and Member Help & Support modals.
+
+## 2026-12-03 19:49 (Asia/Manila): Inline full-panel Help & Support, hide mobile Settings shortcuts, fix Member Notifications
+### What I asked for
+Replace the Help & Support popup with a full-screen/full-panel tabbed view inside Settings across portals, hide horizontal Settings shortcut bars on mobile, and fix the Member Announcements & Notifications mobile toolbar.
+### What the agent decided and why
+- Replaced `#stHelpModal` (`web/settings.html`, `web/settings.js`) and the Member `modal(...)` Help popup (`web/member-tabs.js`) with inline full-panel views (`#stHelpView`, `#mbHelpView`) inside Settings, complete with a `Back to Settings` button and `Contact | FAQs | Terms | Privacy` tabs so users stay inside the portal.
+- Hid `.st-sidenav`, `.mb-st-sidenav`, and `.tr-st-sidenav` on mobile (`<= 768px`) in `web/mobile.css`.
+- Fixed `.mb-notif-head`, `.mb-notif-actions`, `.mb-notif-toolbar`, `.mb-notif-pills` (wrapping cleanly with no cut-off or empty vertical gap), and `.mb-notif-search` in `web/mobile.css`; bumped `mobile.css?v=26`, `settings.js?v=25`, `member-tabs.js?v=22`, and `sw.js` (`profit-assets-v47`).
+### Decision-log skill
+Render Help & Support as an inline tabbed panel inside Settings rather than a floating modal so mobile users get full-screen readability without leaving the portal shell.
+
+## 2026-12-03 19:56 (Asia/Manila): Member Notifications mobile CSS polish
+### What I asked for
+Fix the mobile layout of `/dashboard#announcements` (title truncation, single horizontally scrollable filter chip row, remove empty vertical gaps around the search bar, full-width notification cards with top-right 44px actions and consistent typography, and safe-area bottom padding) using CSS only without altering desktop layout, JS, or routes.
+### What the agent decided and why
+- Updated `web/mobile.css` (`@media (max-width: 768px)` and `@media (max-width: 480px)`) to:
+  - Allow `#memberTopTitle` to wrap cleanly while keeping `.topbar-actions` visible.
+  - Make `.mb-notif-pills` a single horizontally scrollable snap row with hidden scrollbar and `#f5c542` active chip.
+  - Set `flex: 0 0 auto` on `.mb-notif-search` (fixing the `flex: 0 1 260px` column-height gap inherited from `member-shell.css`).
+  - Position `.mb-notif-chev` and `.mb-notif-del` at top-right (`44px × 44px` tap targets) while giving `.mb-notif-copy strong` and `p` full card width and `12px`/`14px`/`13px` typography, plus `env(safe-area-inset-bottom)` clearance.
+- Bumped `mobile.css?v=27` in `web/member-home.html` and `profit-assets-v48` in `web/sw.js`.
+### Decision-log skill
+Override desktop `flex: 0 1 <px>` on search inputs when switching a flex toolbar to `flex-direction: column` on mobile so `flex-basis` does not become a tall vertical gap.
+
+## 2026-12-03 19:58 (Asia/Manila): Unified full-screen IG-style Help & Support across Staff & Member Settings
+### What I asked for
+Make Help & Support in all Settings (Staff and Member) match the full-screen IG-style menu layout with 6 rounded cards (`FAQs`, `Terms of Service`, `Privacy Policy`, `Call Functional Performance`, `Email Support`, `Gym Address`), a close (`×`) button, and a back (`←`) button for detail views.
+### What the agent decided and why
+- Updated `#stHelpView` (`web/settings.html`, `web/settings.js`) and `#mbHelpView` (`web/member-tabs.js`) to share `.st-help-full` + `.st-help-ig-menu` (`web/mobile.css`) with the exact 6 cards, top-right `×` close button, and `←` back button when viewing FAQs/Terms/Privacy, going full-screen (`position: fixed; inset: 0`) on `<= 768px`.
+- Bumped `mobile.css?v=28`, `settings.js?v=26`, `member-tabs.js?v=23`, and `sw.js` (`profit-assets-v49`).
+### Decision-log skill
+Share one `.st-help-full` + `.st-help-ig-menu` component pattern across both Staff and Member Settings so Help & Support behaves and looks identical in every portal.
+
+## 2026-12-03 20:19 (Asia/Manila): Fix Help & Support Back/Close buttons hidden behind topbar
+### What I asked for
+Fix the missing Back button on the mobile Help & Support detail view.
+### What the agent decided and why
+- Changed `.st-help-full` on `<= 768px` in `web/mobile.css` from `position: fixed; inset: 0;` (which was trapped inside `main.main-content` behind the topbar stacking context) to normal document flow (`position: relative; inset: auto; z-index: auto;`) so the `←` Back button, title, and `×` Close button sit cleanly below the topbar.
+- Bumped `mobile.css?v=29` in `web/member-home.html` and `web/settings.html`, and `profit-assets-v50` in `web/sw.js`.
+### Decision-log skill
+Keep inline sub-views inside `main.main-content` in normal document flow rather than `position: fixed; inset: 0;` when the parent `<main>` creates a lower stacking context than the topbar.
+
+## 2026-12-03 20:24 (Asia/Manila): Standardize gym name to Functional Fitness Gym across FAQs, Terms, Privacy, and Settings
+### What I asked for
+Replace all occurrences of "Functional Performance" with "Functional Fitness Gym" across FAQs, Terms, Privacy, and Settings Help & Support so everything matches the landing page.
+### What the agent decided and why
+- Replaced 23 occurrences of `Functional Performance` with `Functional Fitness Gym` across `web/faq.html` (6), `web/privacy.html` (2), `web/terms.html` (6), `web/settings.html` (5), and `web/member-tabs.js` (4), while preserving the `FunctionalPerformance.2022@gmail.com` email address.
+- Bumped `member-tabs.js?v=24` in `web/member-home.html` and `profit-assets-v51` in `web/sw.js`.
+### Decision-log skill
+Keep the gym display name (`Functional Fitness Gym`) consistent across all legal, FAQ, and Settings Help & Support views while preserving the literal contact email address.
+
+## 2026-12-03 20:42 (Asia/Manila): Fix dark circle / hover artifact behind bottom-nav Plan icon
+### What I asked for
+Fix the dark hover/icon background artifact behind the active bottom-nav Plan icon.
+### What the agent decided and why
+- Forced `background: transparent !important; box-shadow: none !important; border: 0 !important;` on `#memberMobTabs .pf-mob-tab i` and disabled `::before`/`::after` pseudo-elements on `.pf-mob-tab` in `web/mobile.css`.
+- Bumped `mobile.css?v=30` in `web/member-home.html` and `profit-assets-v52` in `web/sw.js`.
+### Decision-log skill
+Explicitly clear `background`, `box-shadow`, and `::before`/`::after` on mobile bottom-nav tab icons so active/hover states never leave a dark circle behind the icon.
+
+## 2026-12-03 20:46 (Asia/Manila): Calendar day true circle & Member Home hero CTA alignment
+### What I asked for
+Make the Training schedule calendar selected/hover day a true circle instead of an oblong oval, and make the Member Home hero buttons equal height/single-line with crisper hero text contrast.
+### What the agent decided and why
+- Locked `.pp-cal-day` on `<= 768px` in `web/mobile.css` to `38px × 38px` (`aspect-ratio: 1 / 1; border-radius: 50%`) so global `min-height: 44px` button rules do not stretch it into an oval.
+- Made `.mb-hero-cta-row` a `1fr 1fr` grid with single-line `46px` `#showMemberQrBtn` and `.mb-hero-book-btn` buttons and darkened `.mb-hero-photo-bg` slightly (`brightness(0.65)`) for clearer text contrast; bumped `mobile.css?v=31` and `sw.js` (`profit-assets-v53`).
+### Decision-log skill
+Explicitly lock `width`, `height`, `min-width`, `min-height`, and `max-height` on circular calendar day buttons when a mobile stylesheet sets a global `44px` `min-height` on buttons.
+
+## 2026-12-03 20:49 (Asia/Manila): Add bottom spacing to Member Home hero card
+### What I asked for
+Add breathing room below the Member Home hero ticket card and above the "This month" card.
+### What the agent decided and why
+- Added `padding-bottom: 18px !important; margin-bottom: 4px !important;` to `.mb-bento-hero-photo` on `<= 768px` in `web/mobile.css`, and bumped `mobile.css?v=32` and `sw.js` (`profit-assets-v54`).
+### Decision-log skill
+Keep explicit bottom padding on `.mb-bento-hero-photo` on mobile so the nested `.mb-ticket-card` never sits flush against the hero card's bottom border.
+
+## 2026-12-03 20:54 (Asia/Manila): Tablet/iPad Pro support & single-frame Gym access hero card
+### What I asked for
+Make Member Home look clean on tablet sizes (like iPad Pro / Surface Pro at 960px) as well as phones, and remove the double border around the nested Gym access card inside the hero container.
+### What the agent decided and why
+- Extended the Member Home hero CTA grid, `.pp-cal-day` `38px × 38px` true circle, and hero contrast/padding rules to `@media (max-width: 1024px)` in `web/mobile.css`.
+- Removed `border`, `outline`, and `box-shadow` from `.mb-bento-hero-photo .mb-ticket-card` (and `:hover`) and aligned its `border-radius` to `14px` so only the outer hero frame is visible; bumped `mobile.css?v=33` and `sw.js` (`profit-assets-v55`).
+### Decision-log skill
+Apply tablet-range (`max-width: 1024px`) responsive guards for Member Home hero CTAs and calendar circles, and strip inner card borders when nested inside a bordered hero container.
+
+## 2026-12-03 20:59 (Asia/Manila): Increase spacing between hero ticket card and hero banner border
+### What I asked for
+Add clear separation between the nested Gym access ticket card ("Extend" container) and the bottom border of the hero banner so they don't look stacked/overlapping.
+### What the agent decided and why
+- Set `padding: 18px 16px 22px !important; margin-bottom: 6px !important;` on both `.mb-hero-ticket-layout` and `.mb-bento-hero-photo` inside `@media (max-width: 1024px)` in `web/mobile.css` (overriding `member-shell.css`'s `padding: 16px 14px !important`), and bumped `mobile.css?v=34` and `sw.js` (`profit-assets-v56`).
+### Decision-log skill
+Target both `.mb-hero-ticket-layout` and `.mb-bento-hero-photo` when overriding `member-shell.css` mobile padding so the bottom spacing is guaranteed.
+
+## 2026-12-03 21:01 (Asia/Manila): Fix phone (@media max-width: 768px) hero bottom padding override
+### What I asked for
+Fix the hero bottom spacing on phone (`<= 768px`) where the earlier `1024px` rule was being overridden.
+### What the agent decided and why
+- Updated the later `@media (max-width: 768px)` block in `web/mobile.css` so `.mb-hero-ticket-layout, .mb-bento-hero-photo` keep `padding: 18px 16px 24px !important; margin-bottom: 8px !important;` and `.mb-ticket-card` has `margin-bottom: 4px !important;`.
+- Bumped `mobile.css?v=35` in `web/member-home.html` and `profit-assets-v57` in `web/sw.js`.
+### Decision-log skill
+Check later `@media (max-width: 768px)` blocks in `mobile.css` when adding rules to `@media (max-width: 1024px)` so phone widths aren't overwritten by older rules lower in the file.
+
+## 2026-12-03 21:08 (Asia/Manila): Tablet responsive layout across Member, Staff, and Trainer portals
+### What I asked for
+Fix tablet responsiveness (e.g. Surface Pro / iPad Pro at 960px) across all portals so multi-column forms/lists don't squish awkwardly.
+### What the agent decided and why
+- Added unified tablet rules (`@media (max-width: 1024px)` and `@media (min-width: 769px) and (max-width: 1024px)`) in `web/mobile.css`:
+  - Member portal: stacked `.pp-diary-layout`, `.mb-sched-split`, `.mb-prof-grid`, `.mb-bento-mid-2`, `.mb-bento-bottom`, and `.md-grid` into 1 full-width column.
+  - Staff portal: set 2-column KPI grids (`.fn-kpi-grid`, `.fn-kpi-grid--4`, `.csh-kpi-grid`, `.pp-stats-grid`), wrapped toolbars, and enabled smooth horizontal table scroll inside wrappers.
+  - Trainer portal: stacked `.tw-grid`, `.tw-split`, and `.tr-grid` into 1 column with scrollable `.tw-table-wrap`.
+  - Hid cramped settings sidebars (`.st-sidenav`, `.mb-st-sidenav`, `.tr-st-sidenav`) and stacked settings shells full-width.
+- Bumped `/mobile.css?v=36` across all 22 `web/*.html` files and `profit-assets-v58` in `web/sw.js`.
+### Decision-log skill
+Stack 2-column form+list splits at `<= 1024px` across all portals while keeping 2-column KPI grids and horizontal-scrolling wide tables inside their wrappers.
+
+## 2026-12-03 21:10 (Asia/Manila): Separate Schedule session cards on all screen sizes
+### What I asked for
+Fix the overlapping session boxes in Member Schedule on desktop and tablet too.
+### What the agent decided and why
+- Promoted `.pp-class-list { display: grid !important; gap: 10px !important; }`, `.pp-class-list + .pp-class-list { margin-top: 10px !important; }`, and `.pp-class-row { margin: 0 !important; }` to global rules in `web/mobile.css` so they apply on desktop, tablet, and mobile.
+- Bumped `mobile.css?v=37` in `web/member-home.html` and `profit-assets-v59` in `web/sw.js`.
+### Decision-log skill
+Apply spacing between consecutive `.pp-class-list` containers globally rather than only inside `@media (max-width: 768px)` so desktop and tablet views stay separated too.

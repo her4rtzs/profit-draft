@@ -36,8 +36,8 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-title" content="ProFit">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <link rel="stylesheet" href="pf-system.css?v=45">
-  <link rel="stylesheet" href="/mobile.css?v=14">
+    <link rel="stylesheet" href="pf-system.css?v=45">
+    <link rel="stylesheet" href="/mobile.css?v=36">
 </head>
 
 <body class="pf-staff" data-page="payments" data-title="Payments" data-welcome="Record and track payments">
@@ -127,8 +127,10 @@
                                     </svg>
                                 </span>
                                 <div>
-                                    <h2 class="fn-card-title">Record a payment <span class="pf-pay-method-pill">Cash &amp; GCash</span></h2>
-                                    <p class="fn-card-sub">Collect desk cash or GCash payments. Recording a payment also extends the member's membership.</p>
+                                    <h2 class="fn-card-title">Record a payment <span class="pf-pay-method-pill">Cash
+                                            &amp; GCash</span></h2>
+                                    <p class="fn-card-sub">Collect desk cash or GCash payments. Recording a payment also
+                                        extends the member's membership.</p>
                                 </div>
                             </div>
                         </header>
@@ -239,7 +241,8 @@
                                             <strong id="todayGcashAmt">&#8369;0</strong>
                                         </div>
                                         <div class="fn-today-bar-track">
-                                            <i class="fn-today-bar-fill is-gcash" id="todayGcashBar" style="width:0%"></i>
+                                            <i class="fn-today-bar-fill is-gcash" id="todayGcashBar"
+                                                style="width:0%"></i>
                                         </div>
                                     </div>
                                 </div>
@@ -311,6 +314,14 @@
                             <button class="chip" type="button" data-filter="active">Active</button>
                             <button class="chip" type="button" data-filter="deactivated">Deactivated</button>
                         </div>
+                        <select class="fn-input fn-toolbar-select pf-sub-select" id="subStatusSelect"
+                            aria-label="Filter subscriptions by status">
+                            <option value="all" selected>All</option>
+                            <option value="expiring">Expiring soon</option>
+                            <option value="expired">Expired</option>
+                            <option value="active">Active</option>
+                            <option value="deactivated">Deactivated</option>
+                        </select>
                     </div>
 
                     <div class="fn-table-scroll">
@@ -361,8 +372,7 @@
                                     <circle cx="11" cy="11" r="8" />
                                     <line x1="21" y1="21" x2="16.65" y2="16.65" />
                                 </svg>
-                                <input id="histSearch" type="search"
-                                    placeholder="Search member or ref..."
+                                <input id="histSearch" type="search" placeholder="Search member or ref..."
                                     aria-label="Search payment history">
                             </div>
                             <select class="fn-input fn-toolbar-select" id="histStatus"
@@ -432,12 +442,23 @@
                                     aria-label="Search payments for review">
                             </div>
                         </div>
-                        <div class="fn-filter-chips" id="reviewChips" role="group" aria-label="Filter payments for review by status">
-                            <button class="chip active" type="button" data-status="pending_review" aria-pressed="true">Pending review</button>
-                            <button class="chip" type="button" data-status="approved" aria-pressed="false">Approved</button>
-                            <button class="chip" type="button" data-status="rejected" aria-pressed="false">Rejected</button>
+                        <div class="fn-filter-chips" id="reviewChips" role="group"
+                            aria-label="Filter payments for review by status">
+                            <button class="chip active" type="button" data-status="pending_review"
+                                aria-pressed="true">Pending review</button>
+                            <button class="chip" type="button" data-status="approved"
+                                aria-pressed="false">Approved</button>
+                            <button class="chip" type="button" data-status="rejected"
+                                aria-pressed="false">Rejected</button>
                             <button class="chip" type="button" data-status="all" aria-pressed="false">All</button>
                         </div>
+                        <select class="fn-input fn-toolbar-select pf-review-select" id="reviewStatusSelect"
+                            aria-label="Filter payments for review by status">
+                            <option value="all">All statuses</option>
+                            <option value="pending_review" selected>Pending review</option>
+                            <option value="approved">Approved</option>
+                            <option value="rejected">Rejected</option>
+                        </select>
                     </div>
                     <div class="fn-table-scroll">
                         <table class="fn-table fn-table--review">
@@ -465,9 +486,10 @@
     <div class="pay-modal" id="payVoidModal" hidden role="dialog" aria-modal="true" aria-labelledby="payVoidTitle">
         <form class="pay-modal-card" id="payVoidForm">
             <h3 id="payVoidTitle">Void this payment?</h3>
-            <p class="pay-note" id="payVoidInfo">The payment will stay in history marked Voided and will be excluded from revenue totals. The member's expiry date does not change.</p>
-            <div class="fn-field"><label for="payVoidReason">Reason for voiding</label><textarea
-                    class="fn-input" id="payVoidReason" rows="3" maxlength="300" required
+            <p class="pay-note" id="payVoidInfo">The payment will stay in history marked Voided and will be excluded
+                from revenue totals. The member's expiry date does not change.</p>
+            <div class="fn-field"><label for="payVoidReason">Reason for voiding</label><textarea class="fn-input"
+                    id="payVoidReason" rows="3" maxlength="300" required
                     placeholder="e.g. Wrong plan selected, re-recorded under correct receipt"></textarea></div>
             <div class="pay-modal-actions">
                 <button class="fn-btn-dark" type="button" id="payVoidCancel">Cancel</button>
@@ -509,11 +531,11 @@
         </form>
     </div>
 
-    <div class="pay-modal" id="gcashQrModal" hidden role="dialog" aria-modal="true"
-        aria-labelledby="gcashQrModalTitle">
+    <div class="pay-modal" id="gcashQrModal" hidden role="dialog" aria-modal="true" aria-labelledby="gcashQrModalTitle">
         <div class="pay-modal-card pf-gcash-qr-modal-card">
             <h3 id="gcashQrModalTitle">GCash Payment QR</h3>
-            <p class="pay-note">Ask the member to scan this QR code in their GCash app, then enter the reference number.</p>
+            <p class="pay-note">Ask the member to scan this QR code in their GCash app, then enter the reference number.
+            </p>
             <img class="pf-gcash-qr-modal-img" src="img/gcash-qr.jpg" alt="ProFit GCash payment QR code">
             <div class="pay-modal-actions">
                 <button class="fn-btn-dark" type="button" id="gcashQrClose">Close</button>
@@ -528,8 +550,8 @@
     <script src="layout.js?v=28"></script>
     <script src="sidebar.js?v=22"></script>
     <script src="data.js?v=2"></script>
-    <script src="pages.js?v=12"></script>
-    <script src="payments-review.js?v=6"></script>
+    <script src="pages.js?v=16"></script>
+    <script src="payments-review.js?v=7"></script>
     <script src="portal-fx.js?v=2"></script>
     <script src="change-password.js?v=4" defer></script>
     <script src="notifications-live.js?v=2" defer></script>

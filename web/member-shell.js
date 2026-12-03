@@ -114,7 +114,7 @@
     document.querySelectorAll("#memberSideAccountMenu [data-member-goto]").forEach(btn => {
       btn.classList.toggle("active", btn.dataset.memberGoto === tabName);
     });
-    const moreTabs = new Set(["payments", "announcements", "diary", "health", "profile", "settings"]);
+    const moreTabs = new Set(["announcements", "diary", "health", "profile", "settings"]);
     document.querySelectorAll("#memberMobTabs [data-mob-tab]").forEach(btn => {
       btn.classList.toggle("on", btn.dataset.mobTab === tabName);
     });
@@ -134,7 +134,6 @@
       { id: "schedule", label: "Schedule", icon: "fa-regular fa-clock" }
     ];
     const moreItems = [
-      { id: "payments", label: "Payments", icon: "fa-solid fa-wallet" },
       { id: "announcements", label: "Announcements", icon: "fa-solid fa-bullhorn" },
       { id: "diary", label: "Training diary", icon: "fa-solid fa-book-open" },
       { id: "health", label: "Health & goals", icon: "fa-solid fa-heart-pulse" },

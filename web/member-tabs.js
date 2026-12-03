@@ -132,7 +132,7 @@
     const imgs = [...root.querySelectorAll("img[data-photo-id]")];
     await Promise.all(imgs.map(img => media.url(img.dataset.photoId).then(u => {
       if (u) { img.src = u; img.hidden = false; }
-    }).catch(() => {})));
+    }).catch(() => { })));
   }
   function openLightbox(ids, start) {
     let i = start;
@@ -424,7 +424,7 @@
       const previous = state.diary;
       state.diary = editingId ? state.diary.map(x => (x.id === editingId ? entry : x)) : [entry, ...state.diary];
       if (!persist()) { state.diary = previous; throw new Error("Could not save the entry."); }
-      for (const id of removedIds) await media.remove(id).catch(() => {});
+      for (const id of removedIds) await media.remove(id).catch(() => { });
       const wasEditing = !!editingId;
       resetDiaryForm();
       renderDiary();
@@ -432,7 +432,7 @@
       window.__pfRedrawSchedule?.();
       toast(wasEditing ? "Entry updated. Nice work ✨" : "Entry saved. That's a W 🏆");
     } catch (err) {
-      for (const id of created) await media.remove(id).catch(() => {});
+      for (const id of created) await media.remove(id).catch(() => { });
       toast(err.message || "This entry could not be saved.", true);
     } finally {
       setBusy(false);
@@ -447,7 +447,7 @@
       onConfirm: async () => {
         state.diary = state.diary.filter(x => x.id !== entry.id);
         if (!persist()) throw new Error("Could not delete the entry. Please try again.");
-        for (const id of entry.photos || []) await media.remove(id).catch(() => {});
+        for (const id of entry.photos || []) await media.remove(id).catch(() => { });
         if (editingId === entry.id) resetDiaryForm();
         renderDiary();
         toast("Entry deleted.");
@@ -611,16 +611,16 @@
     if (countEl) countEl.textContent = `${weights.length} ${weights.length === 1 ? "entry" : "entries"}`;
     $("weightList").innerHTML = weights.length
       ? weights.slice().reverse().map((w, idx, arr) => {
-          const prev = arr[idx + 1];
-          let deltaHtml = "";
-          if (prev) {
-            const diff = round1(kgTo(w.kg - prev.kg, units.logWeight));
-            const cls = diff < 0 ? "is-down" : diff > 0 ? "is-up" : "";
-            const sign = diff > 0 ? "+" : "";
-            deltaHtml = `<small class="mb-weight-delta ${cls}">${sign}${diff.toFixed(1)}</small>`;
-          }
-          return `<div class="pp-mini-row"><span>${esc(fmt(w.date))}</span><div class="mb-weight-val"><strong>${round1(kgTo(w.kg, units.logWeight))} ${units.logWeight}</strong>${deltaHtml}</div><button type="button" class="pp-icon-btn" data-del-weight="${esc(w.date)}" aria-label="Delete ${esc(fmt(w.date))} entry"><i class="fa-solid fa-xmark"></i></button></div>`;
-        }).join("")
+        const prev = arr[idx + 1];
+        let deltaHtml = "";
+        if (prev) {
+          const diff = round1(kgTo(w.kg - prev.kg, units.logWeight));
+          const cls = diff < 0 ? "is-down" : diff > 0 ? "is-up" : "";
+          const sign = diff > 0 ? "+" : "";
+          deltaHtml = `<small class="mb-weight-delta ${cls}">${sign}${diff.toFixed(1)}</small>`;
+        }
+        return `<div class="pp-mini-row"><span>${esc(fmt(w.date))}</span><div class="mb-weight-val"><strong>${round1(kgTo(w.kg, units.logWeight))} ${units.logWeight}</strong>${deltaHtml}</div><button type="button" class="pp-icon-btn" data-del-weight="${esc(w.date)}" aria-label="Delete ${esc(fmt(w.date))} entry"><i class="fa-solid fa-xmark"></i></button></div>`;
+      }).join("")
       : '<p class="pp-muted" style="padding:14px 12px;margin:0">No weight entries yet.</p>';
     $("goalList").innerHTML = state.goals.length
       ? state.goals.map(g => `<li class="pp-goal ${g.done ? "done" : ""}" data-goal="${esc(g.id)}"><label><input type="checkbox" data-toggle ${g.done ? "checked" : ""}><span>${esc(g.text)}</span></label>${g.due ? `<small>${esc(fmt(g.due))}</small>` : ""}<button type="button" class="pp-icon-btn" data-remove aria-label="Remove goal"><i class="fa-solid fa-trash-can"></i></button></li>`).join("")
@@ -972,10 +972,10 @@
             <div class="mb-ava-head"><strong>Quick avatar</strong><span>Change anytime</span></div>
             <div class="mb-ava-grid" role="radiogroup" aria-label="Choose an avatar">
               ${["av-1", "av-2", "av-3", "av-4", "av-5", "av-6"].map(pid => {
-                const pSrc = window.ProFitAvatar ? window.ProFitAvatar.resolve(pid, pid) : "";
-                const isSel = String(m.photoData || "") === pid;
-                return `<button type="button" class="mb-ava-opt${isSel ? " sel" : ""}" data-pick-avatar="${pid}" aria-pressed="${isSel}" title="Use avatar ${pid.slice(-1)}">${pSrc ? `<img src="${esc(pSrc)}" alt="Avatar ${pid.slice(-1)}">` : pid}</button>`;
-              }).join("")}
+      const pSrc = window.ProFitAvatar ? window.ProFitAvatar.resolve(pid, pid) : "";
+      const isSel = String(m.photoData || "") === pid;
+      return `<button type="button" class="mb-ava-opt${isSel ? " sel" : ""}" data-pick-avatar="${pid}" aria-pressed="${isSel}" title="Use avatar ${pid.slice(-1)}">${pSrc ? `<img src="${esc(pSrc)}" alt="Avatar ${pid.slice(-1)}">` : pid}</button>`;
+    }).join("")}
             </div>
           </div>
         </aside>
@@ -1137,7 +1137,7 @@
         const old = m.photoId;
         m.photoId = id;
         persistProfileMember(m);
-        if (old) await media.remove(old).catch(() => {});
+        if (old) await media.remove(old).catch(() => { });
         toast("Profile photo updated.");
         renderProfile();
       } catch (err) { toast(err.message || "The photo could not be saved.", true); }
@@ -1158,7 +1158,7 @@
       const old = m.photoId;
       m.photoId = null;
       persistProfileMember(m);
-      await media.remove(old).catch(() => {});
+      await media.remove(old).catch(() => { });
       toast("Profile photo removed.");
       renderProfile();
     });
@@ -1511,7 +1511,7 @@
             <button class="pp-btn ${on ? "pp-btn-soft" : "pp-btn-primary"}" type="button" data-book="${esc(c.time)}">${on ? "Cancel" : "Book"}</button>
           </div>`;
         }).join("")}</div>`
-        : (!personal.length ? `<p class="pp-muted">No classes scheduled on this day. Try another date, book the gym floor below, or add something of your own.</p>` : "")) +
+          : (!personal.length ? `<p class="pp-muted">No classes scheduled on this day. Try another date, book the gym floor below, or add something of your own.</p>` : "")) +
         (booked.length ? `<p class="pp-muted pp-small">Booked today: ${esc(booked.map(b => b.name).join(", "))}</p>` : "");
     };
     card.addEventListener("click", e => {
@@ -1776,6 +1776,88 @@
         </button>
       </article>
       </div>
+    </section>
+    <section class="st-help-full mb-help-full" id="mbHelpView" aria-label="Help &amp; Support" hidden>
+      <div class="st-help-full-head">
+        <div class="st-help-head-left">
+          <button type="button" class="st-help-icon-btn" id="mbHelpBack" aria-label="Back to Help &amp; Support" hidden><i class="fa-solid fa-arrow-left" aria-hidden="true"></i></button>
+          <h2><i class="fa-regular fa-circle-question" style="color:#F5C518" aria-hidden="true"></i> <span id="mbHelpTitleText">Help &amp; Support</span></h2>
+        </div>
+        <button type="button" class="st-help-icon-btn" id="mbHelpClose" aria-label="Close Help &amp; Support"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+      </div>
+      <div class="st-help-ig-menu" aria-label="Help and support options">
+        <button type="button" class="st-help-ig-item" data-mb-help-open="faqs" data-mb-help-title="FAQs">
+          <div class="st-help-ig-lead">
+            <i class="fa-regular fa-circle-question" aria-hidden="true"></i>
+            <div class="st-help-ig-copy"><strong>FAQs</strong><small>Common questions about ProFit</small></div>
+          </div>
+          <i class="fa-solid fa-chevron-right st-help-ig-end" aria-hidden="true"></i>
+        </button>
+        <button type="button" class="st-help-ig-item" data-mb-help-open="terms" data-mb-help-title="Terms of Service">
+          <div class="st-help-ig-lead">
+            <i class="fa-solid fa-file-contract" aria-hidden="true"></i>
+            <div class="st-help-ig-copy"><strong>Terms of Service</strong><small>Gym rules, memberships &amp; payments</small></div>
+          </div>
+          <i class="fa-solid fa-chevron-right st-help-ig-end" aria-hidden="true"></i>
+        </button>
+        <button type="button" class="st-help-ig-item" data-mb-help-open="privacy" data-mb-help-title="Privacy Policy">
+          <div class="st-help-ig-lead">
+            <i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
+            <div class="st-help-ig-copy"><strong>Privacy Policy</strong><small>How we protect your data</small></div>
+          </div>
+          <i class="fa-solid fa-chevron-right st-help-ig-end" aria-hidden="true"></i>
+        </button>
+        <a class="st-help-ig-item" href="tel:+639060536064">
+          <div class="st-help-ig-lead">
+            <i class="fa-solid fa-phone" aria-hidden="true"></i>
+            <div class="st-help-ig-copy"><strong>Call Functional Fitness Gym</strong><small>0906 053 6064</small></div>
+          </div>
+          <i class="fa-solid fa-chevron-right st-help-ig-end" aria-hidden="true"></i>
+        </a>
+        <a class="st-help-ig-item" href="mailto:FunctionalPerformance.2022@gmail.com">
+          <div class="st-help-ig-lead">
+            <i class="fa-regular fa-envelope" aria-hidden="true"></i>
+            <div class="st-help-ig-copy"><strong>Email Support</strong><small>FunctionalPerformance.2022@gmail.com</small></div>
+          </div>
+          <i class="fa-solid fa-chevron-right st-help-ig-end" aria-hidden="true"></i>
+        </a>
+        <div class="st-help-ig-item">
+          <div class="st-help-ig-lead">
+            <i class="fa-solid fa-location-dot" aria-hidden="true"></i>
+            <div class="st-help-ig-copy"><strong>Gym Address</strong><small>Luksuhin - Mangas Rd, Alfonso, 4123 Cavite</small></div>
+          </div>
+        </div>
+      </div>
+      <div class="st-help-tabbed-body">
+        <div class="st-help-list" data-mb-help-pane="contact">
+          <a class="st-help-item" href="tel:+639060536064">
+            <i class="fa-solid fa-phone" aria-hidden="true"></i>
+            <div><strong>Call Functional Fitness Gym</strong><small>0906 053 6064</small></div>
+          </a>
+          <a class="st-help-item" href="mailto:FunctionalPerformance.2022@gmail.com">
+            <i class="fa-regular fa-envelope" aria-hidden="true"></i>
+            <div><strong>Email</strong><small>FunctionalPerformance.2022@gmail.com</small></div>
+          </a>
+          <div class="st-help-item">
+            <i class="fa-solid fa-location-dot" aria-hidden="true"></i>
+            <div><strong>Address</strong><small>Luksuhin - Mangas Rd., Saray, Mangas 1, Alfonso, Cavite, Philippines</small></div>
+          </div>
+        </div>
+        <div class="st-help-list" data-mb-help-pane="faqs" hidden>
+          <div class="st-help-item"><i class="fa-regular fa-circle-question" aria-hidden="true"></i><div><strong>How do I sign in?</strong><small>Use the email or username and password you set when joining online, or the account details provided by the Gym.</small></div></div>
+          <div class="st-help-item"><i class="fa-regular fa-circle-question" aria-hidden="true"></i><div><strong>I forgot my password. What do I do?</strong><small>Use the Forgot password? link on the Sign in page to receive a 6-digit verification code, or contact the gym front desk.</small></div></div>
+          <div class="st-help-item"><i class="fa-regular fa-circle-question" aria-hidden="true"></i><div><strong>How do I check my membership, payments, and attendance?</strong><small>After you sign in, your member home shows your membership status, expiry date, recent paid invoices, and recent gym check-ins.</small></div></div>
+          <div class="st-help-item"><i class="fa-regular fa-circle-question" aria-hidden="true"></i><div><strong>How do I request a trainer?</strong><small>You can request a trainer from your member home. The Gym reviews every request and may approve, change, or decline it.</small></div></div>
+        </div>
+        <div class="st-help-list" data-mb-help-pane="terms" hidden>
+          <div class="st-help-item"><i class="fa-solid fa-file-contract" aria-hidden="true"></i><div><strong>Terms of Service (Last updated: October 2026)</strong><small>By using ProFit, the gym management system used by Functional Fitness Gym (the "Gym"), you agree to keep your login private, provide accurate details, and report unauthorized access immediately.</small></div></div>
+          <div class="st-help-item"><i class="fa-solid fa-id-card" aria-hidden="true"></i><div><strong>Memberships, Attendance &amp; Payments</strong><small>Sign-up is free and starts a seven-day trial with app access only. To activate a gym membership, pay cash at the desk or submit a GCash claim with a reference number and screenshot link for staff review. Memberships automatically expire at the end of the plan period unless renewed.</small></div></div>
+        </div>
+        <div class="st-help-list" data-mb-help-pane="privacy" hidden>
+          <div class="st-help-item"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i><div><strong>Privacy Policy (Last updated: October 2026)</strong><small>Data controller: Functional Fitness Gym. Passwords and one-time verification codes are stored only as secure hashes, traffic runs over HTTPS, and access is limited by role (Data Privacy Act of 2012 / Republic Act No. 10173).</small></div></div>
+          <div class="st-help-item"><i class="fa-solid fa-user-check" aria-hidden="true"></i><div><strong>Retention &amp; Contact</strong><small>Attendance and payment history remain stored so you can renew without losing records. For privacy requests, contact 0906 053 6064 or FunctionalPerformance.2022@gmail.com.</small></div></div>
+        </div>
+      </div>
     </section>`;
 
     // Side section jump-nav scrollspy
@@ -1897,69 +1979,41 @@
     root.querySelectorAll("[data-mb-font]").forEach(btn => btn.addEventListener("click", () => applyFont(btn.dataset.mbFont)));
     window.ProFitA11y?.sync();
 
-    // Help & Support modal with interactive Contact / FAQs / Terms / Privacy tabs (exact OG info)
-    root.querySelector("#mbStHelpBtn")?.addEventListener("click", () => {
-      modal({
-        title: "Help & Support",
-        confirmText: "Close",
-        body: `<div class="mb-help-modal-body">
-          <div class="mb-st-pills" role="tablist" aria-label="Help topics" style="margin-bottom:14px;display:flex;gap:8px;flex-wrap:wrap">
-            <button type="button" role="tab" class="active" data-mb-help="contact" aria-selected="true" style="display:inline-flex;align-items:center;gap:6px;padding:7px 14px"><i class="fa-solid fa-headset" aria-hidden="true"></i> Contact</button>
-            <button type="button" role="tab" data-mb-help="faqs" aria-selected="false" style="display:inline-flex;align-items:center;gap:6px;padding:7px 14px"><i class="fa-regular fa-circle-question" aria-hidden="true"></i> FAQs</button>
-            <button type="button" role="tab" data-mb-help="terms" aria-selected="false" style="display:inline-flex;align-items:center;gap:6px;padding:7px 14px"><i class="fa-solid fa-file-contract" aria-hidden="true"></i> Terms</button>
-            <button type="button" role="tab" data-mb-help="privacy" aria-selected="false" style="display:inline-flex;align-items:center;gap:6px;padding:7px 14px"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> Privacy</button>
-          </div>
-          <div style="max-height:50vh;overflow-y:auto;padding-right:4px">
-            <div data-mb-help-pane="contact" style="display:grid;gap:10px">
-              <a href="tel:+639060536064" style="display:flex;gap:12px;align-items:center;padding:12px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.1);text-decoration:none;color:inherit">
-                <span class="mb-st-ico"><i class="fa-solid fa-phone" aria-hidden="true"></i></span>
-                <div><strong style="display:block;font-size:13.5px">Call Functional Performance</strong><small style="opacity:.75">0906 053 6064</small></div>
-              </a>
-              <a href="mailto:FunctionalPerformance.2022@gmail.com" style="display:flex;gap:12px;align-items:center;padding:12px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.1);text-decoration:none;color:inherit">
-                <span class="mb-st-ico"><i class="fa-regular fa-envelope" aria-hidden="true"></i></span>
-                <div><strong style="display:block;font-size:13.5px">Email</strong><small style="opacity:.75">FunctionalPerformance.2022@gmail.com</small></div>
-              </a>
-              <div style="display:flex;gap:12px;align-items:center;padding:12px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.1)">
-                <span class="mb-st-ico"><i class="fa-solid fa-location-dot" aria-hidden="true"></i></span>
-                <div><strong style="display:block;font-size:13.5px">Address</strong><small style="opacity:.75">Luksuhin - Mangas Rd., Saray, Mangas 1, Alfonso, Cavite, Philippines</small></div>
-              </div>
-            </div>
-            <div data-mb-help-pane="faqs" hidden style="display:grid;gap:10px;font-size:13px">
-              <div style="padding:12px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.1)"><strong style="display:block;margin-bottom:4px">How do I sign in?</strong><span style="opacity:.8">Use the email or username and password you set when joining online, or the account details provided by the Gym.</span></div>
-              <div style="padding:12px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.1)"><strong style="display:block;margin-bottom:4px">I forgot my password. What do I do?</strong><span style="opacity:.8">Use the Forgot password? link on the Sign in page to receive a 6-digit verification code, or contact the gym front desk.</span></div>
-              <div style="padding:12px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.1)"><strong style="display:block;margin-bottom:4px">How do I check my membership, payments, and attendance?</strong><span style="opacity:.8">After you sign in, your member home shows your membership status, expiry date, recent paid invoices, and recent gym check-ins.</span></div>
-              <div style="padding:12px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.1)"><strong style="display:block;margin-bottom:4px">How do I request a trainer?</strong><span style="opacity:.8">You can request a trainer from your member home. The Gym reviews every request and may approve, change, or decline it.</span></div>
-            </div>
-            <div data-mb-help-pane="terms" hidden style="display:grid;gap:10px;font-size:13px">
-              <div style="padding:12px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.1)"><strong style="display:block;margin-bottom:4px">Terms of Service (Last updated: October 2026)</strong><span style="opacity:.8">By using ProFit, the gym management system used by Functional Performance (the "Gym"), you agree to keep your login private, provide accurate details, and report unauthorized access immediately.</span></div>
-              <div style="padding:12px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.1)"><strong style="display:block;margin-bottom:4px">Memberships, Attendance &amp; Payments</strong><span style="opacity:.8">Sign-up is free and starts a seven-day trial with app access only. To activate a gym membership, pay cash at the desk or submit a GCash claim with a reference number and screenshot link for staff review. Memberships automatically expire at the end of the plan period unless renewed.</span></div>
-            </div>
-            <div data-mb-help-pane="privacy" hidden style="display:grid;gap:10px;font-size:13px">
-              <div style="padding:12px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.1)"><strong style="display:block;margin-bottom:4px">Privacy Policy (Last updated: October 2026)</strong><span style="opacity:.8">Data controller: Functional Performance. Passwords and one-time verification codes are stored only as secure hashes, traffic runs over HTTPS, and access is limited by role (Data Privacy Act of 2012 / Republic Act No. 10173).</span></div>
-              <div style="padding:12px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.1)"><strong style="display:block;margin-bottom:4px">Retention &amp; Contact</strong><span style="opacity:.8">Attendance and payment history remain stored so you can renew without losing records. For privacy requests, contact 0906 053 6064 or FunctionalPerformance.2022@gmail.com.</span></div>
-            </div>
-          </div>
-        </div>`
+    // Help & Support full-screen menu/detail view (Member Settings)
+    const mbShell = root.querySelector(".mb-st-shell");
+    const mbHelpView = root.querySelector("#mbHelpView");
+    const mbHelpBack = root.querySelector("#mbHelpBack");
+    const mbHelpClose = root.querySelector("#mbHelpClose");
+    const mbHelpTitleText = root.querySelector("#mbHelpTitleText");
+    const selectMbHelpPane = key => {
+      mbHelpView?.querySelectorAll("[data-mb-help-pane]").forEach(p => {
+        p.hidden = p.dataset.mbHelpPane !== key;
       });
-      setTimeout(() => {
-        const wrap = document.querySelector(".mb-help-modal-body");
-        if (!wrap) return;
-        const cancelBtn = wrap.closest(".pp-modal, dialog, [role='dialog']")?.querySelector("[data-cancel], .pp-btn:not(.pp-btn-primary)");
-        if (cancelBtn && /cancel/i.test(cancelBtn.textContent || "")) cancelBtn.hidden = true;
-        wrap.querySelectorAll("[data-mb-help]").forEach(btn => {
-          btn.addEventListener("click", () => {
-            const key = btn.dataset.mbHelp;
-            wrap.querySelectorAll("[data-mb-help]").forEach(b => {
-              const on = b === btn;
-              b.classList.toggle("active", on);
-              b.setAttribute("aria-selected", String(on));
-            });
-            wrap.querySelectorAll("[data-mb-help-pane]").forEach(p => {
-              p.hidden = p.dataset.mbHelpPane !== key;
-            });
-          });
-        });
-      }, 0);
+    };
+    const resetMbHelpDetail = () => {
+      mbHelpView?.classList.remove("is-detail");
+      if (mbHelpBack) mbHelpBack.hidden = true;
+      if (mbHelpTitleText) mbHelpTitleText.textContent = "Help & Support";
+    };
+    root.querySelector("#mbStHelpBtn")?.addEventListener("click", () => {
+      resetMbHelpDetail();
+      if (mbShell) mbShell.hidden = true;
+      if (mbHelpView) mbHelpView.hidden = false;
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+    mbHelpClose?.addEventListener("click", () => {
+      resetMbHelpDetail();
+      if (mbHelpView) mbHelpView.hidden = true;
+      if (mbShell) mbShell.hidden = false;
+    });
+    mbHelpBack?.addEventListener("click", resetMbHelpDetail);
+    mbHelpView?.querySelectorAll("[data-mb-help-open]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        selectMbHelpPane(btn.dataset.mbHelpOpen);
+        mbHelpView.classList.add("is-detail");
+        if (mbHelpBack) mbHelpBack.hidden = false;
+        if (mbHelpTitleText) mbHelpTitleText.textContent = btn.dataset.mbHelpTitle || "Help & Support";
+      });
     });
 
     root.querySelectorAll("[data-pref]").forEach(input => input.addEventListener("change", () => {

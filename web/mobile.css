@@ -113,7 +113,7 @@ html body .has-hero-dock {
   overflow: hidden !important;
 }
 
-html body .has-hero-dock > .pf-hero-dock {
+html body .has-hero-dock>.pf-hero-dock {
   border-radius: 0 0 18px 18px;
   overflow: hidden;
 }
@@ -188,6 +188,150 @@ iframe {
   body.member-home.member-side-drawer .member-sidebar {
     visibility: visible;
     pointer-events: auto;
+  }
+
+  /* Tablet & mobile Member Home: single frame on hero, aligned inner radius, true circle calendar, even hero CTAs */
+  html body.member-home .mb-bento-hero-photo .mb-ticket-card,
+  html body.member-home .mb-bento-hero-photo .mb-ticket-card:hover {
+    border: 0 !important;
+    outline: 0 !important;
+    box-shadow: none !important;
+    border-radius: 14px !important;
+  }
+
+  html body.member-home .mb-hero-ticket-layout,
+  html body.member-home .mb-bento-hero-photo {
+    padding: 18px 16px 22px !important;
+    margin-bottom: 6px !important;
+  }
+
+  html body.member-home .mb-bento-hero-photo .mb-hero-photo-bg {
+    filter: brightness(0.65) saturate(0.95);
+  }
+
+  html body.member-home .mb-hero-cta-row {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr !important;
+    gap: 10px !important;
+    width: 100% !important;
+  }
+
+  html body.member-home #showMemberQrBtn,
+  html body.member-home .mb-hero-book-btn {
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 46px !important;
+    padding: 0 10px !important;
+    font-size: 13px !important;
+    white-space: nowrap !important;
+    justify-content: center !important;
+    box-sizing: border-box !important;
+  }
+
+  html body.member-home .pp-cal-day {
+    width: 38px !important;
+    height: 38px !important;
+    min-width: 38px !important;
+    min-height: 38px !important;
+    max-width: 38px !important;
+    max-height: 38px !important;
+    aspect-ratio: 1 / 1 !important;
+    padding: 0 !important;
+    margin: 0 auto !important;
+    border-radius: 50% !important;
+  }
+
+  /* Tablet responsive layout across Member, Staff, and Trainer portals (<= 1024px) */
+  html,
+  body,
+  html body .dashboard,
+  html body main.main-content,
+  html body .member-main {
+    max-width: 100% !important;
+    overflow-x: clip !important;
+  }
+
+  html body .panel,
+  html body .stat-card,
+  html body .fn-card,
+  html body .pp-card,
+  html body .csh-card,
+  html body .tr-card,
+  html body .tw-card,
+  html body .member-panel,
+  html body .mb-bento-card {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  /* Hide cramped settings sidebars on tablet & stack full-width */
+  html body.pf-staff[data-page="settings"] .st-sidenav,
+  html body.member-home .mb-st-sidenav,
+  html body[data-portal="trainer"] .tr-st-sidenav {
+    display: none !important;
+  }
+
+  html body.pf-staff[data-page="settings"] .st-shell,
+  html body.member-home .mb-st-shell,
+  html body[data-portal="trainer"] .tr-st-shell {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  /* Member portal tablet stacking */
+  html body.member-home .pp-diary-layout,
+  html body.member-home .mb-sched-split,
+  html body.member-home .mb-prof-grid,
+  html body.member-home .mb-bento-mid-2,
+  html body.member-home .mb-bento-bottom,
+  html body.member-home .md-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  html body.member-home .pp-card-head {
+    flex-wrap: wrap !important;
+    gap: 10px !important;
+  }
+
+  /* Staff portal tablet grids & toolbars */
+  html body.pf-staff .fn-kpi-grid,
+  html body.pf-staff .fn-kpi-grid--4,
+  html body.pf-staff .csh-kpi-grid,
+  html body.pf-staff .pp-stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+
+  html body.pf-staff .fn-toolbar,
+  html body.pf-staff .csh-filterbar,
+  html body.pf-staff .pp-members-toolbar,
+  html body.pf-staff .tr-toolbar {
+    flex-wrap: wrap !important;
+    gap: 10px !important;
+  }
+
+  /* Trainer portal tablet stacking */
+  html body[data-portal="trainer"] .tw-grid,
+  html body[data-portal="trainer"] .tw-split,
+  html body[data-portal="trainer"] .tr-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  html body[data-portal="trainer"] .tw-table-wrap {
+    max-width: 100% !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+  }
+}
+
+@media (min-width: 769px) and (max-width: 1024px) {
+  html body .fn-table-scroll,
+  html body .pp-table-wrap,
+  html body .csh-table-wrap,
+  html body .tr-sched-scroll,
+  html body .table-wrapper {
+    max-width: 100% !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
   }
 }
 
@@ -469,6 +613,230 @@ iframe {
   display: none;
 }
 
+/* Prevent Schedule session cards from touching/overlapping on desktop, tablet, and mobile */
+html body.member-home .pp-class-list {
+  display: grid !important;
+  gap: 10px !important;
+}
+
+html body.member-home .pp-class-list + .pp-class-list {
+  margin-top: 10px !important;
+}
+
+html body.member-home .pp-class-row {
+  margin: 0 !important;
+}
+
+/* Full-screen IG-style Help & Support view (Staff & Member Settings) */
+.st-help-full {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: 100%;
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+.st-help-full[hidden] {
+  display: none !important;
+}
+
+.st-help-full-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 4px;
+}
+
+.st-help-head-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.st-help-full-head h2 {
+  margin: 0;
+  font-size: 19px;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.st-help-icon-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  background: rgba(15, 23, 42, 0.55);
+  color: inherit;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex: 0 0 auto;
+}
+
+.st-help-icon-btn[hidden] {
+  display: none !important;
+}
+
+body:not(.dark) .st-help-icon-btn {
+  background: #ffffff;
+  border-color: #cbd5e1;
+  color: #0f172a;
+}
+
+.st-help-full .st-help-ig-menu {
+  display: flex !important;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.st-help-full.is-detail .st-help-ig-menu {
+  display: none !important;
+}
+
+.st-help-full:not(.is-detail) .st-help-tabbed-body {
+  display: none !important;
+}
+
+.st-help-full .st-help-ig-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 15px 16px;
+  border-radius: 14px;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  background: rgba(15, 23, 42, 0.55);
+  color: inherit;
+  text-decoration: none;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+  box-sizing: border-box;
+}
+
+body:not(.dark) .st-help-full .st-help-ig-item {
+  background: #ffffff;
+  border-color: #e2e8f0;
+}
+
+.st-help-full .st-help-ig-lead {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.st-help-full .st-help-ig-lead i {
+  width: 22px;
+  text-align: center;
+  color: var(--pf-gold, #f5c518);
+  font-size: 16px;
+  flex: 0 0 auto;
+}
+
+.st-help-full .st-help-ig-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.st-help-full .st-help-ig-copy strong {
+  font-size: 14.5px;
+  font-weight: 700;
+}
+
+.st-help-full .st-help-ig-copy small {
+  font-size: 12.5px;
+  opacity: 0.72;
+  line-height: 1.35;
+}
+
+.st-help-full .st-help-ig-end {
+  opacity: 0.6;
+  font-size: 13px;
+  flex: 0 0 auto;
+}
+
+@media (max-width: 768px) {
+  .st-help-full {
+    position: relative;
+    inset: auto;
+    z-index: auto;
+    max-width: 100%;
+    margin: 0;
+    padding: 4px 0 calc(20px + env(safe-area-inset-bottom, 0px));
+    background: transparent;
+    overflow: visible;
+    box-sizing: border-box;
+  }
+}
+
+.st-help-full .st-help-tabbed-body {
+  max-height: none !important;
+  overflow: visible !important;
+  padding-right: 0 !important;
+}
+
+.st-help-full .st-help-list {
+  display: grid;
+  gap: 10px;
+}
+
+.st-help-full .st-help-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  background: rgba(15, 23, 42, 0.55);
+  color: inherit;
+  text-decoration: none;
+}
+
+body:not(.dark) .st-help-full .st-help-item {
+  background: #ffffff;
+  border-color: #e2e8f0;
+}
+
+.st-help-full .st-help-item i {
+  margin-top: 2px;
+  color: var(--pf-gold, #f5c518);
+  flex: 0 0 auto;
+}
+
+.st-help-full .st-help-item strong {
+  display: block;
+  font-size: 14px;
+  margin-bottom: 3px;
+}
+
+.st-help-full .st-help-item small {
+  display: block;
+  font-size: 13px;
+  line-height: 1.5;
+  opacity: 0.82;
+}
+
+/* Review & subscription status dropdowns: hidden on desktop, shown on mobile */
+@media (min-width: 769px) {
+
+  html body .pf-review-select,
+  html body .pfc-wrap:has(.pf-review-select),
+  html body .pf-sub-select,
+  html body .pfc-wrap:has(.pf-sub-select) {
+    display: none !important;
+  }
+}
+
 @media (max-width: 768px) {
 
   /* Table wrappers lose fixed scroll boxes & frames when rows become cards */
@@ -477,8 +845,10 @@ iframe {
   html body .fn-table-scroll,
   html body .tw-table-wrap,
   html body .csh-table-wrap,
+  html body .tr-sched-scroll,
   html body .table-wrapper {
     overflow: visible !important;
+    max-height: none !important;
     max-width: 100% !important;
     border: 0 !important;
     background: transparent !important;
@@ -487,24 +857,11 @@ iframe {
     border-radius: 0 !important;
   }
 
-  /* Trainer Schedules keeps horizontal table layout with touch scroll on mobile */
-  html body .tr-sched-scroll {
-    overflow-x: auto !important;
-    overflow-y: visible !important;
-    -webkit-overflow-scrolling: touch;
-    touch-action: pan-x;
-    max-width: 100% !important;
-  }
-
-  html body .tr-sched-table {
-    min-width: 640px !important;
-    width: 100% !important;
-  }
-
   html body .pf-table,
   html body .fn-table:not(.fn-table--review),
   html body .tw-table,
   html body .csh-table,
+  html body .tr-sched-table,
   html body .ci-table {
     display: block !important;
     width: 100% !important;
@@ -518,6 +875,7 @@ iframe {
   html body .fn-table:not(.fn-table--review) thead,
   html body .tw-table thead,
   html body .csh-table thead,
+  html body .tr-sched-table thead,
   html body .ci-table thead {
     display: none !important;
   }
@@ -526,6 +884,7 @@ iframe {
   html body .fn-table:not(.fn-table--review) tbody,
   html body .tw-table tbody,
   html body .csh-table tbody,
+  html body .tr-sched-table tbody,
   html body .ci-table tbody {
     display: grid !important;
     gap: 10px !important;
@@ -537,6 +896,7 @@ iframe {
   html body .fn-table:not(.fn-table--review) tbody tr,
   html body .tw-table tbody tr,
   html body .csh-table tbody tr,
+  html body .tr-sched-table tbody tr,
   html body .ci-table tbody tr {
     display: grid !important;
     grid-template-columns: minmax(0, 1fr) !important;
@@ -555,6 +915,7 @@ iframe {
   html body .fn-table:not(.fn-table--review) tbody td,
   html body .tw-table tbody td,
   html body .csh-table tbody td,
+  html body .tr-sched-table tbody td,
   html body .ci-table tbody td {
     display: flex !important;
     flex-direction: row !important;
@@ -578,6 +939,7 @@ iframe {
   html body .fn-table:not(.fn-table--review) tbody td[colspan]:not(.fn-mob-card-cell),
   html body .tw-table tbody td[colspan],
   html body .csh-table tbody td[colspan],
+  html body .tr-sched-table tbody td[colspan],
   html body .ci-table tbody td[colspan] {
     display: block !important;
     text-align: center !important;
@@ -588,6 +950,7 @@ iframe {
   html body .fn-table:not(.fn-table--review) tbody td[colspan]:not(.fn-mob-card-cell)::before,
   html body .tw-table tbody td[colspan]::before,
   html body .csh-table tbody td[colspan]::before,
+  html body .tr-sched-table tbody td[colspan]::before,
   html body .ci-table tbody td[colspan]::before,
   html body td.fn-mob-card-cell::before,
   html body tr.pf-skel td::before,
@@ -601,6 +964,7 @@ iframe {
   html body .fn-table:not(.fn-table--review) tbody td:not([colspan])::before,
   html body .tw-table tbody td:not([colspan])::before,
   html body .csh-table tbody td:not([colspan])::before,
+  html body .tr-sched-table tbody td:not([colspan])::before,
   html body .ci-table tbody td:not([colspan])::before {
     content: attr(data-label);
     font-size: 11px;
@@ -623,16 +987,21 @@ iframe {
     box-shadow: none !important;
   }
 
+  html body.pf-staff .fn-table--hist tbody tr:has(.fn-mob-card-cell),
+  html body.pf-staff .fn-table--tx tbody tr:has(.fn-mob-card-cell),
   html body .fn-table--hist tbody tr:has(.fn-mob-card-cell),
   html body .fn-table--tx tbody tr:has(.fn-mob-card-cell) {
     display: block !important;
     grid-template-columns: none !important;
     min-height: 0 !important;
     height: auto !important;
-    padding: 12px 14px !important;
-    border: 1px solid var(--mob-card-border) !important;
-    border-radius: 14px !important;
-    overflow: hidden !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    background-color: transparent !important;
+    outline: 0 !important;
     box-shadow: none !important;
   }
 
@@ -641,6 +1010,8 @@ iframe {
     display: none !important;
   }
 
+  html body.pf-staff .fn-table--hist tbody td.fn-mob-card-cell,
+  html body.pf-staff .fn-table--tx tbody td.fn-mob-card-cell,
   html body .fn-table--hist tbody td.fn-mob-card-cell,
   html body .fn-table--tx tbody td.fn-mob-card-cell {
     display: block !important;
@@ -651,7 +1022,9 @@ iframe {
     border: 0 !important;
     border-radius: 0 !important;
     background: transparent !important;
+    background-color: transparent !important;
     box-shadow: none !important;
+    outline: 0 !important;
     text-align: left !important;
   }
 
@@ -662,11 +1035,13 @@ iframe {
     width: 100%;
     min-width: 0;
     margin: 0 !important;
-    padding: 0 !important;
-    border: 0 !important;
-    border-radius: 0 !important;
-    background: transparent !important;
+    padding: 12px 14px !important;
+    border: 1px solid var(--mob-card-border) !important;
+    border-radius: 14px !important;
+    background: var(--mob-card-bg) !important;
     box-shadow: none !important;
+    outline: 0 !important;
+    box-sizing: border-box !important;
   }
 
   html body .fn-mob-pay-top {
@@ -709,6 +1084,52 @@ iframe {
   html body .fn-mob-pay-meta .fn-ref {
     font-size: 11px;
     word-break: break-all;
+  }
+
+  html body .fn-mob-pay-mid,
+  html body .fn-mob-pay-bot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    width: 100%;
+    min-width: 0;
+  }
+
+  html body .fn-mob-pay-void {
+    width: 34px !important;
+    min-width: 34px !important;
+    height: 34px !important;
+    min-height: 34px !important;
+    padding: 0 !important;
+    border-radius: 10px !important;
+    border: 1px solid rgba(148, 163, 184, 0.24) !important;
+    background: rgba(15, 23, 42, 0.45) !important;
+    color: var(--mob-ink) !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    cursor: pointer;
+    flex: 0 0 auto;
+  }
+
+  html body .fn-mob-pay-void svg {
+    width: 15px !important;
+    height: 15px !important;
+  }
+
+  html body:not(.dark) .fn-mob-pay-void {
+    border-color: rgba(148, 163, 184, 0.35) !important;
+    background: rgba(248, 250, 252, 0.9) !important;
+    color: #334155 !important;
+  }
+
+  html body .fn-mob-pay-bot .badge {
+    width: auto !important;
+    min-width: 0 !important;
+    height: 24px !important;
+    padding: 0 10px !important;
+    flex: 0 0 auto;
   }
 
   html body .fn-mob-pay-body {
@@ -1101,6 +1522,47 @@ iframe {
     min-height: 46px !important;
   }
 
+  html body.member-home #memberMobTabs .pf-mob-tab:not(.on):hover,
+  html body.member-home #memberMobTabs .pf-mob-tab:not(.on):hover i,
+  html body.member-home #memberMobTabs .pf-mob-tab:not(.on):hover span {
+    color: #f8fafc !important;
+  }
+
+  html body.member-home:not(.dark) #memberMobTabs .pf-mob-tab:not(.on):hover,
+  html body.member-home:not(.dark) #memberMobTabs .pf-mob-tab:not(.on):hover i,
+  html body.member-home:not(.dark) #memberMobTabs .pf-mob-tab:not(.on):hover span {
+    color: #0f172a !important;
+  }
+
+  html body.member-home #memberMobTabs .pf-mob-tab.on,
+  html body.member-home #memberMobTabs .pf-mob-tab.on:hover {
+    background: var(--pf-gold, #f5c518) !important;
+    color: #0b1020 !important;
+  }
+
+  html body.member-home #memberMobTabs .pf-mob-tab.on i,
+  html body.member-home #memberMobTabs .pf-mob-tab.on:hover i,
+  html body.member-home #memberMobTabs .pf-mob-tab i,
+  html body #pfMobTabs .pf-mob-tab i {
+    background: transparent !important;
+    background-color: transparent !important;
+    box-shadow: none !important;
+    border: 0 !important;
+  }
+
+  html body.member-home #memberMobTabs .pf-mob-tab.on i,
+  html body.member-home #memberMobTabs .pf-mob-tab.on:hover i {
+    color: #0b1020 !important;
+  }
+
+  html body.member-home #memberMobTabs .pf-mob-tab::before,
+  html body.member-home #memberMobTabs .pf-mob-tab::after,
+  html body #pfMobTabs .pf-mob-tab::before,
+  html body #pfMobTabs .pf-mob-tab::after {
+    content: none !important;
+    display: none !important;
+  }
+
   /* Mobile "More" bottom sheets */
   html body .pf-mob-sheet,
   html body .tr-mob-sheet {
@@ -1309,25 +1771,94 @@ iframe {
     gap: 10px !important;
   }
 
-  html body.pf-staff[data-page="payments"] .fn-filter-chips {
+  html body.pf-staff[data-page="payments"] #reviewChips,
+  html body.pf-staff[data-page="payments"] #subChips {
+    display: none !important;
+  }
+
+  html body.pf-staff[data-page="payments"] .pf-review-select,
+  html body.pf-staff[data-page="payments"] .pfc-wrap:has(.pf-review-select),
+  html body.pf-staff[data-page="payments"] .pf-sub-select,
+  html body.pf-staff[data-page="payments"] .pfc-wrap:has(.pf-sub-select) {
+    width: 100% !important;
+    max-width: 100% !important;
+    flex: 1 1 100% !important;
+  }
+
+  html body.pf-staff[data-page="payments"] .review-card header {
     display: flex !important;
-    flex-wrap: nowrap !important;
-    overflow-x: auto !important;
-    -webkit-overflow-scrolling: touch;
-    gap: 8px !important;
-    max-width: 100%;
-    padding-bottom: 2px;
-    scrollbar-width: none;
+    align-items: center !important;
+    gap: 10px !important;
   }
 
-  html body.pf-staff[data-page="payments"] .fn-filter-chips::-webkit-scrollbar {
-    display: none;
+  html body.pf-staff[data-page="payments"] .review-card header .pp-member-title {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
   }
 
-  html body.pf-staff[data-page="payments"] .fn-filter-chips .chip {
+  html body.pf-staff[data-page="payments"] .review-card header .badge {
+    margin-left: auto !important;
     flex: 0 0 auto !important;
-    white-space: nowrap !important;
-    padding: 0 12px !important;
+    width: auto !important;
+    min-width: 0 !important;
+  }
+
+  html body.pf-staff[data-page="payments"] .pay-modal-card {
+    padding: 20px 18px !important;
+    border-radius: 18px !important;
+  }
+
+  html body .pay-modal-card h3 {
+    margin: 0 0 8px !important;
+    font-size: 18px !important;
+  }
+
+  html body .pay-modal-card .pay-note {
+    margin: 0 0 16px !important;
+    font-size: 13px !important;
+    line-height: 1.5 !important;
+  }
+
+  html body .pay-modal-card .fn-field {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 8px !important;
+    margin: 0 !important;
+  }
+
+  html body .pay-modal-card textarea.fn-input {
+    height: auto !important;
+    min-height: 96px !important;
+    padding: 12px 14px !important;
+    line-height: 1.45 !important;
+    resize: vertical;
+  }
+
+  html body .pay-modal-card .pay-modal-actions {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr !important;
+    gap: 10px !important;
+    margin-top: 18px !important;
+    padding-bottom: 0 !important;
+  }
+
+  html body .pay-modal-card .pay-modal-actions>* {
+    width: 100% !important;
+    min-height: var(--mob-tap) !important;
+    justify-content: center !important;
+  }
+
+  html body #payVoidModal .pay-danger {
+    border: 1px solid rgba(239, 68, 68, 0.45) !important;
+    background: rgba(239, 68, 68, 0.16) !important;
+    background-image: none !important;
+    color: #f87171 !important;
+  }
+
+  html body:not(.dark) #payVoidModal .pay-danger {
+    border-color: rgba(220, 38, 38, 0.35) !important;
+    background: rgba(220, 38, 38, 0.1) !important;
+    color: #dc2626 !important;
   }
 }
 
@@ -1407,11 +1938,234 @@ iframe {
   html body.pf-staff[data-page="members"] .pp-field-row {
     grid-template-columns: minmax(0, 1fr) !important;
   }
+
+  html body.pf-staff[data-page="members"] .pp-detail-grid,
+  html body.pf-staff[data-page="members"] .pp-detail-card,
+  html body.pf-staff[data-page="members"] .pp-section,
+  html body.pf-staff[data-page="members"] .md-grid,
+  html body.pf-staff[data-page="members"] .md-card,
+  html body.pf-staff[data-page="members"] .pp-card,
+  html body.pf-staff[data-page="members"] .panel {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+  }
+
+  html body.pf-staff[data-page="members"] .md-card .pp-table-wrap,
+  html body.pf-staff[data-page="members"] .pp-card .pp-table-wrap {
+    overflow: visible !important;
+    max-width: 100% !important;
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+  }
+
+  html body.pf-staff[data-page="members"] .md-card .pp-table,
+  html body.pf-staff[data-page="members"] .pp-card .pp-table {
+    display: block !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+  }
+
+  html body.pf-staff[data-page="members"] .md-card .pp-table thead,
+  html body.pf-staff[data-page="members"] .pp-card .pp-table thead {
+    display: none !important;
+  }
+
+  html body.pf-staff[data-page="members"] .md-card .pp-table tbody,
+  html body.pf-staff[data-page="members"] .pp-card .pp-table tbody {
+    display: grid !important;
+    gap: 10px !important;
+    width: 100% !important;
+    padding: 0 !important;
+  }
+
+  html body.pf-staff[data-page="members"] .md-card .pp-table tbody tr,
+  html body.pf-staff[data-page="members"] .pp-card .pp-table tbody tr {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 6px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    height: auto !important;
+    padding: 12px 14px !important;
+    border: 1px solid var(--mob-card-border) !important;
+    border-radius: 14px !important;
+    background: var(--mob-card-bg) !important;
+    box-sizing: border-box !important;
+  }
+
+  html body.pf-staff[data-page="members"] .md-card .pp-table tbody td,
+  html body.pf-staff[data-page="members"] .pp-card .pp-table tbody td {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 12px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    height: auto !important;
+    padding: 3px 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+    text-align: right !important;
+    white-space: normal !important;
+    word-break: break-word !important;
+    box-sizing: border-box !important;
+  }
+
+  html body.pf-staff[data-page="members"] .md-card .pp-table tbody td::before,
+  html body.pf-staff[data-page="members"] .pp-card .pp-table tbody td::before {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--mob-label-color);
+    text-align: left;
+    flex: 0 0 auto;
+  }
+
+  html body.pf-staff[data-page="members"] .md-card .md-mini-tbl tbody td:nth-child(1)::before {
+    content: "Date";
+  }
+
+  html body.pf-staff[data-page="members"] .md-card .md-mini-tbl tbody td:nth-child(2)::before {
+    content: "Plan";
+  }
+
+  html body.pf-staff[data-page="members"] .md-card .md-mini-tbl tbody td:nth-child(3)::before {
+    content: "Method";
+  }
+
+  html body.pf-staff[data-page="members"] .md-card .md-mini-tbl tbody td:nth-child(4)::before {
+    content: "Amount";
+  }
+
+  html body.pf-staff[data-page="members"] .pp-card .pp-table tbody td:nth-child(1)::before {
+    content: "Reference";
+  }
+
+  html body.pf-staff[data-page="members"] .pp-card .pp-table tbody td:nth-child(2)::before {
+    content: "Date";
+  }
+
+  html body.pf-staff[data-page="members"] .pp-card .pp-table tbody td:nth-child(3)::before {
+    content: "Plan";
+  }
+
+  html body.pf-staff[data-page="members"] .pp-card .pp-table tbody td:nth-child(4)::before {
+    content: "Method";
+  }
+
+  html body.pf-staff[data-page="members"] .pp-card .pp-table tbody td:nth-child(5)::before {
+    content: "Amount";
+  }
+
+  /* Browse Members Table view -> clean stacked mobile cards */
+  html body.pf-staff[data-page="members"] .pp-members-wrap {
+    overflow: visible !important;
+    max-width: 100% !important;
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+  }
+
+  html body.pf-staff[data-page="members"] .pp-members-table {
+    display: block !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+  }
+
+  html body.pf-staff[data-page="members"] .pp-members-table thead {
+    display: none !important;
+  }
+
+  html body.pf-staff[data-page="members"] .pp-members-table tbody {
+    display: grid !important;
+    gap: 10px !important;
+    width: 100% !important;
+    padding: 0 !important;
+  }
+
+  html body.pf-staff[data-page="members"] .pp-members-table tbody tr {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 8px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    height: auto !important;
+    padding: 14px !important;
+    border: 1px solid var(--mob-card-border) !important;
+    border-radius: 14px !important;
+    background: var(--mob-card-bg) !important;
+    box-sizing: border-box !important;
+  }
+
+  html body.pf-staff[data-page="members"] .pp-members-table tbody td {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 12px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    height: auto !important;
+    padding: 4px 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+    text-align: right !important;
+    white-space: normal !important;
+    word-break: break-word !important;
+    box-sizing: border-box !important;
+  }
+
+  html body.pf-staff[data-page="members"] .pp-members-table tbody td:first-child {
+    justify-content: flex-start !important;
+    text-align: left !important;
+  }
+
+  html body.pf-staff[data-page="members"] .pp-members-table tbody td:last-child {
+    padding-top: 8px !important;
+    margin-top: 2px;
+    border-top: 1px dashed var(--mob-card-border) !important;
+  }
+
+  html body.pf-staff[data-page="members"] .pp-members-table tbody td:not(:first-child)::before {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--mob-label-color);
+    text-align: left;
+    flex: 0 0 auto;
+  }
+
+  html body.pf-staff[data-page="members"] .pp-members-table tbody td:nth-child(2)::before {
+    content: "Plan";
+  }
+
+  html body.pf-staff[data-page="members"] .pp-members-table tbody td:nth-child(3)::before {
+    content: "Status";
+  }
+
+  html body.pf-staff[data-page="members"] .pp-members-table tbody td:nth-child(4)::before {
+    content: "Ends";
+  }
+
+  html body.pf-staff[data-page="members"] .pp-members-table tbody td:nth-child(5)::before {
+    content: "Actions";
+  }
 }
 
 /* --- 6.5 settings.html --- */
 @media (max-width: 768px) {
-  html body.pf-staff[data-page="settings"] .st-sidenav {
+
+  html body.pf-staff[data-page="settings"] .st-sidenav,
+  html body.member-home .mb-st-sidenav,
+  html body[data-portal="trainer"] .tr-st-sidenav {
     display: none !important;
   }
 
@@ -1623,6 +2377,223 @@ iframe {
     text-decoration: none !important;
   }
 
+  /* Member portal mobile fixes: Current plan header, Schedule spacing, Help & Support IG menu */
+  html body.member-home #membershipPanel .pf-panel-head {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: flex-start !important;
+    justify-content: space-between !important;
+    flex-wrap: nowrap !important;
+    gap: 10px !important;
+  }
+
+  html body.member-home #membershipPanel .pf-panel-head>div {
+    min-width: 0 !important;
+    flex: 1 1 auto !important;
+  }
+
+  html body.member-home #membershipPanel #renewMembershipBtn {
+    flex: 0 0 auto !important;
+    width: auto !important;
+    min-height: 38px !important;
+    padding: 0 12px !important;
+    font-size: 12.5px !important;
+    white-space: nowrap !important;
+  }
+
+  html body.member-home .pp-class-list {
+    display: grid !important;
+    gap: 10px !important;
+  }
+
+  html body.member-home .pp-class-list+.pp-class-list {
+    margin-top: 10px !important;
+  }
+
+  html body.member-home .pp-class-row {
+    margin: 0 !important;
+  }
+
+  /* Training schedule calendar day buttons stay a true circle (not 36x44 oblong) */
+  html body.member-home .pp-cal-day {
+    width: 38px !important;
+    height: 38px !important;
+    min-width: 38px !important;
+    min-height: 38px !important;
+    max-width: 38px !important;
+    max-height: 38px !important;
+    aspect-ratio: 1 / 1 !important;
+    padding: 0 !important;
+    margin: 0 auto !important;
+    border-radius: 50% !important;
+  }
+
+  /* Member Home Hero: even single-line CTA buttons & crisper text contrast */
+  html body.member-home .mb-hero-ticket-layout,
+  html body.member-home .mb-bento-hero-photo {
+    padding: 18px 16px 24px !important;
+    margin-bottom: 8px !important;
+  }
+
+  html body.member-home .mb-bento-hero-photo .mb-ticket-card {
+    margin-bottom: 4px !important;
+  }
+
+  html body.member-home .mb-bento-hero-photo .mb-hero-photo-bg {
+    filter: brightness(0.65) saturate(0.95);
+  }
+
+  html body.member-home .mb-hero-cta-row {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr !important;
+    gap: 10px !important;
+    width: 100% !important;
+  }
+
+  html body.member-home #showMemberQrBtn,
+  html body.member-home .mb-hero-book-btn {
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 46px !important;
+    padding: 0 10px !important;
+    font-size: 13px !important;
+    white-space: nowrap !important;
+    justify-content: center !important;
+    box-sizing: border-box !important;
+  }
+
+  /* Member Announcements & Notifications mobile layout */
+  html body.member-home .mb-notif-head {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 12px !important;
+  }
+
+  html body.member-home .mb-notif-actions {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 8px !important;
+    width: 100% !important;
+  }
+
+  html body.member-home .mb-notif-actions>button {
+    flex: 1 1 auto !important;
+    justify-content: center !important;
+    min-height: 40px !important;
+  }
+
+  html body.member-home .mb-notif-toolbar {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 10px !important;
+    margin: 0 0 14px !important;
+  }
+
+  html body.member-home .mb-notif-pills {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-x;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+    gap: 8px !important;
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 2px 16px 4px 0 !important;
+  }
+
+  html body.member-home .mb-notif-pills::-webkit-scrollbar {
+    display: none;
+  }
+
+  html body.member-home .mb-notif-pills .mb-notif-pill {
+    flex: 0 0 auto !important;
+    white-space: nowrap !important;
+    scroll-snap-align: start;
+  }
+
+  html body.member-home .mb-notif-pills .mb-notif-pill.is-active {
+    background: #f5c542 !important;
+    border-color: #f5c542 !important;
+    color: #0b1530 !important;
+  }
+
+  html body.member-home .mb-notif-search {
+    flex: 0 0 auto !important;
+    height: auto !important;
+    min-height: 44px !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    box-sizing: border-box !important;
+  }
+
+  html body.member-home .mb-help-modal-body .mb-st-pills {
+    display: none !important;
+  }
+
+  html body.member-home .mb-help-modal-body:not(.is-detail) .mb-help-tabbed-body,
+  html body.member-home .mb-help-modal-body:not(.is-detail) .mb-help-detail-bar {
+    display: none !important;
+  }
+
+  html body.member-home .mb-help-modal-body.is-detail .st-help-ig-menu {
+    display: none !important;
+  }
+
+  html body.member-home .mb-help-modal-body.is-detail .mb-help-detail-bar {
+    display: flex !important;
+    margin-bottom: 10px !important;
+  }
+
+  html body.member-home .mb-help-modal-body.is-detail .mb-help-tabbed-body {
+    display: block !important;
+    max-height: 55vh !important;
+    overflow-y: auto !important;
+    padding-right: 0 !important;
+  }
+
+  html body.member-home .mb-help-modal-body .st-help-ig-menu {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 8px !important;
+  }
+
+  html body.member-home .mb-help-modal-body .st-help-ig-item {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 12px !important;
+    width: 100% !important;
+    padding: 14px 16px !important;
+    border-radius: 14px !important;
+    border: 1px solid var(--mob-card-border) !important;
+    background: var(--mob-card-bg) !important;
+    color: inherit !important;
+    text-align: left !important;
+    font: inherit !important;
+    cursor: pointer;
+  }
+
+  html body.member-home .mb-help-modal-body .mb-help-back {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+    padding: 6px 12px !important;
+    border-radius: 999px !important;
+    border: 1px solid var(--mob-card-border) !important;
+    background: var(--mob-card-bg) !important;
+    color: inherit !important;
+    font: inherit !important;
+    font-size: 13px !important;
+    font-weight: 600 !important;
+    cursor: pointer;
+  }
+
   html body #stHelpModal .st-help-ig-lead {
     display: flex !important;
     align-items: center !important;
@@ -1793,8 +2764,8 @@ iframe {
 
   html body.pf-staff[data-page="reports"] .fn-toolbar--tx .fn-toolbar-left,
   html body.pf-staff[data-page="reports"] .fn-toolbar--tx .fn-search-pill,
-  html body.pf-staff[data-page="reports"] .fn-toolbar--tx .fn-toolbar-left > .pfc-wrap,
-  html body.pf-staff[data-page="reports"] .fn-toolbar--tx .fn-toolbar-left > .fn-toolbar-select {
+  html body.pf-staff[data-page="reports"] .fn-toolbar--tx .fn-toolbar-left>.pfc-wrap,
+  html body.pf-staff[data-page="reports"] .fn-toolbar--tx .fn-toolbar-left>.fn-toolbar-select {
     width: 100% !important;
     max-width: 100% !important;
     flex: 1 1 100% !important;
@@ -1879,6 +2850,93 @@ iframe {
     min-height: var(--mob-tap) !important;
   }
 
+  html body.pf-staff[data-page="trainers"] .tr-sched-head {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 12px !important;
+  }
+
+  html body.pf-staff[data-page="trainers"] .tr-sched-controls,
+  html body.pf-staff[data-page="trainers"] .tr-sched-controls .pfc-wrap,
+  html body.pf-staff[data-page="trainers"] #trSessFilter {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+  }
+
+  /* Horizontal swipeable cards for Trainer Schedules */
+  html body.pf-staff[data-page="trainers"] .tr-sched-table tbody {
+    display: flex !important;
+    flex-direction: row !important;
+    gap: 12px !important;
+    overflow-x: auto !important;
+    overflow-y: visible !important;
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-x;
+    padding: 2px 2px 6px !important;
+    scrollbar-width: none;
+  }
+
+  html body.pf-staff[data-page="trainers"] .tr-sched-table tbody::-webkit-scrollbar {
+    display: none;
+  }
+
+  html body.pf-staff[data-page="trainers"] .tr-sched-table tbody tr {
+    flex: 0 0 88% !important;
+    width: 88% !important;
+    min-width: 88% !important;
+    max-width: 88% !important;
+    scroll-snap-align: start;
+  }
+
+  html body.pf-staff[data-page="trainers"] .tr-sched-table tbody tr:only-child,
+  html body.pf-staff[data-page="trainers"] .tr-sched-table tbody tr:has(td[colspan]) {
+    flex: 0 0 100% !important;
+    width: 100% !important;
+    min-width: 100% !important;
+    max-width: 100% !important;
+  }
+
+  /* Fix trainers view-toggle overflow & unify active/hover pill colors */
+  html body.pf-staff[data-page="trainers"] .tr-view-toggle {
+    display: inline-flex !important;
+    align-items: center !important;
+    height: auto !important;
+    min-height: 0 !important;
+    padding: 4px !important;
+    gap: 4px !important;
+    overflow: hidden !important;
+    border-radius: 14px !important;
+    box-sizing: border-box !important;
+  }
+
+  html body.pf-staff[data-page="trainers"] .tr-view-toggle button {
+    min-height: 36px !important;
+    height: 36px !important;
+    padding: 0 14px !important;
+    margin: 0 !important;
+    border-radius: 10px !important;
+    box-sizing: border-box !important;
+  }
+
+  html body.pf-staff[data-page="trainers"] .tr-view-toggle button.active,
+  html body.pf-staff[data-page="trainers"] .tr-view-toggle button.active:hover,
+  html body.pf-staff[data-page="members"] .pp-view-toggle button.active,
+  html body.pf-staff[data-page="members"] .pp-view-toggle button.active:hover {
+    background: var(--pf-gold, #f5c518) !important;
+    background-image: none !important;
+    color: #0b1020 !important;
+    box-shadow: none !important;
+  }
+
+  html body.pf-staff[data-page="trainers"] .tr-view-toggle button:not(.active):hover,
+  html body.pf-staff[data-page="members"] .pp-view-toggle button:not(.active):hover {
+    background: rgba(148, 163, 184, 0.14) !important;
+    background-image: none !important;
+  }
+
   /* notifications.html filter pills */
   html body.pf-staff[data-page="notifications"] .ntf-filters {
     flex-wrap: wrap !important;
@@ -1917,5 +2975,98 @@ iframe {
 @media (max-width: 480px) {
   html body.pf-staff[data-page="reports"] .fn-date-range {
     grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  html body.member-home #memberTopTitle {
+    white-space: normal !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+    font-size: 16px !important;
+    line-height: 1.2 !important;
+  }
+
+  html body.member-home .topbar-actions {
+    flex: 0 0 auto !important;
+  }
+
+  html body.member-home [data-panel="announcements"] {
+    padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+
+  html body.member-home .mb-notif-toolbar {
+    gap: 10px !important;
+    margin: 0 0 12px !important;
+  }
+
+  html body.member-home .mb-notif-list {
+    max-height: none !important;
+    overflow: visible !important;
+    padding-right: 0 !important;
+    gap: 10px !important;
+  }
+
+  html body.member-home .mb-notif-row {
+    position: relative !important;
+    display: flex !important;
+    align-items: flex-start !important;
+    width: 100% !important;
+    padding: 12px !important;
+    gap: 0 !important;
+    box-sizing: border-box !important;
+  }
+
+  html body.member-home .mb-notif-main {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    padding: 0 !important;
+    align-items: flex-start !important;
+    gap: 10px !important;
+  }
+
+  html body.member-home .mb-notif-meta {
+    padding-right: 88px !important;
+    min-height: 28px;
+    font-size: 12px !important;
+    line-height: 1.35 !important;
+    flex-wrap: wrap;
+  }
+
+  html body.member-home .mb-notif-copy strong {
+    display: block !important;
+    margin-top: 2px !important;
+    font-size: 14px !important;
+    font-weight: 600 !important;
+    line-height: 1.35 !important;
+  }
+
+  html body.member-home .mb-notif-copy p {
+    margin: 4px 0 0 !important;
+    font-size: 13px !important;
+    line-height: 1.5 !important;
+  }
+
+  html body.member-home .mb-notif-chev {
+    position: absolute !important;
+    top: 4px !important;
+    right: 44px !important;
+    width: 44px !important;
+    height: 44px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    pointer-events: none;
+  }
+
+  html body.member-home .mb-notif-del {
+    position: absolute !important;
+    top: 4px !important;
+    right: 4px !important;
+    width: 44px !important;
+    height: 44px !important;
+    min-width: 44px !important;
+    min-height: 44px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
   }
 }

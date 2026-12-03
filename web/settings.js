@@ -62,40 +62,46 @@
     btn.addEventListener("click", () => applyFontSize(btn.dataset.fontSize));
   });
 
-  // ---- Help & Support popup modal (with Contact / FAQs / GCash & Plans tabs) ----
-  const helpModal = $("stHelpModal");
+  // ---- Help & Support full-screen menu/detail view (Staff Settings) ----
+  const stShell = document.querySelector(".st-shell");
+  const helpView = $("stHelpView");
   const helpBack = $("stHelpBack");
+  const helpClose = $("stHelpClose");
   const helpTitleText = $("stHelpTitleText");
-  const selectHelpTab = (key) => {
-    helpModal?.querySelectorAll("[data-help-tab]").forEach(b => {
-      const on = b.dataset.helpTab === key;
-      b.classList.toggle("active", on);
-      b.setAttribute("aria-selected", String(on));
-    });
-    helpModal?.querySelectorAll("[data-help-pane]").forEach(p => {
+  const selectHelpPane = (key) => {
+    helpView?.querySelectorAll("[data-help-pane]").forEach(p => {
       p.hidden = p.dataset.helpPane !== key;
     });
   };
   const resetHelpDetail = () => {
-    helpModal?.classList.remove("is-detail");
+    helpView?.classList.remove("is-detail");
     if (helpBack) helpBack.hidden = true;
     if (helpTitleText) helpTitleText.textContent = "Help & Support";
   };
-  const openHelp = () => { resetHelpDetail(); if (helpModal) helpModal.hidden = false; };
-  const closeHelp = () => { resetHelpDetail(); if (helpModal) helpModal.hidden = true; };
+  const openHelp = () => {
+    resetHelpDetail();
+    if (stShell) stShell.hidden = true;
+    if (helpView) helpView.hidden = false;
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+  const closeHelp = () => {
+    resetHelpDetail();
+    if (helpView) helpView.hidden = true;
+    if (stShell) stShell.hidden = false;
+  };
   $("stHelpBtn")?.addEventListener("click", openHelp);
-  $("stHelpClose")?.addEventListener("click", closeHelp);
-  $("stHelpDone")?.addEventListener("click", closeHelp);
+  helpClose?.addEventListener("click", closeHelp);
   helpBack?.addEventListener("click", resetHelpDetail);
-  helpModal?.addEventListener("click", e => { if (e.target === helpModal) closeHelp(); });
-  document.addEventListener("keydown", e => { if (e.key === "Escape" && helpModal && !helpModal.hidden) closeHelp(); });
-  helpModal?.querySelectorAll("[data-help-tab]").forEach(btn => {
-    btn.addEventListener("click", () => selectHelpTab(btn.dataset.helpTab));
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape" && helpView && !helpView.hidden) {
+      if (helpView.classList.contains("is-detail")) resetHelpDetail();
+      else closeHelp();
+    }
   });
-  helpModal?.querySelectorAll("[data-help-open]").forEach(btn => {
+  helpView?.querySelectorAll("[data-help-open]").forEach(btn => {
     btn.addEventListener("click", () => {
-      selectHelpTab(btn.dataset.helpOpen);
-      helpModal.classList.add("is-detail");
+      selectHelpPane(btn.dataset.helpOpen);
+      helpView.classList.add("is-detail");
       if (helpBack) helpBack.hidden = false;
       if (helpTitleText) helpTitleText.textContent = btn.dataset.helpTitle || "Help & Support";
     });
