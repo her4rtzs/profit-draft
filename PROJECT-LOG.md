@@ -4110,3 +4110,12 @@ Fix the Vercel build failure where `uv pip install` used CPython 3.15.2 and fail
 - Added `pyproject.toml` with `requires-python = "==3.13.*"` and the exact dependencies from `requirements.txt` so Vercel's `uv` builder selects Python 3.13 (which has `cp313` wheels for `psycopg-binary==3.2.10`) instead of defaulting to CPython 3.15.2.
 ### Decision-log skill
 Vercel CLI 68+'s `uv` Python builder can ignore `.python-version` and default to Python 3.15 unless `pyproject.toml` specifies `requires-python` with the project dependencies.
+
+
+## 2026-12-03 18:41 (Asia/Manila): Relax psycopg[binary] pin to >=3.2.10 for Vercel Python 3.15
+### What I asked for
+Fix the Vercel `uv pip install` error where `psycopg[binary]==3.2.10` has no `cp315` wheel on Vercel's CPython 3.15.2.
+### What the agent decided and why
+- Changed `psycopg[binary]==3.2.10` to `psycopg[binary]>=3.2.10` in `requirements.txt` and `pyproject.toml` (and `requires-python = ">=3.12"`) so Vercel's `uv` resolver can pick a `3.3.x` release that ships `cp315` wheels while staying compatible with local Python 3.13.
+### Decision-log skill
+Exact-pinning `psycopg[binary]==3.2.10` breaks when a host upgrades to a newer CPython ABI (3.15); use `>=3.2.10` so newer wheels can resolve.
