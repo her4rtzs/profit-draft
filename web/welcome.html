@@ -2398,17 +2398,66 @@
       var s = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
       if (s) {
         document.documentElement.classList.add('pf-standalone');
+      }
+      var params = new URLSearchParams(location.search || '');
+      var stayLanding = params.has('landing') || params.has('stay');
+      if (stayLanding) return;
+
+      var EXCLUDE_RE = /^\/(?:$|welcome|login|join|forgot|faq|terms|privacy|onboarding|claim|offline)(?:\.html)?(?:[?#]|$)/i;
+      function pickResumeDest(role) {
         try {
-          if (!navigator.onLine && localStorage.getItem('profit-offline-user')) {
-            location.replace('/dashboard');
+          var raw = localStorage.getItem('profit-last-route-v1');
+          var saved = raw ? JSON.parse(raw) : null;
+          var route = saved && typeof saved.route === 'string' ? saved.route : '';
+          if (!route || !route.startsWith('/') || EXCLUDE_RE.test(route)) return '/dashboard';
+          var r = String(role || (saved && saved.role) || '').toUpperCase();
+          var pathOnly = route.split(/[?#]/)[0].toLowerCase();
+          if (pathOnly.startsWith('/trainer/') && r !== 'TRAINER') return '/dashboard';
+          if (/^\/(reports|trainers|cashiers|announcements)$/.test(pathOnly) && r !== 'OWNER' && r !== 'ADMIN') return '/dashboard';
+          if (/^\/(payments|members|attendance|settings|notifications)$/.test(pathOnly) && r !== 'OWNER' && r !== 'ADMIN' && r !== 'CASHIER') return '/dashboard';
+          return route;
+        } catch (_) {
+          return '/dashboard';
+        }
+      }
+
+      var shouldResume = s;
+      try {
+        var refOrigin = document.referrer ? new URL(document.referrer).origin : '';
+        var refPath = document.referrer ? new URL(document.referrer).pathname.toLowerCase() : '';
+        if (!document.referrer || refOrigin !== location.origin || /^\/(?:login|welcome|)?$/.test(refPath)) {
+          shouldResume = true;
+        }
+      } catch (_) {}
+      if (!shouldResume) return;
+
+      try {
+        if (!navigator.onLine) {
+          var rawOff = localStorage.getItem('profit-offline-user');
+          if (rawOff) {
+            var uOff = JSON.parse(rawOff);
+            location.replace(pickResumeDest(uOff && uOff.role));
             return;
           }
-        } catch (_) { }
-        fetch('/api/auth/session', { credentials: 'include' })
-          .then(function (r) { return r.ok ? r.json() : null; })
-          .then(function (d) { if (d && d.user) location.replace('/dashboard'); })
-          .catch(function () { });
-      }
+        }
+      } catch (_) {}
+      fetch('/api/auth/session', { credentials: 'include' })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (d) {
+          if (d && d.user) {
+            try { localStorage.setItem('profit-offline-user', JSON.stringify(d.user)); } catch (_) {}
+            location.replace(pickResumeDest(d.user.role));
+          }
+        })
+        .catch(function () {
+          try {
+            var rawOff = localStorage.getItem('profit-offline-user');
+            if (rawOff) {
+              var uOff = JSON.parse(rawOff);
+              location.replace(pickResumeDest(uOff && uOff.role));
+            }
+          } catch (_) {}
+        });
     })();
   </script>
   <style>

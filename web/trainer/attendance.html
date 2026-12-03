@@ -166,8 +166,8 @@
   </div>
 
   <script src="../config.js?v=11"></script>
-  <script src="../api.js?v=7"></script>
-  <script src="../auth.js?v=7"></script>
+  <script src="../api.js?v=9"></script>
+  <script src="../auth.js?v=9"></script>
   <script src="../assets/js/staff-icons.js?v=6"></script>
   <script src="../assets/js/staff-data.js?v=12"></script>
   <script src="../assets/js/staff.js?v=21"></script>
@@ -228,7 +228,7 @@
 
         tbody.innerHTML = filtered.map(a => `
       <tr>
-        <td style="font-variant-numeric:tabular-nums"><strong>${Trainer.format.time(a.check_in_at)}</strong></td>
+        <td style="font-variant-numeric:tabular-nums"><strong>${Trainer.format.time(a.check_in_at)}</strong>${a.pendingSync ? ' <span class="pf-sync-badge">Pending sync</span>' : ''}</td>
         <td>
           <div class="tw-member-cell">
             ${PF.avatar(a.member_name, '', a.member_photo)}
@@ -252,6 +252,31 @@
         try {
           const res = await Trainer.api.getAttendance(dateInput.value, currentFilter);
           currentRows = res.attendances || [];
+          if (window.ProFitAPI?.queue?.list && dateInput.value === todayIso) {
+            try {
+              const queued = await window.ProFitAPI.queue.list('checkin');
+              const existingIds = new Set(currentRows.map(r => String(r.member_id || '')));
+              const pendingRows = queued
+                .filter(it => it && String(it.path || '').includes('trainer/attendance/check-in'))
+                .map(it => {
+                  const mid = it.body && it.body.member_id;
+                  const m = rosterMembers.find(x => String(x.id) === String(mid));
+                  if (mid && existingIds.has(String(mid))) return null;
+                  return {
+                    member_id: mid || '',
+                    member_name: m ? m.name : (it.summary || 'Queued member'),
+                    member_phone: m ? m.phone : '—',
+                    membership_status: m ? m.membership_status : 'ACTIVE',
+                    is_my_member: true,
+                    check_in_at: new Date(it.createdAt || Date.now()).toISOString(),
+                    recorded_by: 'You (Offline)',
+                    pendingSync: true
+                  };
+                })
+                .filter(Boolean);
+              if (pendingRows.length) currentRows = [...pendingRows, ...currentRows];
+            } catch (_) { }
+          }
 
           const myCount = res.my_members_count ?? currentRows.filter(r => r.is_my_member).length;
           const totalCount = res.total ?? currentRows.length;
@@ -334,14 +359,22 @@
         btn.disabled = true;
         try {
           const m = rosterMembers.find(x => String(x.id) === String(memberId));
-          await Trainer.api.checkIn(memberId);
-          PF.toast(`${m ? m.name : 'Athlete'} checked in!`, 'success');
+          const res = await Trainer.api.checkIn(memberId);
+          if (res && res.queued) {
+            PF.toast(`${m ? m.name : 'Athlete'} queued offline (Pending sync).`, 'warning');
+          } else {
+            PF.toast(`${m ? m.name : 'Athlete'} checked in!`, 'success');
+          }
           await Promise.all([populateQuickCheckin(), loadAttendance()]);
         } catch (err) {
           PF.toast(err.message || 'Check-in failed.', 'error');
         } finally {
           btn.disabled = false;
         }
+      });
+
+      window.addEventListener('profit-queue-synced', () => {
+        Promise.all([populateQuickCheckin(), loadAttendance()]).catch(() => { });
       });
 
       // ---- QR Check-in Camera Scanner ----
@@ -386,9 +419,11 @@
               setQrStatus('Checking in...', '');
               try {
                 const res = await Trainer.api.checkInByQr(decodedText);
-                const msg = res.detail || `${res.member_name || 'Member'} checked in!`;
+                const msg = (res && res.queued)
+                  ? 'QR check-in saved offline (Pending sync).'
+                  : (res.detail || `${res.member_name || 'Member'} checked in!`);
                 setQrStatus(msg, 'ok');
-                PF.toast(msg, 'success');
+                PF.toast(msg, res && res.queued ? 'warning' : 'success');
                 await Promise.all([populateQuickCheckin(), loadAttendance()]);
               } catch (err) {
                 const msg = err.message || 'Could not check in member.';

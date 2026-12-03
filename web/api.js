@@ -171,7 +171,313 @@
     return `${Math.floor(hrs / 24)}d ago`;
   }
 
+  function formatUpdatedTime(ts) {
+    if (!ts) return "earlier";
+    try {
+      return new Date(ts).toLocaleString("en-PH", {
+        month: "short",
+        day: "numeric",
+        hour: "numeric",
+        minute: "2-digit"
+      });
+    } catch (_) {
+      return formatSavedAgo(ts);
+    }
+  }
+
+  function clearDraftsStorage() {
+    try {
+      const toRemove = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && (k.startsWith("pf-draft:v1:") || k.startsWith("profit-last-route"))) {
+          toRemove.push(k);
+        }
+      }
+      toRemove.forEach(k => localStorage.removeItem(k));
+    } catch (_) {}
+  }
+
+  // ---- Language preference helper ("en" | "tl") ----
+  const LANG_KEY = "profit-lang";
+  function normalizeLang(raw) {
+    const v = String(raw || "").trim().toLowerCase();
+    return (v === "tl" || v === "fil" || v === "tagalog" || v === "taglish") ? "tl" : "en";
+  }
+  function getStoredLang() {
+    try {
+      const explicit = localStorage.getItem(LANG_KEY);
+      if (explicit) return normalizeLang(explicit);
+      const sess = JSON.parse(sessionStorage.getItem("profit-verified-session") || "null") ||
+        JSON.parse(localStorage.getItem(OFFLINE_USER_KEY) || "null");
+      if (sess && sess.onboarding && sess.onboarding.language) {
+        return normalizeLang(sess.onboarding.language);
+      }
+    } catch (_) {}
+    return "en";
+  }
+  async function setStoredLang(lang, { syncServer = true } = {}) {
+    const norm = normalizeLang(lang);
+    try { localStorage.setItem(LANG_KEY, norm); } catch (_) {}
+    try {
+      const rawSess = sessionStorage.getItem("profit-verified-session");
+      if (rawSess) {
+        const parsed = JSON.parse(rawSess);
+        if (parsed) {
+          parsed.onboarding = { ...(parsed.onboarding || {}), language: norm };
+          sessionStorage.setItem("profit-verified-session", JSON.stringify(parsed));
+        }
+      }
+      const rawOff = localStorage.getItem(OFFLINE_USER_KEY);
+      if (rawOff) {
+        const parsedOff = JSON.parse(rawOff);
+        if (parsedOff) {
+          parsedOff.onboarding = { ...(parsedOff.onboarding || {}), language: norm };
+          localStorage.setItem(OFFLINE_USER_KEY, JSON.stringify(parsedOff));
+        }
+      }
+    } catch (_) {}
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new CustomEvent("profit-lang-changed", { detail: { language: norm } }));
+    }
+    if (syncServer && typeof navigator !== "undefined" && navigator.onLine !== false && readActiveUserScope()) {
+      try {
+        await rawRequest("/push/preference/", {
+          method: "POST",
+          body: JSON.stringify({ language: norm }),
+          silent: true,
+          skipQueue: true
+        });
+      } catch (_) {}
+    }
+    return norm;
+  }
+
+  // ---- IndexedDB offline write queue ----
+  const QUEUE_DB_NAME = "profit_offline_v1";
+  const QUEUE_STORE = "queue";
+  let queueSyncInFlight = null;
+
+  function openQueueDb() {
+    return new Promise((resolve, reject) => {
+      if (typeof indexedDB === "undefined") {
+        reject(new Error("IndexedDB unavailable"));
+        return;
+      }
+      const req = indexedDB.open(QUEUE_DB_NAME, 1);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains(QUEUE_STORE)) {
+          const store = db.createObjectStore(QUEUE_STORE, { keyPath: "id" });
+          store.createIndex("scope", "scope", { unique: false });
+          store.createIndex("createdAt", "createdAt", { unique: false });
+        }
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error || new Error("IndexedDB open failed"));
+    });
+  }
+
+  async function queuePut(item) {
+    const scope = item.scope || readActiveUserScope() || "guest";
+    const rec = {
+      id: item.id || ("q-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7)),
+      scope,
+      kind: item.kind || "activity",
+      method: (item.method || "POST").toUpperCase(),
+      path: item.path || "",
+      body: item.body || {},
+      localId: item.localId || "",
+      summary: item.summary || "Offline change",
+      createdAt: item.createdAt || Date.now()
+    };
+    const db = await openQueueDb();
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction(QUEUE_STORE, "readwrite");
+      tx.objectStore(QUEUE_STORE).put(rec);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+    db.close();
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new CustomEvent("profit-queue-changed", { detail: { action: "enqueue", item: rec } }));
+    }
+    return rec;
+  }
+
+  async function queueList(kindFilter = "") {
+    const scope = readActiveUserScope() || "guest";
+    try {
+      const db = await openQueueDb();
+      const rows = await new Promise((resolve, reject) => {
+        const tx = db.transaction(QUEUE_STORE, "readonly");
+        const req = tx.objectStore(QUEUE_STORE).getAll();
+        req.onsuccess = () => resolve(req.result || []);
+        req.onerror = () => reject(req.error);
+      });
+      db.close();
+      return rows
+        .filter(r => r && r.scope === scope && (!kindFilter || r.kind === kindFilter))
+        .sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+    } catch (_) {
+      return [];
+    }
+  }
+
+  async function queueRemove(id) {
+    if (!id) return;
+    try {
+      const db = await openQueueDb();
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction(QUEUE_STORE, "readwrite");
+        tx.objectStore(QUEUE_STORE).delete(id);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+      db.close();
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new CustomEvent("profit-queue-changed", { detail: { action: "remove", id } }));
+      }
+    } catch (_) {}
+  }
+
+  async function queueClearScope(scopeOverride = "") {
+    const scope = scopeOverride || readActiveUserScope();
+    if (!scope) return;
+    try {
+      const db = await openQueueDb();
+      const rows = await new Promise((resolve, reject) => {
+        const tx = db.transaction(QUEUE_STORE, "readonly");
+        const req = tx.objectStore(QUEUE_STORE).getAll();
+        req.onsuccess = () => resolve(req.result || []);
+        req.onerror = () => reject(req.error);
+      });
+      const toDel = rows.filter(r => r && r.scope === scope).map(r => r.id);
+      if (toDel.length) {
+        await new Promise((resolve, reject) => {
+          const tx = db.transaction(QUEUE_STORE, "readwrite");
+          const store = tx.objectStore(QUEUE_STORE);
+          toDel.forEach(id => store.delete(id));
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+      }
+      db.close();
+    } catch (_) {}
+  }
+
+  async function syncQueue() {
+    if (queueSyncInFlight) return queueSyncInFlight;
+    if (typeof navigator !== "undefined" && navigator.onLine === false) return { synced: 0, remaining: 0 };
+    if (!readActiveUserScope()) return { synced: 0, remaining: 0 };
+
+    queueSyncInFlight = (async () => {
+      const items = await queueList();
+      if (!items.length) return { synced: 0, remaining: 0 };
+      const syncedItems = [];
+      for (const item of items) {
+        if (typeof navigator !== "undefined" && navigator.onLine === false) break;
+        try {
+          if (item.kind === "checkin" && item.path) {
+            await rawRequest(item.path, {
+              method: item.method || "POST",
+              body: JSON.stringify(item.body || {}),
+              silent: true,
+              skipQueue: true
+            });
+            try {
+              localStorage.setItem("profit-last-checkin-ts", String(Date.now()));
+              if (window.BroadcastChannel) {
+                const bc = new BroadcastChannel("profit-attendance-sync");
+                bc.postMessage({ type: "checkin", path: item.path, ts: Date.now() });
+                bc.close();
+              }
+            } catch (_) {}
+          } else if (item.kind === "weight") {
+            const role = String(
+              (window.ProFitAuth && (window.ProFitAuth.role || window.ProFitAuth.user?.role)) ||
+              JSON.parse(localStorage.getItem(OFFLINE_USER_KEY) || "{}")?.role ||
+              ""
+            ).toUpperCase();
+            if (role === "MEMBER" && item.body && item.body.kg != null) {
+              const cur = (window.__pfMemberMe && window.__pfMemberMe.user && window.__pfMemberMe.user.onboarding) || {};
+              await rawRequest("/member/me/", {
+                method: "PATCH",
+                body: JSON.stringify({ onboarding: { ...cur, weight_kg: String(item.body.kg) } }),
+                silent: true,
+                skipQueue: true
+              }).catch(err => {
+                if (err && err.status && err.status >= 400 && err.status < 500) return;
+                throw err;
+              });
+            }
+          }
+          await queueRemove(item.id);
+          syncedItems.push(item);
+        } catch (err) {
+          if (err && err.status && err.status >= 400 && err.status < 500) {
+            await queueRemove(item.id);
+            syncedItems.push({ ...item, dropped: true, reason: err.message || "Validation error" });
+          } else {
+            break;
+          }
+        }
+      }
+      const remaining = (await queueList()).length;
+      if (syncedItems.length && typeof window !== "undefined") {
+        window.dispatchEvent(new CustomEvent("profit-queue-synced", {
+          detail: { synced: syncedItems.length, items: syncedItems, remaining }
+        }));
+      }
+      return { synced: syncedItems.length, remaining };
+    })();
+
+    try {
+      return await queueSyncInFlight;
+    } finally {
+      queueSyncInFlight = null;
+    }
+  }
+
+  function isQueueableCheckinRequest(method, normPath) {
+    if (method !== "POST") return false;
+    const base = String(normPath || "").split("?")[0];
+    return (
+      base === "member/check-in" ||
+      base === "staff/attendance/check-in" ||
+      base === "trainer/attendance/check-in"
+    );
+  }
+
+  function buildDraftKey(formKey) {
+    const scope = readActiveUserScope() || "guest";
+    return `pf-draft:v1:${scope}:${formKey}`;
+  }
+
+  const drafts = {
+    save(formKey, data) {
+      if (!formKey) return;
+      try {
+        localStorage.setItem(buildDraftKey(formKey), JSON.stringify({ data, savedAt: Date.now() }));
+      } catch (_) {}
+    },
+    load(formKey) {
+      if (!formKey) return null;
+      try {
+        const parsed = JSON.parse(localStorage.getItem(buildDraftKey(formKey)) || "null");
+        return parsed && parsed.data ? parsed.data : null;
+      } catch (_) {
+        return null;
+      }
+    },
+    clear(formKey) {
+      if (!formKey) return;
+      try { localStorage.removeItem(buildDraftKey(formKey)); } catch (_) {}
+    }
+  };
+
   async function clearOfflineData() {
+    const activeScope = readActiveUserScope();
     try {
       const toRemove = [];
       for (let i = 0; i < localStorage.length; i++) {
@@ -179,9 +485,13 @@
         if (k && k.startsWith(CACHE_PREFIX)) toRemove.push(k);
       }
       toRemove.forEach(k => localStorage.removeItem(k));
+      clearDraftsStorage();
       localStorage.removeItem(OFFLINE_USER_KEY);
+      localStorage.removeItem("profit-session-refreshed-at");
+      localStorage.removeItem("profit-push-prompt-dismissed");
       sessionStorage.removeItem("profit-verified-session");
     } catch (_) {}
+    await queueClearScope(activeScope);
     try {
       if (typeof caches !== "undefined" && caches.delete) {
         await caches.delete("profit-pages-v1");
@@ -213,7 +523,10 @@
     if (!netStyleAdded && document.head) {
       netStyleAdded = true;
       const st = document.createElement("style");
-      st.textContent = `#pfNetBanner{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:99998;display:flex;align-items:center;gap:10px;max-width:min(540px,calc(100vw - 24px));padding:10px 14px;border-radius:12px;background:#1e293b;color:#f8fafc;border:1px solid rgba(232,185,58,.55);box-shadow:0 10px 28px rgba(0,0,0,.32);font:600 13px/1.35 "Plus Jakarta Sans",Inter,system-ui,sans-serif}#pfNetBanner[hidden]{display:none!important}#pfNetBanner.is-offline{background:#7f1d1d;border-color:#f87171}#pfNetBanner.is-ok{background:#14532d;border-color:#4ade80}#pfNetBanner .pf-net-copy{flex:1 1 auto;min-width:0}#pfNetBanner .pf-net-copy small{display:block;font-weight:500;opacity:.9;font-size:12px}#pfNetBanner .pf-net-action{border:0;background:rgba(255,255,255,.2);color:inherit;height:28px;padding:0 11px;border-radius:999px;cursor:pointer;font:700 12px/1 inherit;flex:none}#pfNetBanner .pf-net-action[hidden]{display:none!important}#pfNetBanner #pfNetClose{border:0;background:rgba(255,255,255,.14);color:inherit;width:26px;height:26px;border-radius:50%;cursor:pointer;display:grid;place-items:center;flex:none;font-size:13px}`;
+      st.textContent = `#pfNetBanner{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:99998;display:flex;align-items:center;gap:10px;max-width:min(540px,calc(100vw - 24px));padding:10px 14px;border-radius:12px;background:#1e293b;color:#f8fafc;border:1px solid rgba(232,185,58,.55);box-shadow:0 10px 28px rgba(0,0,0,.32);font:600 13px/1.35 "Plus Jakarta Sans",Inter,system-ui,sans-serif}#pfNetBanner[hidden]{display:none!important}#pfNetBanner.is-offline{background:#7f1d1d;border-color:#f87171}#pfNetBanner.is-ok{background:#14532d;border-color:#4ade80}#pfNetBanner .pf-net-copy{flex:1 1 auto;min-width:0}#pfNetBanner .pf-net-copy small{display:block;font-weight:500;opacity:.9;font-size:12px}#pfNetBanner .pf-net-action{border:0;background:rgba(255,255,255,.2);color:inherit;height:28px;padding:0 11px;border-radius:999px;cursor:pointer;font:700 12px/1 inherit;flex:none}#pfNetBanner .pf-net-action[hidden]{display:none!important}#pfNetBanner #pfNetClose{border:0;background:rgba(255,255,255,.14);color:inherit;width:26px;height:26px;border-radius:50%;cursor:pointer;display:grid;place-items:center;flex:none;font-size:13px}` +
+        `.pf-sync-badge{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:700;letter-spacing:.02em;background:rgba(245,197,24,.16);color:#facc15;border:1px solid rgba(245,197,24,.45);white-space:nowrap;vertical-align:middle}` +
+        `.pf-sync-badge i{font-size:10px}` +
+        `#pfPushPrompt{position:fixed;right:16px;bottom:84px;z-index:99997;max-width:min(380px,calc(100vw - 24px));display:flex;flex-direction:column;gap:10px;padding:14px 16px;border-radius:16px;background:var(--card,#111827);color:var(--text,#f8fafc);border:1px solid rgba(245,197,24,.45);box-shadow:0 14px 36px rgba(0,0,0,.42);font:500 13px/1.45 "Plus Jakarta Sans",Inter,system-ui,sans-serif}#pfPushPrompt[hidden]{display:none!important}#pfPushPrompt .pf-push-top{display:flex;align-items:flex-start;gap:11px}#pfPushPrompt .pf-push-ico{width:36px;height:36px;border-radius:10px;flex:none;display:grid;place-items:center;background:rgba(245,197,24,.15);color:#f5c518;font-size:16px}#pfPushPrompt .pf-push-copy strong{display:block;font-size:14px;font-weight:700;margin-bottom:2px}#pfPushPrompt .pf-push-copy span{display:block;font-size:12.5px;opacity:.85}#pfPushPrompt .pf-push-actions{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}#pfPushPrompt button{min-height:36px;padding:0 14px;border-radius:10px;font:700 12.5px/1 inherit;cursor:pointer;border:1px solid transparent}#pfPushPrompt .pf-push-later{background:transparent;color:inherit;border-color:rgba(148,163,184,.35)}#pfPushPrompt .pf-push-yes{background:#f5c518;color:#0b1530}`;
       document.head.appendChild(st);
     }
     if (!netBanner) {
@@ -285,7 +598,7 @@
     if (typeof navigator !== "undefined" && navigator.onLine === false) {
       wasOffline = true;
       bannerDismissed = false;
-      showNetBanner("offline", "Offline mode — viewing saved data", "Data will update automatically once your internet returns.", 0);
+      showNetBanner("offline", "Offline, last updated earlier", "Showing saved data. Changes queued offline will sync when connected.", 0);
       return;
     }
     if (slowInFlight > 0 || isWeakConnection()) {
@@ -299,27 +612,32 @@
     window.addEventListener("offline", () => {
       wasOffline = true;
       bannerDismissed = false;
-      showNetBanner("offline", "Offline mode — viewing saved data", "Data will update automatically once your internet returns.", 0);
+      showNetBanner("offline", "Offline, last updated earlier", "Showing saved data. Changes queued offline will sync when connected.", 0);
     });
     window.addEventListener("online", () => {
       bannerDismissed = false;
-      if (wasOffline || servedCachedOffline) {
-        wasOffline = false;
-        servedCachedOffline = false;
-        window.dispatchEvent(new CustomEvent("profit-back-online"));
-        if (userIsEditingForm()) {
-          showNetBanner("ok", "Back online", "Tap Refresh now to load the latest updates.", 0, true);
+      const hadOffline = wasOffline || servedCachedOffline;
+      wasOffline = false;
+      servedCachedOffline = false;
+      syncQueue().then(res => {
+        if (hadOffline) {
+          window.dispatchEvent(new CustomEvent("profit-back-online"));
+          if (res && res.synced > 0) {
+            showNetBanner("ok", "Back online", `Synced ${res.synced} pending item${res.synced === 1 ? "" : "s"}.`, 3500, false);
+          } else if (userIsEditingForm()) {
+            showNetBanner("ok", "Back online", "Tap Refresh now to load the latest updates.", 0, true);
+          } else {
+            showNetBanner("ok", "Back online", "Updating to the latest data...", 2500, false);
+            setTimeout(() => {
+              if (navigator.onLine !== false && !userIsEditingForm()) {
+                location.reload();
+              }
+            }, 900);
+          }
         } else {
-          showNetBanner("ok", "Back online", "Updating to the latest data...", 2500, false);
-          setTimeout(() => {
-            if (navigator.onLine !== false && !userIsEditingForm()) {
-              location.reload();
-            }
-          }, 900);
+          refreshConnectionHint();
         }
-      } else {
-        refreshConnectionHint();
-      }
+      });
     });
     const conn = typeof navigator !== "undefined" && (navigator.connection || navigator.mozConnection || navigator.webkitConnection);
     if (conn && typeof conn.addEventListener === "function") {
@@ -328,10 +646,16 @@
         refreshConnectionHint();
       });
     }
-    if (document.readyState === "loading") {
-      document.addEventListener("DOMContentLoaded", refreshConnectionHint);
-    } else {
+    const bootSync = () => {
       refreshConnectionHint();
+      if (typeof navigator === "undefined" || navigator.onLine !== false) {
+        setTimeout(() => { syncQueue().catch(() => {}); }, 900);
+      }
+    };
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", bootSync);
+    } else {
+      bootSync();
     }
   }
 
@@ -372,7 +696,7 @@
           if (!silent) {
             showNetBanner(
               "offline",
-              `Offline mode — saved data (${formatSavedAgo(cached.savedAt)})`,
+              `Offline, last updated ${formatUpdatedTime(cached.savedAt)}`,
               "Data will update automatically once your internet returns.",
               0
             );
@@ -382,6 +706,19 @@
         const offGetErr = new Error("You're offline and this data hasn't been saved yet. Reconnect to load it.");
         offGetErr.offline = true;
         throw offGetErr;
+      }
+      if (!options.skipQueue && isQueueableCheckinRequest(method, normPath)) {
+        let bodyObj = {};
+        try { bodyObj = options.body ? JSON.parse(options.body) : {}; } catch (_) {}
+        const rec = await queuePut({
+          kind: "checkin",
+          method: "POST",
+          path: "/" + normPath,
+          body: bodyObj,
+          summary: bodyObj.member_id ? `Check-in member #${bodyObj.member_id}` : bodyObj.qr_code ? "QR Check-in" : "Today's check-in"
+        });
+        showNetBanner("offline", "Pending sync", "Check-in saved offline and will sync automatically when online.", 5000);
+        return { queued: true, pending_sync: true, queue_id: rec.id, status: "pending_sync", detail: "Saved offline. Pending sync when online." };
       }
       if (!isLogoutCall) {
         showNetBanner("offline", "You're offline", "Reconnect to the internet to save changes.", 5000);
@@ -432,13 +769,26 @@
           if (!silent) {
             showNetBanner(
               "offline",
-              `Offline mode — saved data (${formatSavedAgo(cached.savedAt)})`,
+              `Offline, last updated ${formatUpdatedTime(cached.savedAt)}`,
               "Could not reach the server. Data will update automatically when connection returns.",
               0
             );
           }
           return cached.data;
         }
+      }
+      if (!options.skipQueue && isQueueableCheckinRequest(method, normPath) && !(err && err.name === "AbortError")) {
+        let bodyObj = {};
+        try { bodyObj = options.body ? JSON.parse(options.body) : {}; } catch (_) {}
+        const rec = await queuePut({
+          kind: "checkin",
+          method: "POST",
+          path: "/" + normPath,
+          body: bodyObj,
+          summary: bodyObj.member_id ? `Check-in member #${bodyObj.member_id}` : bodyObj.qr_code ? "QR Check-in" : "Today's check-in"
+        });
+        showNetBanner("offline", "Pending sync", "Check-in saved offline and will sync automatically when online.", 5000);
+        return { queued: true, pending_sync: true, queue_id: rec.id, status: "pending_sync", detail: "Saved offline. Pending sync when online." };
       }
       if (err && err.name === "AbortError") {
         showNetBanner("offline", "Connection timed out", "The server took too long to respond. Check your internet and try again.", 6000);
@@ -544,8 +894,192 @@
     return "";
   }
 
+  // ---- Web Push helper ----
+  function urlBase64ToUint8Array(base64String) {
+    const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
+    const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
+    const rawData = atob(base64);
+    const output = new Uint8Array(rawData.length);
+    for (let i = 0; i < rawData.length; i++) {
+      output[i] = rawData.charCodeAt(i);
+    }
+    return output;
+  }
+
+  async function waitForServiceWorkerReady() {
+    if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return null;
+    try {
+      const reg = await navigator.serviceWorker.getRegistration("/");
+      if (reg) return reg;
+      return await Promise.race([
+        navigator.serviceWorker.ready,
+        new Promise(res => setTimeout(() => res(null), 2500))
+      ]);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  const pushApi = {
+    isSupported() {
+      return typeof window !== "undefined" &&
+        "serviceWorker" in navigator &&
+        "PushManager" in window &&
+        "Notification" in window;
+    },
+    permission() {
+      return typeof Notification !== "undefined" ? Notification.permission : "denied";
+    },
+    async getSubscription() {
+      if (!pushApi.isSupported()) return null;
+      const reg = await waitForServiceWorkerReady();
+      if (!reg || !reg.pushManager) return null;
+      try { return await reg.pushManager.getSubscription(); } catch (_) { return null; }
+    },
+    async getEndpoint() {
+      const sub = await pushApi.getSubscription();
+      return sub ? sub.endpoint : "";
+    },
+    async getConfig() {
+      const endpoint = await pushApi.getEndpoint();
+      const q = endpoint ? `?endpoint=${encodeURIComponent(endpoint)}` : "";
+      const cfg = await request(`/push/config/${q}`, { silent: true });
+      if (cfg && cfg.language) {
+        try { localStorage.setItem(LANG_KEY, normalizeLang(cfg.language)); } catch (_) {}
+      }
+      return cfg;
+    },
+    async subscribe() {
+      if (!pushApi.isSupported()) {
+        throw new Error("Push notifications are not supported in this browser.");
+      }
+      if (typeof navigator !== "undefined" && navigator.onLine === false) {
+        throw new Error("Reconnect to the internet to enable notifications.");
+      }
+      const cfg = await request("/push/config/", { silent: true });
+      if (!cfg || !cfg.enabled || !cfg.public_key) {
+        throw new Error("Push notifications are not configured on this server yet.");
+      }
+      const perm = Notification.permission === "granted"
+        ? "granted"
+        : await Notification.requestPermission();
+      if (perm !== "granted") {
+        throw new Error("Notification permission was denied in your browser.");
+      }
+      const reg = await waitForServiceWorkerReady();
+      if (!reg || !reg.pushManager) {
+        throw new Error("Install ProFit over HTTPS to receive push notifications on this device.");
+      }
+      let sub = await reg.pushManager.getSubscription();
+      if (!sub) {
+        sub = await reg.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: urlBase64ToUint8Array(cfg.public_key)
+        });
+      }
+      const jsonSub = typeof sub.toJSON === "function" ? sub.toJSON() : sub;
+      await rawRequest("/push/subscribe/", {
+        method: "POST",
+        body: JSON.stringify({ subscription: jsonSub, language: getStoredLang() }),
+        silent: true,
+        skipQueue: true
+      });
+      try { localStorage.setItem("profit-push-prompt-dismissed", "1"); } catch (_) {}
+      window.dispatchEvent(new CustomEvent("profit-push-changed", { detail: { subscribed: true } }));
+      return { subscribed: true, endpoint: sub.endpoint };
+    },
+    async unsubscribe({ serverOnly = false } = {}) {
+      let endpoint = "";
+      try {
+        const sub = await pushApi.getSubscription();
+        if (sub) {
+          endpoint = sub.endpoint || "";
+          if (!serverOnly) await sub.unsubscribe().catch(() => {});
+        }
+      } catch (_) {}
+      if (typeof navigator === "undefined" || navigator.onLine !== false) {
+        try {
+          await rawRequest("/push/unsubscribe/", {
+            method: "POST",
+            body: JSON.stringify({ endpoint }),
+            silent: true,
+            skipQueue: true
+          });
+        } catch (_) {}
+      }
+      window.dispatchEvent(new CustomEvent("profit-push-changed", { detail: { subscribed: false } }));
+      return { subscribed: false, endpoint };
+    },
+    async maybePromptAfterLogin() {
+      if (!pushApi.isSupported()) return;
+      if (Notification.permission !== "default") return;
+      if (typeof navigator !== "undefined" && navigator.onLine === false) return;
+      try {
+        if (localStorage.getItem("profit-push-prompt-dismissed") === "1") return;
+      } catch (_) {}
+      const p = (location.pathname || "").toLowerCase();
+      if (/^(\/|\/welcome(\.html)?|\/login(\.html)?|\/join(\.html)?|\/forgot(\.html)?|\/faq(\.html)?|\/terms(\.html)?|\/privacy(\.html)?|\/onboarding(\.html)?)$/.test(p)) {
+        return;
+      }
+      let cfg;
+      try { cfg = await pushApi.getConfig(); } catch (_) { return; }
+      if (!cfg || !cfg.enabled || cfg.subscribed) return;
+      if (document.getElementById("pfPushPrompt") || !document.body) return;
+
+      const isTl = getStoredLang() === "tl";
+      const box = document.createElement("aside");
+      box.id = "pfPushPrompt";
+      box.setAttribute("role", "dialog");
+      box.setAttribute("aria-label", "Enable ProFit notifications");
+      box.innerHTML =
+        `<div class="pf-push-top">` +
+        `<span class="pf-push-ico" aria-hidden="true"><i class="fa-regular fa-bell"></i></span>` +
+        `<div class="pf-push-copy"><strong>${isTl ? "I-on ang ProFit notifications?" : "Turn on ProFit notifications?"}</strong>` +
+        `<span>${isTl ? "Makakuha ng alerts para sa membership, bayad, schedule, at announcements." : "Get alerts for membership expiry, payments, announcements, and schedule changes."}</span></div>` +
+        `</div>` +
+        `<div class="pf-push-actions">` +
+        `<button type="button" class="pf-push-later">${isTl ? "Mamaya na" : "Not now"}</button>` +
+        `<button type="button" class="pf-push-yes">${isTl ? "I-enable" : "Allow alerts"}</button>` +
+        `</div>`;
+      document.body.appendChild(box);
+      box.querySelector(".pf-push-later").addEventListener("click", () => {
+        try { localStorage.setItem("profit-push-prompt-dismissed", "1"); } catch (_) {}
+        box.remove();
+      });
+      const yesBtn = box.querySelector(".pf-push-yes");
+      yesBtn.addEventListener("click", async () => {
+        yesBtn.disabled = true;
+        yesBtn.textContent = isTl ? "Sinisave..." : "Enabling...";
+        try {
+          await pushApi.subscribe();
+          box.remove();
+        } catch (err) {
+          yesBtn.disabled = false;
+          yesBtn.textContent = isTl ? "Subukan uli" : "Try again";
+          const copy = box.querySelector(".pf-push-copy span");
+          if (copy && err && err.message) copy.textContent = err.message;
+        }
+      });
+    }
+  };
+
   window.ProFitAPI = {
     request, busy, validateRealEmail, clearOfflineData, registerServiceWorker,
+    syncQueue,
+    queue: {
+      enqueue: queuePut,
+      list: queueList,
+      remove: queueRemove,
+      clearScope: queueClearScope,
+      sync: syncQueue
+    },
+    drafts,
+    lang: {
+      get: getStoredLang,
+      set: setStoredLang,
+      normalize: normalizeLang
+    },
+    push: pushApi,
     isOffline: () => typeof navigator !== "undefined" && navigator.onLine === false,
     get: (path, options) => request(path, options),
     post: (path, data, options) => request(path, { ...options, method: "POST", body: JSON.stringify(data || {}) }),

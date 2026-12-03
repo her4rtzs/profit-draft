@@ -14,7 +14,7 @@
     rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"
     crossorigin="anonymous">
-  <script src="api.js?v=7"></script>
+  <script src="api.js?v=9"></script>
   <style>
     :root {
       --gold: #F5C518;
@@ -1529,11 +1529,27 @@
         submit.textContent = busy ? 'Signing in…' : 'Sign in';
       }
 
+      function syncOfflineAuthBanner() {
+        if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+          message("You're offline. Connect to Wi-Fi or mobile data to sign in.", true);
+        } else {
+          const box = $('authMessage');
+          if (box && /You're offline/i.test(box.textContent || '')) box.hidden = true;
+        }
+      }
+      window.addEventListener('offline', syncOfflineAuthBanner);
+      window.addEventListener('online', syncOfflineAuthBanner);
+      syncOfflineAuthBanner();
+
       form.addEventListener('submit', async e => {
         e.preventDefault();
         $('identityError').textContent = '';
         $('passwordError').textContent = '';
         $('authMessage').hidden = true;
+        if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+          message("You're offline. Connect to Wi-Fi or mobile data to sign in.", true);
+          return;
+        }
         const identity = $('identity').value.trim(), password = pwEl.value;
         if (!identity) { $('identityError').textContent = 'Enter your email or username.'; $('identity').focus(); return; }
         if (identity.includes('@') && window.ProFitAPI?.validateRealEmail) {
@@ -1568,6 +1584,7 @@
             if (home) {
               sessionStorage.setItem('profit-verified-session', JSON.stringify(user));
               sessionStorage.setItem('pf-auth-just-logged-in', '1');
+              try { localStorage.setItem('profit-offline-user', JSON.stringify(user)); } catch (_) { }
               location.replace(loginResult.redirect || home);
             } else {
               message('Your account role could not be verified. Contact the gym administrator.', true);
@@ -1575,14 +1592,22 @@
             }
           }
         } catch (err) {
-          message(err.status === 401 ? 'Those sign-in details were not accepted. Check them and try again.' : err.message || 'Sign-in is currently unavailable.', true);
+          const isOffline = (typeof navigator !== 'undefined' && navigator.onLine === false) || err?.offline || (!err?.status && /fetch|network/i.test(String(err?.message || '')));
+          message(
+            isOffline
+              ? "You're offline. Connect to Wi-Fi or mobile data to sign in."
+              : err.status === 401
+                ? 'Those sign-in details were not accepted. Check them and try again.'
+                : err.message || 'Sign-in is currently unavailable.',
+            true
+          );
           setBusy(false);
           pwEl.value = '';
         }
       });
     })();
   </script>
-  <script src="google-auth.js?v=8"></script>
+  <script src="google-auth.js?v=9"></script>
   <script src="portal-fx.js?v=2"></script>
   <script src="site-footer.js?v=14" defer></script>
 </body>

@@ -34,3 +34,35 @@ class Notification(models.Model):
 
     def __str__(self):
         return f"Notification<{self.pk} {self.kind} for {self.recipient_id}>"
+
+
+class PushSubscription(models.Model):
+    """Stores one browser/device Web Push subscription belonging to a user."""
+
+    class Language(models.TextChoices):
+        ENGLISH = "en", "English"
+        TAGLISH = "tl", "Taglish"
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="push_subscriptions",
+    )
+    endpoint = models.TextField(unique=True)
+    p256dh = models.TextField()
+    auth = models.TextField()
+    language = models.CharField(
+        max_length=10,
+        choices=Language.choices,
+        default=Language.ENGLISH,
+    )
+    user_agent = models.CharField(max_length=255, blank=True, default="")
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-updated_at", "-id"]
+        indexes = [models.Index(fields=["user"], name="push_sub_user_idx")]
+
+    def __str__(self):
+        return f"PushSubscription<{self.pk} user={self.user_id} lang={self.language}>"

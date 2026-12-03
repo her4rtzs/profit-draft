@@ -4383,3 +4383,15 @@ Push the "Start your free 7-day trial..." subtitle down on the installed PWA wel
 - Verified with `python manage.py check` (passed with pre-existing `staticfiles.W004`) and `DATABASE_URL="sqlite:///:memory:" python manage.py test profit.tests.test_installable profit.tests.test_clean_urls profit.tests.test_mobile_css` (22/22 passed; `ruff` not installed in environment).
 ### Decision-log skill
 Use `dvh` instead of `%` for shared CSS variables used by both `position: absolute` elements and flex spacers inside `min-height: 100dvh` containers so their positions never diverge.
+
+
+## 2026-12-03 21:57 (Asia/Manila): Full repository audit for duplicate and unused files
+### What I asked for
+Inspect all files in the repository and identify duplicate files and unused files.
+### What the agent decided and why
+- Scanned all 478 non-secret workspace files (skipping `.git`, `.venv`, `__pycache__`, and `.env*`) using byte-exact SHA-256 hashing, AST Python import tracing, HTML/CSS/JS asset link scanning, and test cross-checks, without modifying or deleting any code or assets.
+- Identified exact duplicates (`web/assets/img/logo.jpg` vs `web/logo.jpg`, `templates/403.html` vs `templates/404.html`), duplicate/superseded PWA icons (`web/icons/*` replaced by `static/icons/*`), a 3.29 MB tracked snapshot archive (`profit-updated.zip`), four 0-byte duplicate decision filenames in `docs/`, one 0-byte unlinked note in `docs/05 - Decisions/`, and an empty tracked `audit_ui.sqlite3`.
+- Identified unused web assets (`web/img/header-gym-art.jpg`, `web/pf-controls.css`, `web/trainers.css`, and five bundled CSS source files never loaded directly: `layout-fixes.css`, `legal.css`, `member-portal.css`, `sidebar-pro.css`, `staff-design.css`) while distinguishing the eight source CSS files still loaded directly by `web/member-home.html` and the `profit/views.py` `is_file()` dependency on `web/trainer-portal.html` so nothing breaks if cleaned up later.
+- Flagged low-impact unused/fallback backend and template files (`static/vendor/lucide/{lock,log-in,mail}.svg`, `static/vendor/.gitkeep`, `AUDIT.md`, `CHANGES-phase11.md`, `supabase/announcements_migration.sql`, `verify_announcements.py`, `templates/403.html`, `templates/404.html`, `templates/home.html`, `apps/billing/services.py`, `profit/asgi.py`) with clear keep-vs-delete guidance.
+### Decision-log skill
+Before calling any file "unused", check both direct links and indirect runtime guards (like `Path.is_file()` route checks, generated CSS bundles that have drifted from source files, and test assertions) so cleanup never breaks redirects, tests, or legacy pages.

@@ -33,6 +33,67 @@
   });
   window.addEventListener("profit:theme-changed", syncDarkUI);
 
+  // ---- Push Notifications toggle ----
+  const pushInput = $("prefPush");
+  const pushHint = $("prefPushHint");
+  if (pushInput && window.ProFitAPI?.push) {
+    const pushApi = window.ProFitAPI.push;
+    const syncPush = async () => {
+      if (!pushApi.isSupported()) {
+        pushInput.disabled = true;
+        if (pushHint) pushHint.textContent = "Push notifications require a supported HTTPS browser or installed app.";
+        return;
+      }
+      try {
+        const cfg = await pushApi.getConfig();
+        if (!cfg || !cfg.enabled) {
+          pushInput.disabled = true;
+          if (pushHint) pushHint.textContent = "Push notifications are not enabled on this server yet.";
+          return;
+        }
+        const sub = await pushApi.getSubscription();
+        pushInput.checked = Boolean(sub && cfg.subscribed);
+        if (pushApi.permission() === "denied") {
+          if (pushHint) pushHint.textContent = "Blocked in browser settings. Allow notifications in site settings.";
+        } else {
+          if (pushHint) pushHint.textContent = pushInput.checked
+            ? "Active on this device (payments, expiry, announcements & schedule updates)."
+            : "Receive app alerts on this device even when ProFit is closed";
+        }
+      } catch { /* ignore offline config lookup */ }
+    };
+    syncPush();
+    window.addEventListener("profit-auth-ready", syncPush);
+    pushInput.addEventListener("change", async () => {
+      pushInput.disabled = true;
+      try {
+        if (pushInput.checked) {
+          await pushApi.subscribe();
+          flash("Push notifications enabled on this device.", false);
+        } else {
+          await pushApi.unsubscribe();
+          flash("Push notifications turned off for this device.", false);
+        }
+      } catch (err) {
+        pushInput.checked = !pushInput.checked;
+        flash(err?.message || "Could not update push notifications.", true);
+      } finally {
+        pushInput.disabled = false;
+        syncPush();
+      }
+    });
+  }
+
+  // ---- Notification Language selector ----
+  const langSelect = $("prefLang");
+  if (langSelect && window.ProFitAPI?.lang) {
+    langSelect.value = window.ProFitAPI.lang.get();
+    langSelect.addEventListener("change", async () => {
+      const next = await window.ProFitAPI.lang.set(langSelect.value);
+      flash(`Notification language set to ${next === "tl" ? "Taglish" : "English"}.`, false);
+    });
+  }
+
   // ---- Unread Badge toggle ----
   const badgeInput = $("prefBadge");
   if (badgeInput) {

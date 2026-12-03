@@ -207,3 +207,35 @@ class OfflineSupportTests(TestCase):
         auth_src = (WEB / "auth.js").read_text(encoding="utf-8")
         self.assertIn("clearOfflineData", auth_src)
         self.assertIn("profit-offline-user", auth_src)
+        self.assertIn("profit-last-route-v1", auth_src)
+
+    def test_offline_queue_drafts_resume_and_push_contracts(self):
+        sw_src = (WEB / "sw.js").read_text(encoding="utf-8")
+        self.assertIn("self.addEventListener('push'", sw_src)
+        self.assertIn("self.addEventListener('notificationclick'", sw_src)
+        self.assertIn("'/logo.jpg'", sw_src)
+
+        api_src = (WEB / "api.js").read_text(encoding="utf-8")
+        self.assertIn("Offline, last updated", api_src)
+        self.assertIn("profit_offline_v1", api_src)
+        self.assertIn("Pending sync", api_src)
+        self.assertIn("/push/subscribe/", api_src)
+
+        tabs_src = (WEB / "member-tabs.js").read_text(encoding="utf-8")
+        self.assertIn("mbPrefPush", tabs_src)
+        self.assertIn("mbPrefLang", tabs_src)
+        self.assertIn("Pending sync", tabs_src)
+        self.assertIn("member-diary", tabs_src)
+        self.assertIn("member-weight", tabs_src)
+
+        staff_settings = (WEB / "settings.html").read_text(encoding="utf-8")
+        trainer_settings = (WEB / "trainer" / "settings.html").read_text(encoding="utf-8")
+        self.assertIn('id="prefPush"', staff_settings)
+        self.assertIn('id="prefLang"', staff_settings)
+        self.assertIn('id="prefTrainerPush"', trainer_settings)
+        self.assertIn('id="prefTrainerLang"', trainer_settings)
+
+        login_html = (WEB / "login.html").read_text(encoding="utf-8")
+        join_html = (WEB / "join.html").read_text(encoding="utf-8")
+        self.assertIn("You're offline. Connect to Wi-Fi or mobile data to sign in.", login_html)
+        self.assertIn("You're offline. Connect to Wi-Fi or mobile data to create an account.", join_html)

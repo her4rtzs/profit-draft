@@ -16,9 +16,9 @@ const IS_LOCAL_DEV =
     self.location.hostname === '127.0.0.1' ||
     self.location.hostname === '[::1]');
 
-const ASSETS_CACHE = 'profit-assets-v60';
+const ASSETS_CACHE = 'profit-assets-v61';
 const PAGES_CACHE = 'profit-pages-v2';
-const PUBLIC_PAGES_CACHE = 'profit-public-pages-v5';
+const PUBLIC_PAGES_CACHE = 'profit-public-pages-v6';
 const KEEP_CACHES = new Set([ASSETS_CACHE, PAGES_CACHE, PUBLIC_PAGES_CACHE]);
 
 const PUBLIC_PATHS = new Set([
@@ -47,8 +47,19 @@ const CORE_ASSETS = [
   '/config.js',
   '/api.js',
   '/auth.js',
+  '/pf-common.js',
+  '/pf-controls.js',
   '/site-footer.js',
-  '/pf-system.css'
+  '/pf-system.css',
+  '/mobile.css',
+  '/member-shell.css',
+  '/member-shell.js',
+  '/member-tabs.js',
+  '/notifications-live.js',
+  '/assets/css/staff.css',
+  '/trainer/trainer.css',
+  '/trainer/trainer.js',
+  '/static/js/install-help.js'
 ];
 
 const STATIC_EXT_RE = /\.(?:css|js|mjs|png|jpe?g|gif|svg|webp|ico|woff2?|ttf|eot|webmanifest)$/i;
@@ -232,22 +243,19 @@ async function handleNavigation(request, url) {
 
 async function handleStaticAsset(request) {
   const cache = await caches.open(ASSETS_CACHE);
-  const cached = await cache.match(request);
-  const networkPromise = fetch(request)
-    .then((response) => {
-      if (response && (response.ok || response.type === 'opaque')) {
-        cache.put(request, response.clone()).catch(() => { });
-      }
-      return response;
-    })
-    .catch(() => null);
-
+  const cached = await cache.match(request, { ignoreSearch: false }) || await cache.match(request, { ignoreSearch: true });
   if (cached) {
     return cached;
   }
-  const fresh = await networkPromise;
-  if (fresh) return fresh;
-  return new Response('', { status: 503, statusText: 'Offline' });
+  try {
+    const response = await fetch(request);
+    if (response && (response.ok || response.type === 'opaque')) {
+      cache.put(request, response.clone()).catch(() => { });
+    }
+    return response;
+  } catch (_) {
+    return new Response('', { status: 503, statusText: 'Offline' });
+  }
 }
 
 self.addEventListener('fetch', (event) => {
@@ -277,10 +285,60 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Same-origin static assets and allowed CDN stylesheets/fonts/scripts: Stale-While-Revalidate.
+  // Same-origin static assets and allowed CDN stylesheets/fonts/scripts: Cache-First.
   const isSameOriginAsset = url.origin === self.location.origin && STATIC_EXT_RE.test(url.pathname);
   const isAllowedCdn = CDN_HOSTS.has(url.hostname);
   if (isSameOriginAsset || isAllowedCdn) {
     event.respondWith(handleStaticAsset(request));
   }
+});
+
+// ---- Web Push Notifications ----
+self.addEventListener('push', (event) => {
+  let payload = {};
+  try {
+    payload = event.data ? event.data.json() : {};
+  } catch (_) {
+    try {
+      payload = { body: event.data ? event.data.text() : '' };
+    } catch (__) {
+      payload = {};
+    }
+  }
+  const title = payload.title || 'ProFit';
+  const body = payload.body || 'New update in ProFit.';
+  const targetUrl = payload.url || '/dashboard';
+  const options = {
+    body,
+    icon: payload.icon || '/logo.jpg',
+    badge: payload.badge || '/static/icons/icon-192.png',
+    tag: payload.tag || 'profit-push',
+    renotify: true,
+    data: { url: targetUrl }
+  };
+  event.waitUntil(self.registration.showNotification(title, options));
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const targetUrl = (event.notification.data && event.notification.data.url) || '/dashboard';
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windowClients) => {
+      for (let i = 0; i < windowClients.length; i++) {
+        const client = windowClients[i];
+        if (client.url && client.url.startsWith(self.location.origin) && 'focus' in client) {
+          return client.focus().then((focused) => {
+            if (focused && 'navigate' in focused) {
+              return focused.navigate(targetUrl).catch(() => focused);
+            }
+            return focused;
+          });
+        }
+      }
+      if (self.clients.openWindow) {
+        return self.clients.openWindow(targetUrl);
+      }
+      return undefined;
+    })
+  );
 });

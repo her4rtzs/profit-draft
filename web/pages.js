@@ -331,7 +331,7 @@
                 const m = DB.member(c.memberId);
                 return m ? `
                 <tr>
-                    <td>${c.time}</td>
+                    <td>${c.time}${c.pendingSync ? ' <span class="pf-sync-badge">Pending sync</span>' : ""}</td>
                     <td>${memberCell(m)}</td>
                     <td>${fmtShort(m.end)}</td>
                     <td>${badge(m)}</td>
@@ -356,21 +356,32 @@
             if (statusOf(m).key === "expired") { toast(`${m.name}'s membership has expired. Renew it first.`); return { ok: false, message: `${m.name}'s membership has expired.` }; }
             if (todays().some(c => c.memberId === m.id)) { toast(`${m.name} already checked in today`); return { ok: false, message: `${m.name} already checked in today.` }; }
 
+            let queuedRes = null;
             try {
-                await window.ProFitAPI.post("/staff/attendance/check-in/", { member_id: m.serverId });
+                queuedRes = await window.ProFitAPI.post("/staff/attendance/check-in/", { member_id: m.serverId });
             } catch (err) {
                 const msg = err.message || "Check-in failed";
                 toast(msg);
                 return { ok: false, message: msg };
             }
-            DB.checkins.push({ date: TODAY, time: nowTime(), memberId: m.id });
+            const isQueued = Boolean(queuedRes && queuedRes.queued);
+            DB.checkins.push({ date: TODAY, time: nowTime(), memberId: m.id, pendingSync: isQueued });
             m.checkins++;
             DB.save();
             input.value = "";
             draw();
-            toast(`${m.name} checked in`);
-            return { ok: true, message: `${m.name} checked in!` };
+            toast(isQueued ? `${m.name} saved offline (Pending sync)` : `${m.name} checked in`);
+            return { ok: true, message: isQueued ? `${m.name} queued offline (Pending sync)` : `${m.name} checked in!` };
         };
+
+        window.addEventListener("profit-queue-synced", () => {
+            let changed = false;
+            DB.checkins.forEach(c => {
+                if (c.pendingSync) { c.pendingSync = false; changed = true; }
+            });
+            if (changed) DB.save();
+            if (typeof draw === "function") draw();
+        });
 
         $("#ciBtn").addEventListener("click", () => checkIn());
         input.addEventListener("keydown", e => { if (e.key === "Enter") checkIn(); });

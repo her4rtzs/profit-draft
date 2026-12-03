@@ -273,6 +273,7 @@
             ${x.minutes ? `<span class="pp-chip"><i class="fa-regular fa-clock" aria-hidden="true"></i> ${x.minutes < 60 ? `${x.minutes} min` : `${Math.floor(x.minutes / 60)} hr${x.minutes % 60 ? ` ${x.minutes % 60} min` : ""}`}</span>` : ""}
             ${mood ? `<span class="pp-chip pp-chip-mood">${mood.emoji} ${mood.label}</span>` : ""}
             ${count ? `<span class="pp-chip"><i class="fa-regular fa-image" aria-hidden="true"></i> ${count}</span>` : ""}
+            ${x.pendingSync ? `<span class="pf-sync-badge"><i class="fa-solid fa-clock" aria-hidden="true"></i> Pending sync</span>` : ""}
           </div>
         </div>
         <div class="pp-entry-actions">
@@ -344,7 +345,7 @@
     setBusy(false);
     paintPhotos();
   }
-  function resetDiaryForm() {
+  function resetDiaryForm(clearDraft = false) {
     editingId = null;
     photos.forEach(p => { if (p.kind === "new") URL.revokeObjectURL(p.url); });
     photos = []; removedIds = [];
@@ -361,6 +362,7 @@
     photoError("");
     paintPhotos();
     setBusy(false);
+    if (clearDraft) window.ProFitAPI?.drafts?.clear("member-diary");
   }
   let mood = null, activity = null;
   // Training time is entered as hours + minutes but stored as one number, so
@@ -420,17 +422,29 @@
         if (p.kind === "saved") ids.push(p.id);
         else { const id = await media.save(p.blob); created.push(id); ids.push(id); }
       }
-      const entry = { id: editingId || uid(), date, title: title || "Untitled day", mood, activity: activity || "", minutes, notes, photos: ids, updated: Date.now() };
+      const isOfflineNow = Boolean(window.ProFitAPI?.isOffline?.());
+      const entry = { id: editingId || uid(), date, title: title || "Untitled day", mood, activity: activity || "", minutes, notes, photos: ids, pendingSync: isOfflineNow, updated: Date.now() };
       const previous = state.diary;
       state.diary = editingId ? state.diary.map(x => (x.id === editingId ? entry : x)) : [entry, ...state.diary];
       if (!persist()) { state.diary = previous; throw new Error("Could not save the entry."); }
+      if (isOfflineNow && window.ProFitAPI?.queue?.enqueue) {
+        await window.ProFitAPI.queue.enqueue({
+          id: "q-act-" + entry.id,
+          kind: "activity",
+          method: "POST",
+          path: "/member/activity",
+          body: { id: entry.id, date: entry.date, title: entry.title },
+          localId: entry.id,
+          summary: entry.title
+        }).catch(() => { });
+      }
       for (const id of removedIds) await media.remove(id).catch(() => { });
       const wasEditing = !!editingId;
-      resetDiaryForm();
+      resetDiaryForm(true);
       renderDiary();
       initMemberCalendar();
       window.__pfRedrawSchedule?.();
-      toast(wasEditing ? "Entry updated. Nice work ✨" : "Entry saved. That's a W 🏆");
+      toast(isOfflineNow ? "Activity saved offline (Pending sync)." : (wasEditing ? "Entry updated. Nice work ✨" : "Entry saved. That's a W 🏆"));
     } catch (err) {
       for (const id of created) await media.remove(id).catch(() => { });
       toast(err.message || "This entry could not be saved.", true);
@@ -465,9 +479,21 @@
     $("diaryDate").value = todayISO();
     $("diaryDate").max = todayISO();
 
+    const saveDiaryDraft = () => {
+      if (editingId) return;
+      window.ProFitAPI?.drafts?.save("member-diary", {
+        date: $("diaryDate")?.value || todayISO(),
+        hours: $("diaryHours")?.value || "0",
+        minutes: $("diaryMinutes")?.value || "0",
+        title: $("diaryTitle")?.value || "",
+        notes: $("diaryNotes")?.value || "",
+        activity,
+        mood
+      });
+    };
     $("diaryMinuteChips").addEventListener("click", e => {
       const b = e.target.closest("[data-minutes]");
-      if (b) setDuration(b.dataset.minutes);
+      if (b) { setDuration(b.dataset.minutes); saveDiaryDraft(); }
     });
     $("diaryQuick").addEventListener("click", e => {
       const b = e.target.closest("[data-quick]");
@@ -475,19 +501,28 @@
       const input = $("diaryTitle");
       if (input.value.trim() && input.value.trim() !== b.dataset.quick) return toast("Clear the title first to swap the vibe.", true);
       input.value = b.dataset.quick;
+      saveDiaryDraft();
       input.focus({ preventScroll: true });
     });
     $("diaryActivity").addEventListener("click", e => {
       const b = e.target.closest("[data-activity]");
-      if (b) setActivity(activity === b.dataset.activity ? null : b.dataset.activity);
+      if (b) { setActivity(activity === b.dataset.activity ? null : b.dataset.activity); saveDiaryDraft(); }
     });
     $("diaryMoods").addEventListener("click", e => {
       const b = e.target.closest("[data-mood]");
       if (!b) return;
       const i = Number(b.dataset.mood);
       setMood(mood === i ? null : i);
+      saveDiaryDraft();
     });
-    $("diaryNotes").addEventListener("input", () => { $("diaryCount").textContent = `${$("diaryNotes").value.length} / 2000`; });
+    ["diaryDate", "diaryHours", "diaryMinutes", "diaryTitle"].forEach(id => {
+      $(id)?.addEventListener("input", saveDiaryDraft);
+      $(id)?.addEventListener("change", saveDiaryDraft);
+    });
+    $("diaryNotes").addEventListener("input", () => {
+      $("diaryCount").textContent = `${$("diaryNotes").value.length} / 2000`;
+      saveDiaryDraft();
+    });
     $("diaryPhotos").addEventListener("change", e => { addFiles(e.target.files); e.target.value = ""; });
     const drop = $("diaryDrop");
     ["dragenter", "dragover"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add("is-over"); }));
@@ -505,7 +540,7 @@
       paintPhotos();
     });
     form.addEventListener("submit", saveEntry);
-    $("diaryCancel").addEventListener("click", resetDiaryForm);
+    $("diaryCancel").addEventListener("click", () => resetDiaryForm(true));
     $("diarySearch").addEventListener("input", e => { search = e.target.value; renderDiary(); });
 
     $("diaryBanner").addEventListener("click", e => {
@@ -528,7 +563,20 @@
       if (act.dataset.entryAction === "edit") startEdit(entry);
       if (act.dataset.entryAction === "delete") deleteEntry(entry);
     });
-    resetDiaryForm();
+    resetDiaryForm(false);
+    const diaryDraft = window.ProFitAPI?.drafts?.load("member-diary");
+    if (diaryDraft) {
+      if (diaryDraft.date) $("diaryDate").value = diaryDraft.date;
+      if (diaryDraft.hours != null) $("diaryHours").value = diaryDraft.hours;
+      if (diaryDraft.minutes != null) $("diaryMinutes").value = diaryDraft.minutes;
+      if (diaryDraft.title) $("diaryTitle").value = diaryDraft.title;
+      if (diaryDraft.notes) {
+        $("diaryNotes").value = diaryDraft.notes;
+        $("diaryCount").textContent = `${diaryDraft.notes.length} / 2000`;
+      }
+      if (diaryDraft.activity) setActivity(diaryDraft.activity);
+      if (diaryDraft.mood != null) setMood(diaryDraft.mood);
+    }
     renderDiary();
   }
 
@@ -619,7 +667,7 @@
           const sign = diff > 0 ? "+" : "";
           deltaHtml = `<small class="mb-weight-delta ${cls}">${sign}${diff.toFixed(1)}</small>`;
         }
-        return `<div class="pp-mini-row"><span>${esc(fmt(w.date))}</span><div class="mb-weight-val"><strong>${round1(kgTo(w.kg, units.logWeight))} ${units.logWeight}</strong>${deltaHtml}</div><button type="button" class="pp-icon-btn" data-del-weight="${esc(w.date)}" aria-label="Delete ${esc(fmt(w.date))} entry"><i class="fa-solid fa-xmark"></i></button></div>`;
+        return `<div class="pp-mini-row"><span>${esc(fmt(w.date))}${w.pendingSync ? ' <span class="pf-sync-badge">Pending sync</span>' : ""}</span><div class="mb-weight-val"><strong>${round1(kgTo(w.kg, units.logWeight))} ${units.logWeight}</strong>${deltaHtml}</div><button type="button" class="pp-icon-btn" data-del-weight="${esc(w.date)}" aria-label="Delete ${esc(fmt(w.date))} entry"><i class="fa-solid fa-xmark"></i></button></div>`;
       }).join("")
       : '<p class="pp-muted" style="padding:14px 12px;margin:0">No weight entries yet.</p>';
     $("goalList").innerHTML = state.goals.length
@@ -706,16 +754,34 @@
       if (g !== null && (g < 20 || g > 300)) return toast("Goal weight should be between 20 and 300 kg.", true);
       if (t && t < todayISO()) return toast("Target date should be today or later.", true);
       state.height = h === null ? null : round1(h); state.goalWeight = g === null ? null : round1(g); state.targetDate = t;
-      if (persist()) { paintGoalWeight(); renderHealth(); toast("Health profile saved."); }
+      if (persist()) { window.ProFitAPI?.drafts?.clear("member-health"); paintGoalWeight(); renderHealth(); toast("Health profile saved."); }
     });
-    $("weightForm").addEventListener("submit", e => {
+    $("weightForm").addEventListener("submit", async e => {
       e.preventDefault();
       const date = $("weightDate").value;
       const kg = $("weightKg").value ? toKg(Number($("weightKg").value), lUnit.value) : NaN;
       if (!date) return toast("Choose a date for this weight.", true);
       if (!(kg >= 20 && kg <= 300)) return toast(lUnit.value === "lb" ? "Enter a weight between 44 and 660 lb." : "Enter a weight between 20 and 300 kg.", true);
-      state.weights = [...state.weights.filter(w => w.date !== date), { date, kg: round1(kg) }].sort((a, b) => a.date.localeCompare(b.date));
-      if (persist()) { $("weightKg").value = ""; renderHealth(); toast("Weight logged."); }
+      const isOff = Boolean(window.ProFitAPI?.isOffline?.());
+      const rounded = round1(kg);
+      state.weights = [...state.weights.filter(w => w.date !== date), { date, kg: rounded, pendingSync: isOff }].sort((a, b) => a.date.localeCompare(b.date));
+      if (persist()) {
+        window.ProFitAPI?.drafts?.clear("member-weight");
+        if (isOff && window.ProFitAPI?.queue?.enqueue) {
+          await window.ProFitAPI.queue.enqueue({
+            id: "q-wt-" + date,
+            kind: "weight",
+            method: "PATCH",
+            path: "/member/me/",
+            body: { date, kg: rounded },
+            localId: date,
+            summary: `Weight ${rounded} kg (${date})`
+          }).catch(() => { });
+        }
+        $("weightKg").value = "";
+        renderHealth();
+        toast(isOff ? "Weight saved offline (Pending sync)." : "Weight logged.");
+      }
     });
     $("weightList").addEventListener("click", e => {
       const b = e.target.closest("[data-del-weight]");
@@ -728,8 +794,62 @@
       const text = $("goalText").value.trim();
       if (!text) return toast("Write your goal first.", true);
       state.goals = [{ id: uid(), text, due: $("goalDue").value || "", done: false }, ...state.goals];
-      if (persist()) { $("goalText").value = ""; $("goalDue").value = ""; renderHealth(); toast("Goal added."); }
+      if (persist()) {
+        window.ProFitAPI?.drafts?.clear("member-goal");
+        $("goalText").value = ""; $("goalDue").value = ""; renderHealth(); toast("Goal added.");
+      }
     });
+    const saveHealthDrafts = () => {
+      window.ProFitAPI?.drafts?.save("member-health", {
+        h: $("healthHeight")?.value || "",
+        hIn: $("healthHeightIn")?.value || "",
+        g: $("healthGoalWeight")?.value || "",
+        t: $("healthTarget")?.value || ""
+      });
+    };
+    ["healthHeight", "healthHeightIn", "healthGoalWeight", "healthTarget"].forEach(id => {
+      $(id)?.addEventListener("input", saveHealthDrafts);
+      $(id)?.addEventListener("change", saveHealthDrafts);
+    });
+    const saveWeightDraft = () => {
+      window.ProFitAPI?.drafts?.save("member-weight", {
+        date: $("weightDate")?.value || "",
+        kg: $("weightKg")?.value || "",
+        bcKg: $("bcWeightInput")?.value || ""
+      });
+    };
+    ["weightDate", "weightKg", "bcWeightInput"].forEach(id => {
+      $(id)?.addEventListener("input", saveWeightDraft);
+      $(id)?.addEventListener("change", saveWeightDraft);
+    });
+    const saveGoalDraft = () => {
+      window.ProFitAPI?.drafts?.save("member-goal", {
+        text: $("goalText")?.value || "",
+        due: $("goalDue")?.value || ""
+      });
+    };
+    ["goalText", "goalDue"].forEach(id => {
+      $(id)?.addEventListener("input", saveGoalDraft);
+      $(id)?.addEventListener("change", saveGoalDraft);
+    });
+    const hd = window.ProFitAPI?.drafts?.load("member-health");
+    if (hd) {
+      if (hd.h !== undefined && $("healthHeight")) $("healthHeight").value = hd.h;
+      if (hd.hIn !== undefined && $("healthHeightIn")) $("healthHeightIn").value = hd.hIn;
+      if (hd.g !== undefined && $("healthGoalWeight")) $("healthGoalWeight").value = hd.g;
+      if (hd.t !== undefined && $("healthTarget")) $("healthTarget").value = hd.t;
+    }
+    const wd = window.ProFitAPI?.drafts?.load("member-weight");
+    if (wd) {
+      if (wd.date && $("weightDate")) $("weightDate").value = wd.date;
+      if (wd.kg && $("weightKg")) $("weightKg").value = wd.kg;
+      if (wd.bcKg && $("bcWeightInput")) $("bcWeightInput").value = wd.bcKg;
+    }
+    const gd = window.ProFitAPI?.drafts?.load("member-goal");
+    if (gd) {
+      if (gd.text && $("goalText")) $("goalText").value = gd.text;
+      if (gd.due && $("goalDue")) $("goalDue").value = gd.due;
+    }
     $("goalList").addEventListener("click", e => {
       const row = e.target.closest("[data-goal]");
       if (!row) return;
@@ -1022,8 +1142,29 @@
   function bindProfile(root) {
     const form = root.querySelector("#profileForm");
     const dirty = root.querySelector("#profileDirty");
-    form.addEventListener("input", () => { dirty.hidden = false; });
-    root.querySelector("#profileDiscard").addEventListener("click", renderProfile);
+    const draftProf = window.ProFitAPI?.drafts?.load("member-profile");
+    if (draftProf) {
+      if (draftProf.name != null && form.pfName) form.pfName.value = draftProf.name;
+      if (draftProf.phone != null && form.pfPhone) form.pfPhone.value = draftProf.phone;
+      if (draftProf.address != null && form.pfAddress) form.pfAddress.value = draftProf.address;
+      if (draftProf.emergencyName != null && form.pfEmgName) form.pfEmgName.value = draftProf.emergencyName;
+      if (draftProf.emergencyPhone != null && form.pfEmgPhone) form.pfEmgPhone.value = draftProf.emergencyPhone;
+      dirty.hidden = false;
+    }
+    form.addEventListener("input", () => {
+      dirty.hidden = false;
+      window.ProFitAPI?.drafts?.save("member-profile", {
+        name: form.pfName?.value || "",
+        phone: form.pfPhone?.value || "",
+        address: form.pfAddress?.value || "",
+        emergencyName: form.pfEmgName?.value || "",
+        emergencyPhone: form.pfEmgPhone?.value || ""
+      });
+    });
+    root.querySelector("#profileDiscard").addEventListener("click", () => {
+      window.ProFitAPI?.drafts?.clear("member-profile");
+      renderProfile();
+    });
     form.addEventListener("submit", async e => {
       e.preventDefault();
       const m = profileMember();
@@ -1078,6 +1219,7 @@
         const profSub = $("mbStProfSub");
         if (profSub) profSub.textContent = `${v.name} · ${v.email}`;
         toast("Profile updated.");
+        window.ProFitAPI?.drafts?.clear("member-profile");
         renderProfile();
       } catch (err) {
         toast(err.message || "Could not save your profile.", true);
@@ -1498,7 +1640,7 @@
       card.innerHTML = `<div class="pp-card-head"><div><h3>${esc(fmt(selected))}</h3><p class="pp-muted">${esc(DOW_LABEL[parseISO(selected).getDay()])}</p></div></div>` +
         (personal.length ? `<div class="pp-class-list">${personal.map(p => `<div class="pp-class-row is-mine">
             <span class="pp-class-emoji" aria-hidden="true">🗒️</span>
-            <div class="pp-class-copy"><strong>${esc(p.title)}</strong><small>${esc(p.time)}${p.mins ? ` · ${p.mins} min` : ""} · Added by you</small></div>
+            <div class="pp-class-copy"><strong>${esc(p.title)}${p.pendingSync ? ' <span class="pf-sync-badge">Pending sync</span>' : ""}</strong><small>${esc(p.time)}${p.mins ? ` · ${p.mins} min` : ""} · Added by you</small></div>
             <button class="pp-btn pp-btn-soft" type="button" data-del-plan="${esc(p.id)}" aria-label="Remove ${esc(p.title)}"><i class="fa-solid fa-trash-can"></i></button>
           </div>`).join("")}</div>` : "") +
         (list.length ? `<div class="pp-class-list">${list.map(c => {
@@ -1552,16 +1694,49 @@
         </form>
         <div id="myPlanList" class="pp-mini-list"></div>`;
       $("myPlanList").innerHTML = items.length
-        ? items.map(p => `<div class="pp-mini-row"><span><strong>${esc(p.title)}</strong><small> ${esc(fmt(p.date))} · ${esc(p.time)}${p.mins ? ` · ${p.mins} min` : ""}</small></span><button type="button" class="pp-icon-btn" data-del-plan="${esc(p.id)}" aria-label="Remove ${esc(p.title)}"><i class="fa-solid fa-xmark"></i></button></div>`).join("")
+        ? items.map(p => `<div class="pp-mini-row"><span><strong>${esc(p.title)}</strong>${p.pendingSync ? ' <span class="pf-sync-badge">Pending sync</span>' : ""}<small> ${esc(fmt(p.date))} · ${esc(p.time)}${p.mins ? ` · ${p.mins} min` : ""}</small></span><button type="button" class="pp-icon-btn" data-del-plan="${esc(p.id)}" aria-label="Remove ${esc(p.title)}"><i class="fa-solid fa-xmark"></i></button></div>`).join("")
         : '<p class="pp-muted pp-small">Nothing added yet.</p>';
-      $("myPlanForm").addEventListener("submit", ev => {
+      const draftPlan = window.ProFitAPI?.drafts?.load("member-plan");
+      if (draftPlan) {
+        if (draftPlan.title) $("myPlanTitle").value = draftPlan.title;
+        if (draftPlan.date) $("myPlanDate").value = draftPlan.date;
+        if (draftPlan.time) $("myPlanTime").value = draftPlan.time;
+        if (draftPlan.mins) $("myPlanMins").value = draftPlan.mins;
+      }
+      const savePlanDraft = () => {
+        window.ProFitAPI?.drafts?.save("member-plan", {
+          title: $("myPlanTitle")?.value || "",
+          date: $("myPlanDate")?.value || "",
+          time: $("myPlanTime")?.value || "",
+          mins: $("myPlanMins")?.value || ""
+        });
+      };
+      ["myPlanTitle", "myPlanDate", "myPlanTime", "myPlanMins"].forEach(id => {
+        $(id)?.addEventListener("input", savePlanDraft);
+        $(id)?.addEventListener("change", savePlanDraft);
+      });
+      $("myPlanForm").addEventListener("submit", async ev => {
         ev.preventDefault();
         const title = $("myPlanTitle").value.trim();
         if (title.length < 2) return toast("Give the activity a name.", true);
-        state.plans = [{ id: "p" + Date.now().toString(36), date: $("myPlanDate").value || selected, time: $("myPlanTime").value || "18:00", title, mins: Number($("myPlanMins").value) || 0 }, ...(state.plans || [])];
+        const isOff = Boolean(window.ProFitAPI?.isOffline?.());
+        const planItem = { id: "p" + Date.now().toString(36), date: $("myPlanDate").value || selected, time: $("myPlanTime").value || "18:00", title, mins: Number($("myPlanMins").value) || 0, pendingSync: isOff };
+        state.plans = [planItem, ...(state.plans || [])];
         persist();
+        window.ProFitAPI?.drafts?.clear("member-plan");
+        if (isOff && window.ProFitAPI?.queue?.enqueue) {
+          await window.ProFitAPI.queue.enqueue({
+            id: "q-act-" + planItem.id,
+            kind: "activity",
+            method: "POST",
+            path: "/member/plan",
+            body: { id: planItem.id, title },
+            localId: planItem.id,
+            summary: title
+          }).catch(() => { });
+        }
         renderMyPlans(); drawDay(); window.__pfRefreshMemberSpace?.();
-        toast(`${title} added to your schedule.`);
+        toast(isOff ? `${title} saved offline (Pending sync).` : `${title} added to your schedule.`);
       });
       myCard.querySelectorAll("[data-del-plan]").forEach(btn => btn.addEventListener("click", () => {
         state.plans = (state.plans || []).filter(p => p.id !== btn.dataset.delPlan);
@@ -1661,6 +1836,10 @@
       <article class="mb-st-card" id="mbStNotifications">
         <div class="mb-st-head"><i class="fa-regular fa-bell" aria-hidden="true"></i> Notifications</div>
         <label class="mb-st-row mb-st-toggle-row">
+          <div class="mb-st-copy"><span>Push Notifications</span><small id="mbPrefPushHint">Receive app alerts on this device for membership, payments, announcements, and schedule changes</small></div>
+          <input type="checkbox" id="mbPrefPush" aria-label="Toggle push notifications">
+        </label>
+        <label class="mb-st-row mb-st-toggle-row">
           <div class="mb-st-copy"><span>Unread Badge</span><small>Show unread count on the bell icon</small></div>
           <input type="checkbox" id="mbPrefBadge" ${badgeOn ? "checked" : ""}>
         </label>
@@ -1711,8 +1890,11 @@
       <article class="mb-st-card" id="mbStGeneral">
         <div class="mb-st-head"><i class="fa-solid fa-globe" aria-hidden="true"></i> General</div>
         <div class="mb-st-row">
-          <span>Language</span>
-          <span class="mb-st-end">English</span>
+          <div class="mb-st-copy"><label for="mbPrefLang">Language</label><small>Language used in push notifications</small></div>
+          <select id="mbPrefLang" class="pp-unit-select" aria-label="Notification language" style="min-width:120px">
+            <option value="en">English</option>
+            <option value="tl">Taglish</option>
+          </select>
         </div>
         <button class="mb-st-row" type="button" id="mbStHelpBtn">
           <span>Help &amp; Support</span>
@@ -1950,6 +2132,66 @@
       window.__pfPaintThemeIcon?.();
     });
 
+    // Push Notifications toggle
+    const pushToggle = root.querySelector("#mbPrefPush");
+    const pushHint = root.querySelector("#mbPrefPushHint");
+    if (pushToggle && window.ProFitAPI?.push) {
+      const pushApi = window.ProFitAPI.push;
+      const syncPushUI = async () => {
+        if (!pushApi.isSupported()) {
+          pushToggle.disabled = true;
+          if (pushHint) pushHint.textContent = "Push notifications require a supported HTTPS browser or installed app.";
+          return;
+        }
+        try {
+          const cfg = await pushApi.getConfig();
+          if (!cfg || !cfg.enabled) {
+            pushToggle.disabled = true;
+            if (pushHint) pushHint.textContent = "Push notifications are not enabled on this server yet.";
+            return;
+          }
+          const sub = await pushApi.getSubscription();
+          pushToggle.checked = Boolean(sub && cfg.subscribed);
+          if (pushApi.permission() === "denied") {
+            if (pushHint) pushHint.textContent = "Blocked in browser settings. Allow notifications in site settings to enable.";
+          } else {
+            if (pushHint) pushHint.textContent = pushToggle.checked
+              ? "Active on this device (membership, payment, announcement & schedule alerts)."
+              : "Receive app alerts on this device even when ProFit is closed.";
+          }
+        } catch (_) { }
+      };
+      syncPushUI();
+      pushToggle.addEventListener("change", async () => {
+        pushToggle.disabled = true;
+        try {
+          if (pushToggle.checked) {
+            await pushApi.subscribe();
+            toast("Push notifications enabled on this device.");
+          } else {
+            await pushApi.unsubscribe();
+            toast("Push notifications turned off for this device.");
+          }
+        } catch (err) {
+          pushToggle.checked = !pushToggle.checked;
+          toast(err?.message || "Could not update push notifications.", true);
+        } finally {
+          pushToggle.disabled = false;
+          syncPushUI();
+        }
+      });
+    }
+
+    // Notification Language selector
+    const langSelect = root.querySelector("#mbPrefLang");
+    if (langSelect && window.ProFitAPI?.lang) {
+      langSelect.value = window.ProFitAPI.lang.get();
+      langSelect.addEventListener("change", async () => {
+        const next = await window.ProFitAPI.lang.set(langSelect.value);
+        toast(`Notification language set to ${next === "tl" ? "Taglish" : "English"}.`);
+      });
+    }
+
     // Unread Badge toggle
     const badgeToggle = root.querySelector("#mbPrefBadge");
     badgeToggle?.addEventListener("change", () => {
@@ -2125,6 +2367,16 @@
     renderUpNext();
     initMemberSettings();
     renderProfile();
+    window.addEventListener("profit-queue-synced", () => {
+      let dirty = false;
+      (state.diary || []).forEach(x => { if (x.pendingSync) { x.pendingSync = false; dirty = true; } });
+      (state.weights || []).forEach(w => { if (w.pendingSync) { w.pendingSync = false; dirty = true; } });
+      (state.plans || []).forEach(p => { if (p.pendingSync) { p.pendingSync = false; dirty = true; } });
+      if (dirty) persist();
+      renderDiary();
+      renderHealth();
+      window.__pfRedrawSchedule?.();
+    });
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
   else init();

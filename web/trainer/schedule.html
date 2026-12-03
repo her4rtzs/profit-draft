@@ -213,8 +213,8 @@
   </div>
 
   <script src="../config.js?v=11"></script>
-  <script src="../api.js?v=7"></script>
-  <script src="../auth.js?v=7"></script>
+  <script src="../api.js?v=9"></script>
+  <script src="../auth.js?v=9"></script>
   <script src="../assets/js/staff-icons.js?v=6"></script>
   <script src="../assets/js/staff-data.js?v=12"></script>
   <script src="../assets/js/staff.js?v=21"></script>
@@ -438,8 +438,52 @@
         });
       });
 
-      document.getElementById('openAddSessionBtn').addEventListener('click', () => openSessionModal(null));
-      document.getElementById('openNoteModalBtn').addEventListener('click', () => openBroadcastModal());
+      document.getElementById('openAddSessionBtn').addEventListener('click', () => {
+        openSessionModal(null);
+        const draft = window.ProFitAPI?.drafts?.load('trainer-session-form');
+        if (draft) {
+          if (draft.name != null) document.getElementById('sessName').value = draft.name;
+          if (draft.day_of_week != null) document.getElementById('sessDow').value = String(draft.day_of_week);
+          if (draft.start_time != null) document.getElementById('sessTime').value = draft.start_time;
+          if (draft.duration_mins != null) document.getElementById('sessMins').value = String(draft.duration_mins);
+          if (draft.capacity != null) document.getElementById('sessCap').value = String(draft.capacity);
+          if (draft.room != null) document.getElementById('sessRoom').value = draft.room;
+          if (draft.notes != null) document.getElementById('sessNotes').value = draft.notes;
+        }
+      });
+      document.getElementById('openNoteModalBtn').addEventListener('click', () => {
+        openBroadcastModal();
+        const draft = window.ProFitAPI?.drafts?.load('trainer-note-form');
+        if (draft) {
+          if (draft.session != null) document.getElementById('noteSession').value = draft.session;
+          if (draft.body != null) document.getElementById('noteBody').value = draft.body;
+        }
+      });
+
+      const sessionDraftHandler = () => {
+        if (document.getElementById('sessEditId').value.trim()) return;
+        window.ProFitAPI?.drafts?.save('trainer-session-form', {
+          name: document.getElementById('sessName').value,
+          day_of_week: document.getElementById('sessDow').value,
+          start_time: document.getElementById('sessTime').value,
+          duration_mins: document.getElementById('sessMins').value,
+          capacity: document.getElementById('sessCap').value,
+          room: document.getElementById('sessRoom').value,
+          notes: document.getElementById('sessNotes').value
+        });
+      };
+      ['sessName', 'sessDow', 'sessTime', 'sessMins', 'sessCap', 'sessRoom', 'sessNotes'].forEach(id => {
+        document.getElementById(id)?.addEventListener('input', sessionDraftHandler);
+        document.getElementById(id)?.addEventListener('change', sessionDraftHandler);
+      });
+      const noteDraftHandler = () => {
+        window.ProFitAPI?.drafts?.save('trainer-note-form', {
+          session: document.getElementById('noteSession').value,
+          body: document.getElementById('noteBody').value
+        });
+      };
+      document.getElementById('noteSession')?.addEventListener('input', noteDraftHandler);
+      document.getElementById('noteBody')?.addEventListener('input', noteDraftHandler);
 
       document.getElementById('sessionForm').addEventListener('submit', async (e) => {
         e.preventDefault();
@@ -465,6 +509,7 @@
             PF.toast('Class updated.', 'success');
           } else {
             await Trainer.api.createSession(payload);
+            window.ProFitAPI?.drafts?.clear('trainer-session-form');
             PF.toast('Class added to schedule.', 'success');
           }
           activeDow = payload.day_of_week;
@@ -489,6 +534,7 @@
         submitBtn.disabled = true;
         try {
           const res = await Trainer.api.sendScheduleNote(sess, note, rec);
+          window.ProFitAPI?.drafts?.clear('trainer-note-form');
           PF.toast(res.detail || 'Schedule update sent!', 'success');
           PF.closeModal('schedNoteModal');
         } catch (err) {

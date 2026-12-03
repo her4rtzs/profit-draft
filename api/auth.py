@@ -198,6 +198,23 @@ def session_view(request):
     return JsonResponse({"user": _session_user_dict(user)})
 
 
+@require_POST
+def refresh_session_view(request):
+    """Extend the persistent session cookie and return fresh user state."""
+    ensure_google_user_columns()
+    user = request.user
+    if not user.is_authenticated:
+        return JsonResponse({"detail": "Not signed in."}, status=401)
+    if not getattr(user, "is_active", False):
+        return JsonResponse({"detail": "Account is inactive."}, status=403)
+    request.session.set_expiry(settings.SESSION_COOKIE_AGE)
+    request.session.modified = True
+    return JsonResponse({
+        "user": _session_user_dict(user),
+        "expires_in": settings.SESSION_COOKIE_AGE,
+    })
+
+
 def update_profile_view(request):
     """PATCH/POST /api/auth/profile/ — let any signed-in active user update their name and/or avatar."""
     from apps.membership.services import validate_full_name
@@ -272,6 +289,22 @@ def update_profile_view(request):
 
 @require_POST
 def logout_view(request):
+    if request.user.is_authenticated:
+        try:
+            raw_body = request.body
+            payload = json.loads(raw_body.decode("utf-8")) if raw_body else {}
+        except Exception:
+            payload = {}
+        endpoint = (
+            str(payload.get("push_endpoint") or payload.get("endpoint") or "").strip()
+            if isinstance(payload, dict)
+            else ""
+        )
+        if not endpoint:
+            endpoint = str(request.POST.get("push_endpoint") or request.POST.get("endpoint") or "").strip()
+        from apps.notifications.services import remove_user_push_subscription
+
+        remove_user_push_subscription(request.user, endpoint=endpoint)
     logout(request)
     return JsonResponse({"detail": "Logged out."})
 

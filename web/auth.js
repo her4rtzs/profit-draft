@@ -31,15 +31,24 @@
   const loginTarget = "/login";
 
   async function performLogout() {
+    let pushEndpoint = "";
+    if (window.ProFitAPI && window.ProFitAPI.push && typeof window.ProFitAPI.push.unsubscribe === "function") {
+      try {
+        const res = await window.ProFitAPI.push.unsubscribe();
+        pushEndpoint = (res && res.endpoint) || "";
+      } catch (e) { }
+    }
     try {
       localStorage.removeItem("pp-accent");
       localStorage.removeItem("profit-member-demo-checkins");
       localStorage.removeItem("profit-demo-session");
       localStorage.removeItem("profit-account-v1");
       localStorage.removeItem("profit-offline-user");
+      localStorage.removeItem("profit-last-route-v1");
       sessionStorage.removeItem("profit-demo-session");
       sessionStorage.removeItem("profit-verified-session");
       sessionStorage.removeItem("pf-auth-just-logged-in");
+      sessionStorage.removeItem("pf-portal-visited");
       sessionStorage.setItem("profit-logged-out", "1");
     } catch (e) { }
     if (window.ProFitAPI && typeof window.ProFitAPI.clearOfflineData === "function") {
@@ -47,7 +56,7 @@
     }
     if (window.ProFitAPI) {
       try {
-        await window.ProFitAPI.post("/auth/logout", {});
+        await window.ProFitAPI.post("/auth/logout", { push_endpoint: pushEndpoint });
       } catch (e) {
         /* ignore offline/demo errors so client logout always succeeds */
       }
@@ -214,6 +223,137 @@
   const isOwnerRole = r => ["ADMIN", "OWNER"].includes(String(r || "").toUpperCase());
   const isStaffRole = r => isOwnerRole(r) || isCashierRole(r);
   const homeForRole = () => "/dashboard";
+  const LAST_ROUTE_KEY = "profit-last-route-v1";
+  const EXCLUDE_ROUTE_RE = /^\/(?:$|welcome|login|join|forgot|faq|terms|privacy|onboarding|claim|offline)(?:\.html)?(?:[?#]|$)/i;
+
+  const normalizeRouteForSave = (explicitUrl) => {
+    try {
+      const target = explicitUrl ? new URL(explicitUrl, location.origin) : location;
+      let p = (target.pathname || "/").replace(/\.html$/i, "");
+      if (!p) p = "/";
+      if (p.length > 1 && p.endsWith("/")) p = p.slice(0, -1);
+      if (p === "/index" || p === "/cashier" || p === "/member-home" || p === "/trainer/index" || p === "/trainer-portal") {
+        p = "/dashboard";
+      }
+      const route = `${p}${target.search || ""}${target.hash || ""}`;
+      if (EXCLUDE_ROUTE_RE.test(route)) return "";
+      return route;
+    } catch (_) {
+      return "";
+    }
+  };
+
+  const roleAllowsRoute = (role, route) => {
+    const r = String(role || "").toUpperCase();
+    const pathOnly = String(route || "").split(/[?#]/)[0].toLowerCase();
+    if (!pathOnly || !pathOnly.startsWith("/") || EXCLUDE_ROUTE_RE.test(pathOnly)) return false;
+    if (pathOnly === "/dashboard" || pathOnly === "/profile") return true;
+    if (pathOnly.startsWith("/trainer/")) return r === "TRAINER";
+    if (/^\/(reports|trainers|cashiers|announcements)$/.test(pathOnly)) return isOwnerRole(r);
+    if (/^\/(payments|members|attendance|settings|notifications)$/.test(pathOnly)) return isStaffRole(r);
+    if (/^\/(finance|membership)\//.test(pathOnly)) return isStaffRole(r);
+    return false;
+  };
+
+  const saveLastRouteForUser = (user, explicitUrl) => {
+    const route = normalizeRouteForSave(explicitUrl);
+    if (!route || !user) return;
+    const role = String(user.role || "").toUpperCase();
+    if (!roleAllowsRoute(role, route)) return;
+    const scope = String(user.id || user.email || user.username || role || "").toLowerCase();
+    try {
+      localStorage.setItem(LAST_ROUTE_KEY, JSON.stringify({ scope, role, route, savedAt: Date.now() }));
+    } catch (_) {}
+  };
+
+  const getSavedResumeRoute = (user) => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(LAST_ROUTE_KEY) || "null");
+      if (!saved || !saved.route) return "";
+      const role = String((user && user.role) || saved.role || "").toUpperCase();
+      const scope = String((user && (user.id || user.email || user.username)) || "").toLowerCase();
+      if (scope && saved.scope && saved.scope !== scope) return "";
+      if (!roleAllowsRoute(role, saved.route)) return "";
+      return saved.route;
+    } catch (_) {
+      return "";
+    }
+  };
+
+  const installRouteTracker = (user) => {
+    saveLastRouteForUser(user);
+    try { sessionStorage.setItem("pf-portal-visited", "1"); } catch (_) {}
+    if (window.__pfRouteTrackerInstalled) return;
+    window.__pfRouteTrackerInstalled = true;
+    const activeUser = () => (window.ProFitAuth && window.ProFitAuth.user) || user;
+    window.addEventListener("hashchange", () => saveLastRouteForUser(activeUser()));
+    window.addEventListener("popstate", () => saveLastRouteForUser(activeUser()));
+    window.addEventListener("pagehide", () => saveLastRouteForUser(activeUser()));
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "hidden") saveLastRouteForUser(activeUser());
+    });
+    const wrapHistory = (fnName) => {
+      const orig = history[fnName];
+      if (typeof orig !== "function") return;
+      history[fnName] = function (stateObj, title, url) {
+        const res = orig.apply(this, arguments);
+        saveLastRouteForUser(activeUser(), url);
+        return res;
+      };
+    };
+    wrapHistory("replaceState");
+    wrapHistory("pushState");
+  };
+
+  const maybeRestoreSavedRoute = (user) => {
+    try {
+      if (sessionStorage.getItem("pf-portal-visited") === "1") return false;
+      const onBareDash = normalizeRouteForSave() === "/dashboard" && !location.hash && !location.search;
+      if (!onBareDash) return false;
+      const ref = document.referrer || "";
+      let isAppEntry = !ref;
+      if (ref) {
+        try {
+          const u = new URL(ref);
+          const rp = u.pathname.toLowerCase();
+          if (u.origin !== location.origin || /^\/(?:$|welcome|login|join|forgot)(?:\.html)?$/i.test(rp)) {
+            isAppEntry = true;
+          }
+        } catch (_) {}
+      }
+      if (!isAppEntry) return false;
+      const dest = getSavedResumeRoute(user);
+      if (dest && dest !== "/dashboard") {
+        sessionStorage.setItem("pf-portal-visited", "1");
+        location.replace(dest);
+        return true;
+      }
+    } catch (_) {}
+    return false;
+  };
+
+  const maybeRefreshSessionCookie = () => {
+    if (!window.ProFitAPI || (typeof navigator !== "undefined" && navigator.onLine === false)) return;
+    try {
+      const last = Number(localStorage.getItem("profit-session-refreshed-at") || 0);
+      const sixHours = 6 * 60 * 60 * 1000;
+      if (Date.now() - last < sixHours) return;
+      window.ProFitAPI.request("/auth/refresh/", {
+        method: "POST",
+        body: "{}",
+        silent: true,
+        skipQueue: true
+      }).then(res => {
+        try {
+          localStorage.setItem("profit-session-refreshed-at", String(Date.now()));
+          if (res && res.user) {
+            sessionStorage.setItem("profit-verified-session", JSON.stringify(res.user));
+            localStorage.setItem("profit-offline-user", JSON.stringify(res.user));
+          }
+        } catch (_) {}
+      }).catch(() => {});
+    } catch (_) {}
+  };
 
   if (!storedUser && !loginPage) {
     document.documentElement.classList.add("auth-pending");
@@ -256,7 +396,7 @@
           location.replace("/onboarding");
           return;
         }
-        location.replace(homeForRole(role));
+        location.replace(getSavedResumeRoute(user) || homeForRole(role));
         return;
       }
       if (onboardingPage && isOwnerRole(role)) {
@@ -305,6 +445,11 @@
         location.replace("/trainer/settings?force_password_change=1");
         return;
       }
+      if (maybeRestoreSavedRoute(user)) {
+        return;
+      }
+      installRouteTracker(user);
+      maybeRefreshSessionCookie();
       document.documentElement.classList.remove("auth-checking", "auth-pending");
       window.ProFitAuth = {
         user,
@@ -321,6 +466,11 @@
         }
       });
       window.dispatchEvent(new CustomEvent("profit-auth-ready", { detail: { user, role } }));
+      setTimeout(() => {
+        if (window.ProFitAPI && window.ProFitAPI.push && typeof window.ProFitAPI.push.maybePromptAfterLogin === "function") {
+          window.ProFitAPI.push.maybePromptAfterLogin();
+        }
+      }, 1400);
     } catch (error) {
       const isAuthFailure = error && (error.status === 401 || error.status === 403);
       if (isAuthFailure) {
@@ -335,6 +485,10 @@
         }
       }
       if (storedUser && !isAuthFailure) {
+        if (maybeRestoreSavedRoute(storedUser)) {
+          return;
+        }
+        installRouteTracker(storedUser);
         document.documentElement.classList.remove("auth-checking", "auth-pending");
         window.ProFitAuth = {
           user: storedUser,
@@ -345,6 +499,7 @@
         document.querySelectorAll("[data-user-name]").forEach(el => {
           el.textContent = storedUser.name || "Account";
         });
+        window.dispatchEvent(new CustomEvent("profit-auth-ready", { detail: { user: storedUser, role: storedUser.role, offline: true } }));
         return;
       }
       if (loginPage) document.documentElement.classList.remove("auth-checking", "auth-pending");

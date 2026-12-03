@@ -16,8 +16,8 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
   <link rel="stylesheet" href="styles.css">
   <script src="config.js?v=11"></script>
-  <script src="api.js?v=8"></script>
-  <script src="auth.js?v=8"></script>
+  <script src="api.js?v=9"></script>
+  <script src="auth.js?v=9"></script>
   <link rel="stylesheet" href="pro-theme.css">
   <link rel="stylesheet" href="finance-ui.css?v=41">
   <link rel="stylesheet" href="spotify.css?v=15">
@@ -1894,7 +1894,11 @@
           paintProfileCard();
           window.__pfRefreshProfileCard = paintProfileCard;
 
-          const attendanceItems = Array.isArray(data.attendance) ? data.attendance : [];
+          const baseAttendance = Array.isArray(data.attendance) ? data.attendance : [];
+          const pendingCheckins = Array.isArray(window.__pfPendingCheckins) ? window.__pfPendingCheckins : [];
+          const seenAttDates = new Set(baseAttendance.map(x => localDateStr(x.date)));
+          const mergedPending = pendingCheckins.filter(p => p && p.date && !seenAttDates.has(localDateStr(p.date)));
+          const attendanceItems = [...mergedPending, ...baseAttendance];
           const attBadge = $("attendanceCountBadge");
           if (attBadge) attBadge.textContent = `${attendanceItems.length} check-in${attendanceItems.length === 1 ? "" : "s"}`;
           const attRoot = $("attendanceHistoryRoot");
@@ -1902,7 +1906,7 @@
             if (!attendanceItems.length) {
               attRoot.innerHTML = `<div class="pf-state-box"><i class="fa-regular fa-calendar-xmark" style="font-size:22px"></i><strong>No attendance records yet</strong><span>Your gym check-ins will appear here once recorded.</span></div>`;
             } else {
-              attRoot.innerHTML = `<div class="pf-table-wrap"><table class="pf-table"><thead><tr><th>Date</th><th>Location</th><th>Status</th></tr></thead><tbody>${attendanceItems.map(x => `<tr><td>${eh(date(localDateStr(x.date)))}</td><td>${eh(x.location || "Gym check-in")}</td><td><span class="pf-status-badge is-active">Checked in</span></td></tr>`).join("")}</tbody></table></div>`;
+              attRoot.innerHTML = `<div class="pf-table-wrap"><table class="pf-table"><thead><tr><th>Date</th><th>Location</th><th>Status</th></tr></thead><tbody>${attendanceItems.map(x => `<tr><td>${eh(date(localDateStr(x.date)))}</td><td>${eh(x.location || "Gym check-in")}</td><td>${x.pendingSync ? `<span class="pf-sync-badge"><i class="fa-solid fa-clock" aria-hidden="true"></i> Pending sync</span>` : `<span class="pf-status-badge is-active">Checked in</span>`}</td></tr>`).join("")}</tbody></table></div>`;
             }
           }
 
@@ -1918,7 +1922,7 @@
 
           // Attendance dates from the API are already "YYYY-MM-DD" strings; use date()
           // which calls localDateStr() internally to avoid the UTC midnight shift.
-          list("attendanceList", attendanceItems, "No attendance records yet.", x => `<span><b>${date(localDateStr(x.date))}</b><small>${safe(x.location || "Gym check-in")}</small></span><i class="fa-solid fa-arrow-right"></i>`);
+          list("attendanceList", attendanceItems, "No attendance records yet.", x => `<span><b>${date(localDateStr(x.date))}</b><small>${safe(x.location || "Gym check-in")}${x.pendingSync ? ' · <span class="pf-sync-badge">Pending sync</span>' : ""}</small></span><i class="fa-solid fa-arrow-right"></i>`);
           list("paymentList", paymentItems, "No payment records yet.", x => `<span><b>${safe(x.reference || "Payment")}</b><small>${date(x.date)} · ${safe(x.method)} · ${safe(formatStatusLabel(x.status || "PAID"))}${x.reason ? ` (${safe(x.reason)})` : ""}</small></span><strong>${safe(x.amountFormatted || x.amount)}</strong><button type="button" class="member-receipt" data-receipt="${safe(x.reference || "Payment")}" data-when="${safe(x.date)}" data-method="${safe(x.method)}" data-amount="${safe(x.amountFormatted || x.amount || "")}"><i class="fa-solid fa-receipt" aria-hidden="true"></i> Receipt</button>`);
           // Store attendance days as local YYYY-MM-DD strings so the calendar and
           // syncMemberChrome todayKey comparison are timezone-consistent.
@@ -2124,13 +2128,35 @@
           }
         });
 
+        async function refreshPendingCheckinsFromIdb() {
+          if (!window.ProFitAPI?.queue?.list) return;
+          try {
+            const q = await window.ProFitAPI.queue.list("checkin");
+            window.__pfPendingCheckins = q
+              .filter(it => it && (it.path === "/member/check-in" || it.path === "/member/check-in/"))
+              .map(it => ({
+                date: localDateStr(new Date(it.createdAt || Date.now())),
+                location: "Gym check-in",
+                pendingSync: true,
+                queueId: it.id
+              }));
+          } catch (_) {
+            window.__pfPendingCheckins = [];
+          }
+        }
+
         async function load() {
           setLoadingState(true);
           const notice = $("memberNotice");
           if (notice) notice.hidden = true;
           try {
+            await refreshPendingCheckinsFromIdb();
             if (window.PROFIT_CONFIG?.DEMO_MODE && !window.PROFIT_CONFIG?.API_BASE_URL) render(demoData());
-            else render(await ProFitAPI.get("/member/me"));
+            else {
+              const payload = await ProFitAPI.get("/member/me");
+              window.__pfLastMemberPayload = payload;
+              render(payload);
+            }
           } catch (e) {
             if (e?.payload?.redirect) {
               location.replace(e.payload.redirect);
@@ -2214,13 +2240,18 @@
           notice.hidden = true;
 
           let serverSuccess = false;
+          let queuedOffline = false;
           try {
             if (!window.PROFIT_CONFIG?.DEMO_MODE && window.PROFIT_CONFIG?.API_BASE_URL) {
-              await ProFitAPI.post("/member/check-in/", {});
-              serverSuccess = true;
+              const res = await ProFitAPI.post("/member/check-in/", {});
+              if (res && res.queued) {
+                queuedOffline = true;
+              } else {
+                serverSuccess = true;
+              }
             }
           } catch (err) {
-            if (err.status === 400 && err.message) {
+            if ((err.status === 400 || err.status === 403) && err.message) {
               notice.hidden = false;
               notice.classList.add("error");
               notice.textContent = err.message;
@@ -2228,27 +2259,38 @@
               notice.scrollIntoView({ behavior: "smooth", block: "nearest" });
               return;
             }
-            // Offline / fallback to demo check-ins
           }
 
           if (serverSuccess) {
             await load();
+            notice.hidden = false;
+            notice.classList.remove("error");
+            notice.textContent = "Check-in recorded for today. Your streak and weekly goal were updated.";
+          } else if (queuedOffline) {
+            await refreshPendingCheckinsFromIdb();
+            if (window.__pfLastMemberPayload) render(window.__pfLastMemberPayload);
+            else render(demoData());
+            notice.hidden = false;
+            notice.classList.remove("error");
+            notice.innerHTML = 'Check-in saved offline. <span class="pf-sync-badge">Pending sync</span> It will sync automatically once connected.';
           } else {
             const items = readDemoCheckins();
             const today = todayKey();
-            // Use localDateStr so stored ISO timestamps don't UTC-shift to a different date
             if (!items.some(x => localDateStr(x.date) === today)) {
-              // Store as plain YYYY-MM-DD to avoid future timezone confusion
               items.unshift({ date: today, location: "ProFit Gym", source: "manual" });
               writeDemoCheckins(items.slice(0, 30));
             }
             render(demoData());
+            notice.hidden = false;
+            notice.classList.remove("error");
+            notice.textContent = "Check-in recorded for today. Your streak and weekly goal were updated.";
           }
-
-          notice.hidden = false;
-          notice.classList.remove("error");
-          notice.textContent = "Check-in recorded for today. Your streak and weekly goal were updated.";
           notice.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        });
+
+        window.addEventListener("profit-queue-synced", async () => {
+          await refreshPendingCheckinsFromIdb();
+          load().catch(() => {});
         });
 
         // The button has to reflect reality, not just sit there: show "checked in"
@@ -2256,19 +2298,20 @@
         function syncMemberChrome(data) {
           const today = todayKey();
           const isLive = Boolean(data?.user?.memberId);
-          // For a live logged-in member, check-in status is strictly driven by their own
-          // records from the database (window.__pfAttendanceDays). Never pollute a live member
-          // with un-scoped demo check-ins stored in browser localStorage from other accounts.
-          const already = isLive
+          const pendingToday = Array.isArray(window.__pfPendingCheckins) &&
+            window.__pfPendingCheckins.some(p => localDateStr(p.date) === today);
+          const already = pendingToday || (isLive
             ? (window.__pfAttendanceDays || []).includes(today)
-            : ((window.__pfAttendanceDays || []).includes(today) || readDemoCheckins().some(x => localDateStr(x.date) === today));
+            : ((window.__pfAttendanceDays || []).includes(today) || readDemoCheckins().some(x => localDateStr(x.date) === today)));
           const btn = $("checkInButton");
           if (btn) {
             btn.disabled = already;
             btn.classList.toggle("is-done", already);
-            btn.innerHTML = already
-              ? '<i class="fa-solid fa-circle-check"></i> Checked in today'
-              : '<i class="fa-solid fa-location-check"></i> Check in today';
+            btn.innerHTML = pendingToday
+              ? '<i class="fa-solid fa-clock"></i> Checked in <span class="pf-sync-badge">Pending sync</span>'
+              : already
+                ? '<i class="fa-solid fa-circle-check"></i> Checked in today'
+                : '<i class="fa-solid fa-location-check"></i> Check in today';
           }
           const user = data?.user || {};
           const name = user.name || "Member";
@@ -2565,7 +2608,7 @@
     })();
   </script>
   <script src="pf-common.js"></script>
-  <script src="member-tabs.js?v=24"></script>
+  <script src="member-tabs.js?v=25"></script>
   <script src="member-shell.js?v=5"></script>
   <script src="change-password.js?v=4"></script>
   <script src="google-connect.js?v=2" defer></script>

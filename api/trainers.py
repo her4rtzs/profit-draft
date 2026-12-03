@@ -1466,6 +1466,27 @@ class TrainerSessionDetailView(APIView):
         for key, value in fields.items():
             setattr(session, key, value)
         session.save(update_fields=[*fields.keys(), "updated_at"])
+
+        coach_label = _name(session.trainer.user)
+        day_label = dict(TrainerSession.DAY_CHOICES).get(session.day_of_week, session.day_of_week)
+        time_label = session.start_time.strftime("%I:%M %p").lstrip("0") if hasattr(session.start_time, "strftime") else str(session.start_time)
+        User = get_user_model()
+        assigned_members = list(
+            User.objects.filter(
+                member_profile__trainer_assignments__trainer=session.trainer,
+                member_profile__trainer_assignments__ended_at__isnull=True,
+                is_active=True,
+            ).distinct()
+        )
+        if assigned_members:
+            notify_many(
+                assigned_members,
+                title=f"Schedule update: {session.name}",
+                kind=Notification.Kind.TRAINER,
+                body=f"{coach_label} updated {session.name} to {day_label} at {time_label} ({session.room}).",
+                link="/dashboard#schedule",
+            )
+
         my_id = profile.pk if profile else None
         return Response(_session_json(session, my_trainer_id=my_id))
 
@@ -1473,7 +1494,27 @@ class TrainerSessionDetailView(APIView):
         session, _profile, err = self._get_owned_session(request, pk)
         if err is not None:
             return err
+        session_name = session.name
+        coach_label = _name(session.trainer.user)
+        trainer_profile = session.trainer
         session.delete()
+
+        User = get_user_model()
+        assigned_members = list(
+            User.objects.filter(
+                member_profile__trainer_assignments__trainer=trainer_profile,
+                member_profile__trainer_assignments__ended_at__isnull=True,
+                is_active=True,
+            ).distinct()
+        )
+        if assigned_members:
+            notify_many(
+                assigned_members,
+                title=f"Schedule update: {session_name} cancelled",
+                kind=Notification.Kind.TRAINER,
+                body=f"{coach_label} removed {session_name} from the weekly schedule.",
+                link="/dashboard#schedule",
+            )
         return Response({"deleted": pk, "detail": "Session removed from schedule."})
 
 

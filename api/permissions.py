@@ -77,3 +77,11 @@ class IsActiveOwner(BasePermission):
             and getattr(user, "is_active", False)
             and str(getattr(user, "role", "")).upper() == "OWNER"
         )
+
+
+class IsActivePortalUser(BasePermission):
+    """Any authenticated active ProFit user across all roles."""
+
+    def has_permission(self, request, view):
+        user = getattr(request, "user", None)
+        return bool(user and user.is_authenticated and getattr(user, "is_active", False))

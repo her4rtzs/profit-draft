@@ -1,16 +1,19 @@
 """Notification services. Other apps call these; they never write rows directly."""
 
 import logging
+from datetime import timedelta
 from urllib.parse import urlparse
 
 from django.conf import settings
 from django.core.mail import send_mail
+from django.db import DatabaseError
 from django.utils import timezone
 from django.utils.html import escape
 
 from apps.accounts.services import role_home_url
 
 from .models import Notification
+from .push import normalize_push_language, send_push_for_notifications
 
 logger = logging.getLogger("profit.notifications")
 
@@ -93,6 +96,7 @@ def notify(recipient, title, *, kind=Notification.Kind.GENERAL, body="", link=""
         link=link[:255],
     )
     _send_notification_emails([note])
+    send_push_for_notifications([note])
     return note
 
 
@@ -105,7 +109,111 @@ def notify_many(recipients, title, *, kind=Notification.Kind.GENERAL, body="", l
     ]
     created = Notification.objects.bulk_create(rows)
     _send_notification_emails(created)
+    send_push_for_notifications(created)
     return created
+
+
+def sync_user_push_language(user, language):
+    """Save the user's preferred notification language ("en" or "tl")."""
+    from .models import PushSubscription
+
+    lang = normalize_push_language(language)
+    if user is None or not getattr(user, "is_authenticated", False):
+        return lang
+    ob = dict(getattr(user, "onboarding_data", None) or {})
+    if ob.get("language") != lang:
+        ob["language"] = lang
+        user.onboarding_data = ob
+        user.save(update_fields=["onboarding_data"])
+    try:
+        PushSubscription.objects.filter(user=user).update(language=lang)
+    except DatabaseError:
+        pass
+    return lang
+
+
+def remove_user_push_subscription(user, endpoint=""):
+    """Remove a signed-out user's device push subscription (or all if no endpoint given)."""
+    from .models import PushSubscription
+
+    if user is None or not getattr(user, "is_authenticated", False):
+        return 0
+    try:
+        qs = PushSubscription.objects.filter(user=user)
+        clean_ep = str(endpoint or "").strip()
+        if clean_ep:
+            qs = qs.filter(endpoint=clean_ep)
+        deleted, _ = qs.delete()
+        return deleted
+    except DatabaseError:
+        return 0
+
+
+def send_expiring_membership_notifications(*, days=7, today=None, member=None):
+    """Notify active members whose gym membership expires within ``days`` (default 7).
+
+    Idempotent per expiry cycle so repeated calls never duplicate alerts.
+    """
+    from apps.membership.models import MemberProfile
+
+    today_date = today or timezone.localdate()
+    cutoff = today_date + timedelta(days=days)
+
+    if member is not None:
+        profiles = [member]
+    else:
+        profiles = list(
+            MemberProfile.objects.select_related("user")
+            .filter(
+                membership_status=MemberProfile.MembershipStatus.ACTIVE,
+                user__is_active=True,
+                expiry_date__isnull=False,
+                expiry_date__gte=today_date,
+                expiry_date__lte=cutoff,
+            )
+        )
+
+    sent = 0
+    for profile in profiles:
+        expiry = getattr(profile, "expiry_date", None)
+        user = getattr(profile, "user", None)
+        if (
+            expiry is None
+            or user is None
+            or not getattr(user, "is_active", False)
+            or getattr(profile, "membership_status", "") != MemberProfile.MembershipStatus.ACTIVE
+            or expiry < today_date
+            or expiry > cutoff
+        ):
+            continue
+
+        window_start = expiry - timedelta(days=days + 1)
+        already = Notification.objects.filter(
+            recipient=user,
+            kind=Notification.Kind.MEMBERSHIP,
+            title="Membership expiring soon",
+            created_at__date__gte=window_start,
+        ).exists()
+        if already:
+            continue
+
+        days_left = max(0, (expiry - today_date).days)
+        if days_left == 0:
+            when_text = "expires today"
+        elif days_left == 1:
+            when_text = "expires in 1 day"
+        else:
+            when_text = f"expires in {days_left} days"
+
+        notify(
+            user,
+            "Membership expiring soon",
+            kind=Notification.Kind.MEMBERSHIP,
+            body=f"Your membership {when_text} ({expiry:%b %d, %Y}). Renew early at the front desk or via GCash.",
+            link="/dashboard#membership",
+        )
+        sent += 1
+    return sent
 
 
 def unread_count(user):

@@ -1,20 +1,25 @@
 """Notification endpoints for the signed-in user (staff and members alike)."""
 
+from django.conf import settings
+from django.db import DatabaseError
 from rest_framework import serializers
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from apps.notifications.models import Notification
+from apps.notifications.models import Notification, PushSubscription
+from apps.notifications.push import is_push_configured, normalize_push_language
 from apps.notifications.services import (
     clear_notifications,
     delete_notification,
     mark_all_read,
     mark_read,
+    remove_user_push_subscription,
+    sync_user_push_language,
     unread_count,
 )
 
-from .permissions import MemberAccess
+from .permissions import IsActivePortalUser, MemberAccess
 
 
 class NotificationSerializer(serializers.ModelSerializer):
@@ -137,4 +142,85 @@ class NotificationClearView(APIView):
         read_only = bool(request.data.get("read_only", False))
         cleared = clear_notifications(request.user, read_only=read_only)
         return Response({"cleared": cleared, "unread": unread_count(request.user)})
+
+
+class PushConfigView(APIView):
+    """GET /api/push/config/ -> public VAPID key and subscription/language state for the signed-in user."""
+
+    permission_classes = [IsActivePortalUser]
+
+    def get(self, request):
+        endpoint = str(request.query_params.get("endpoint") or "").strip()
+        try:
+            qs = PushSubscription.objects.filter(user=request.user)
+            subscribed = qs.filter(endpoint=endpoint).exists() if endpoint else qs.exists()
+        except DatabaseError:
+            subscribed = False
+        user_ob = getattr(request.user, "onboarding_data", None) or {}
+        language = normalize_push_language(user_ob.get("language"))
+        return Response({
+            "enabled": is_push_configured(),
+            "public_key": getattr(settings, "VAPID_PUBLIC_KEY", "") if is_push_configured() else "",
+            "subscribed": subscribed,
+            "language": language,
+        })
+
+
+class PushSubscribeView(APIView):
+    """POST /api/push/subscribe/ -> store or update one device PushSubscription for request.user."""
+
+    permission_classes = [IsActivePortalUser]
+
+    def post(self, request):
+        data = request.data if isinstance(request.data, dict) else {}
+        sub = data.get("subscription") if isinstance(data.get("subscription"), dict) else data
+        endpoint = str(sub.get("endpoint") or "").strip()
+        keys = sub.get("keys") if isinstance(sub.get("keys"), dict) else {}
+        p256dh = str(keys.get("p256dh") or "").strip()
+        auth = str(keys.get("auth") or "").strip()
+
+        if not endpoint.startswith("https://") or len(endpoint) > 1000:
+            return Response({"detail": "A valid HTTPS push endpoint is required."}, status=400)
+        if not p256dh or len(p256dh) > 512 or not auth or len(auth) > 512:
+            return Response({"detail": "Push encryption keys are required."}, status=400)
+
+        user_ob = getattr(request.user, "onboarding_data", None) or {}
+        raw_lang = data.get("language") or user_ob.get("language") or "en"
+        lang = sync_user_push_language(request.user, raw_lang)
+        ua = str(request.META.get("HTTP_USER_AGENT") or "")[:255]
+
+        PushSubscription.objects.update_or_create(
+            endpoint=endpoint,
+            defaults={
+                "user": request.user,
+                "p256dh": p256dh,
+                "auth": auth,
+                "language": lang,
+                "user_agent": ua,
+            },
+        )
+        return Response({"status": "subscribed", "language": lang}, status=201)
+
+
+class PushUnsubscribeView(APIView):
+    """POST /api/push/unsubscribe/ -> remove this user's push subscription(s)."""
+
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        data = request.data if isinstance(request.data, dict) else {}
+        endpoint = str(data.get("endpoint") or "").strip()
+        removed = remove_user_push_subscription(request.user, endpoint=endpoint)
+        return Response({"status": "unsubscribed", "removed": removed})
+
+
+class PushPreferenceView(APIView):
+    """POST /api/push/preference/ -> save notification language ("en" | "tl") across user's devices."""
+
+    permission_classes = [IsActivePortalUser]
+
+    def post(self, request):
+        data = request.data if isinstance(request.data, dict) else {}
+        lang = sync_user_push_language(request.user, data.get("language"))
+        return Response({"language": lang})
 

@@ -30,7 +30,7 @@
     rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"
     crossorigin="anonymous">
-  <script src="api.js?v=7"></script>
+  <script src="api.js?v=9"></script>
   <style>
     :root {
       --gold: #F5C518;
@@ -2089,9 +2089,26 @@
       $("terms").addEventListener("change", () => updateFormState(false));
       updateFormState(false);
 
+      function syncJoinOfflineNotice() {
+        const err = $("err");
+        if (!err) return;
+        if (typeof navigator !== "undefined" && navigator.onLine === false) {
+          err.textContent = "You're offline. Connect to Wi-Fi or mobile data to create an account.";
+        } else if (/You're offline/i.test(err.textContent || "")) {
+          err.textContent = "";
+        }
+      }
+      window.addEventListener("offline", syncJoinOfflineNotice);
+      window.addEventListener("online", syncJoinOfflineNotice);
+      syncJoinOfflineNotice();
+
       $("f").addEventListener("submit", async e => {
         e.preventDefault();
         const err = $("err"), btn = $("go"); err.textContent = "";
+        if (typeof navigator !== "undefined" && navigator.onLine === false) {
+          err.textContent = "You're offline. Connect to Wi-Fi or mobile data to create an account.";
+          return;
+        }
         if (!isFormValid(true)) {
           if (!$("terms").checked) err.textContent = "Please read and agree to the Terms of Service and Privacy Policy.";
           return;
@@ -2111,11 +2128,15 @@
             const sess = await window.ProFitAPI.get("/auth/session");
             if (sess && sess.user) {
               sessionStorage.setItem("profit-verified-session", JSON.stringify(sess.user));
+              try { localStorage.setItem("profit-offline-user", JSON.stringify(sess.user)); } catch (_) { }
             }
           } catch (_) { }
           location.href = r.next_url || "/onboarding";
         } catch (ex) {
-          err.textContent = ex.message || "Could not create your account.";
+          const isOffline = (typeof navigator !== "undefined" && navigator.onLine === false) || ex?.offline || (!ex?.status && /fetch|network/i.test(String(ex?.message || "")));
+          err.textContent = isOffline
+            ? "You're offline. Connect to Wi-Fi or mobile data to create an account."
+            : (ex.message || "Could not create your account.");
           updateFormState(false);
         } finally {
           btn.disabled = false;
@@ -2241,7 +2262,7 @@
       });
     })();
   </script>
-  <script src="google-auth.js?v=8"></script>
+  <script src="google-auth.js?v=9"></script>
   <script src="portal-fx.js?v=2"></script>
   <script src="site-footer.js?v=14" defer></script>
 </body>

@@ -181,9 +181,9 @@ LOGIN_URL = "/accounts/login/"
 LOGIN_REDIRECT_URL = "/"
 LOGOUT_REDIRECT_URL = "/"
 
-# Sessions: 3 days for every role and every login path, database-backed.
+# Sessions: 3 days persistent login across browser/phone restarts, extended by explicit /api/auth/refresh/.
 SESSION_ENGINE = "django.contrib.sessions.backends.db"
-SESSION_COOKIE_AGE = 3 * 24 * 60 * 60  # 259200 seconds
+SESSION_COOKIE_AGE = 3 * 24 * 60 * 60  # 259200 seconds = 3 days
 SESSION_EXPIRE_AT_BROWSER_CLOSE = False
 SESSION_SAVE_EVERY_REQUEST = False
 SESSION_COOKIE_HTTPONLY = True
@@ -236,6 +236,12 @@ GOOGLE_CLIENT_ID = env(
 )
 GOOGLE_CLIENT_SECRET = env("GOOGLE_CLIENT_SECRET", default="")
 GOOGLE_CALLBACK_URL = env("GOOGLE_CALLBACK_URL", default="")
+
+# --- Web Push (VAPID) ------------------------------------------------------
+# Public key is shared with signed-in browsers; private key stays server-only.
+VAPID_PUBLIC_KEY = env("VAPID_PUBLIC_KEY", default="").strip()
+VAPID_PRIVATE_KEY = env("VAPID_PRIVATE_KEY", default="").strip()
+VAPID_SUBJECT = env("VAPID_SUBJECT", default="mailto:noreply@functionalfitnessgym.site").strip()
 
 # --- Internationalization --------------------------------------------------
 

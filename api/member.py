@@ -241,6 +241,14 @@ class MemberMeView(APIView):
         else:
             effective_status = "ACTIVE"
 
+        if effective_status == "EXPIRING_SOON":
+            try:
+                from apps.notifications.services import send_expiring_membership_notifications
+
+                send_expiring_membership_notifications(member=profile, today=today)
+            except Exception:
+                pass
+
         user = request.user
         full_name = f"{user.first_name} {user.last_name}".strip()
         onboarding = profile.onboarding_data or {}
