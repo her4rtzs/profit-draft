@@ -30,7 +30,7 @@
       el.textContent = customName;
     });
   } catch (_) { }
-  // Register the offline shell service worker on HTTPS public pages; clean up stale SWs on local HTTP dev.
+  // Register the service worker on secure contexts (HTTPS and localhost for Web Push), keeping local HTTP dev uncached.
   if (typeof navigator !== "undefined" && "serviceWorker" in navigator && !window.__pfSwRegistered) {
     const isLocalHttp =
       location.protocol !== "https:" &&
@@ -38,16 +38,12 @@
         location.hostname === "127.0.0.1" ||
         location.hostname === "[::1]");
     window.__pfSwRegistered = true;
-    if (isLocalHttp) {
-      navigator.serviceWorker.getRegistrations().then(regs => {
-        regs.forEach(reg => reg.unregister().catch(() => { }));
+    if (isLocalHttp && typeof caches !== "undefined" && caches.keys) {
+      caches.keys().then(keys => {
+        keys.filter(k => k.startsWith("profit-")).forEach(k => caches.delete(k).catch(() => { }));
       }).catch(() => { });
-      if (typeof caches !== "undefined" && caches.keys) {
-        caches.keys().then(keys => {
-          keys.filter(k => k.startsWith("profit-")).forEach(k => caches.delete(k).catch(() => { }));
-        }).catch(() => { });
-      }
-    } else if (location.protocol === "https:") {
+    }
+    if (window.isSecureContext || location.protocol === "https:") {
       window.addEventListener("load", () => {
         navigator.serviceWorker.register("/sw.js", { scope: "/", updateViaCache: "none" }).catch(() => { });
       }, { once: true });

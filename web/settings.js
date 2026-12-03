@@ -36,23 +36,27 @@
   // ---- Push Notifications toggle ----
   const pushInput = $("prefPush");
   const pushHint = $("prefPushHint");
+  const pushTestBtn = $("prefPushTestBtn");
   if (pushInput && window.ProFitAPI?.push) {
     const pushApi = window.ProFitAPI.push;
     const syncPush = async () => {
       if (!pushApi.isSupported()) {
         pushInput.disabled = true;
-        if (pushHint) pushHint.textContent = "Push notifications require a supported HTTPS browser or installed app.";
+        if (pushTestBtn) pushTestBtn.hidden = true;
+        if (pushHint) pushHint.textContent = "Push notifications require HTTPS (or localhost) and an installed/supported browser.";
         return;
       }
       try {
         const cfg = await pushApi.getConfig();
         if (!cfg || !cfg.enabled) {
           pushInput.disabled = true;
-          if (pushHint) pushHint.textContent = "Push notifications are not enabled on this server yet.";
+          if (pushTestBtn) pushTestBtn.hidden = true;
+          if (pushHint) pushHint.textContent = "Server VAPID keys not set yet (run generate_vapid_keys & migrate).";
           return;
         }
         const sub = await pushApi.getSubscription();
         pushInput.checked = Boolean(sub && cfg.subscribed);
+        if (pushTestBtn) pushTestBtn.hidden = !pushInput.checked;
         if (pushApi.permission() === "denied") {
           if (pushHint) pushHint.textContent = "Blocked in browser settings. Allow notifications in site settings.";
         } else {
@@ -80,6 +84,18 @@
       } finally {
         pushInput.disabled = false;
         syncPush();
+      }
+    });
+    pushTestBtn?.addEventListener("click", async () => {
+      pushTestBtn.disabled = true;
+      flash("Sending test alert in 3 seconds — minimize or switch out of ProFit now to see it at the top!", false);
+      try {
+        const res = await pushApi.sendTest(3);
+        flash(res?.detail || "Test notification sent!", false);
+      } catch (err) {
+        flash(err?.message || "Could not send test notification.", true);
+      } finally {
+        pushTestBtn.disabled = false;
       }
     });
   }

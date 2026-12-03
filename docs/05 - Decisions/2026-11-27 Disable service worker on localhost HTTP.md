@@ -1,8 +1,9 @@
 ---
 date: 2026-11-27
-status: accepted
+status: superseded
 tags: [decision]
 ---
+Superseded by: [[2026-12-03 Web Push VAPID and PushSubscription model]]
 # Disable service worker on localhost HTTP
 - Decision: Restrict Service Worker registration (`web/api.js`, `web/site-footer.js`) to HTTPS only, make `web/sw.js` bypass `fetch` and self-unregister/clear caches when loaded over local HTTP (`localhost`, `127.0.0.1`, `[::1]`), guard against Chromium's `only-if-cached` navigation error, and serve `/sw.js` with `Cache-Control: no-cache, must-revalidate` in `profit/middleware.py`.
 - Reason: Registering `web/sw.js` on `http://127.0.0.1:8000` and `http://localhost:8000` caused the browser's installed Service Worker to hijack local page navigations with the `Offline Mode` fallback screen (whenever `runserver` was restarted/unreachable or Chromium threw on `only-if-cached` reloads) and serve stale cached JS/CSS during local development. Keeping offline SW caching strictly on HTTPS preserves production offline mode while making localhost self-healing.

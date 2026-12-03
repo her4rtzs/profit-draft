@@ -16,7 +16,7 @@ const IS_LOCAL_DEV =
     self.location.hostname === '127.0.0.1' ||
     self.location.hostname === '[::1]');
 
-const ASSETS_CACHE = 'profit-assets-v61';
+const ASSETS_CACHE = 'profit-assets-v62';
 const PAGES_CACHE = 'profit-pages-v2';
 const PUBLIC_PAGES_CACHE = 'profit-public-pages-v6';
 const KEEP_CACHES = new Set([ASSETS_CACHE, PAGES_CACHE, PUBLIC_PAGES_CACHE]);
@@ -180,7 +180,6 @@ self.addEventListener('activate', (event) => {
       caches.keys()
         .then((keys) => Promise.all(keys.map((k) => caches.delete(k))))
         .then(() => self.clients.claim())
-        .then(() => self.registration.unregister())
     );
     return;
   }
@@ -314,6 +313,9 @@ self.addEventListener('push', (event) => {
     badge: payload.badge || '/static/icons/icon-192.png',
     tag: payload.tag || 'profit-push',
     renotify: true,
+    silent: false,
+    vibrate: [200, 100, 200],
+    timestamp: Date.now(),
     data: { url: targetUrl }
   };
   event.waitUntil(self.registration.showNotification(title, options));

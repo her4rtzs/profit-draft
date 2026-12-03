@@ -106,9 +106,15 @@
             <article class="tr-st-card" id="trStNotifications">
               <div class="tr-st-head"><i class="fa-regular fa-bell" aria-hidden="true"></i> Notifications</div>
               <label class="tr-st-row tr-st-toggle-row">
-                <div class="tr-st-copy"><span>Push Notifications</span><small id="prefTrainerPushHint">Receive app alerts on this device for schedules, athletes, and announcements</small></div>
+                <div class="tr-st-copy"><span>Push Notifications</span><small id="prefTrainerPushHint">Receive app
+                    alerts on this device for schedules, athletes, and announcements</small></div>
                 <input type="checkbox" id="prefTrainerPush" aria-label="Toggle push notifications">
               </label>
+              <button class="tr-st-row" type="button" id="prefTrainerPushTestBtn" hidden>
+                <div class="tr-st-copy"><span>Send Test Notification</span><small>Triggers an app alert in 3 seconds
+                    (minimize ProFit to test)</small></div>
+                <span class="tr-st-end"><i class="fa-solid fa-paper-plane" aria-hidden="true"></i></span>
+              </button>
               <label class="tr-st-row tr-st-toggle-row">
                 <div class="tr-st-copy"><span>Unread Badge</span><small>Show unread count on the bell icon</small></div>
                 <input type="checkbox" id="prefTrainerBadge" checked>
@@ -175,7 +181,8 @@
               <div class="tr-st-head"><i class="fa-solid fa-mobile-screen" aria-hidden="true"></i> Install the app</div>
               <div class="pf-install-body">
                 <div class="pf-install-status">
-                  <span class="pf-install-status-ico" aria-hidden="true"><i class="fa-solid fa-mobile-screen-button"></i></span>
+                  <span class="pf-install-status-ico" aria-hidden="true"><i
+                      class="fa-solid fa-mobile-screen-button"></i></span>
                   <p id="installHelpStatus" class="pf-install-status-copy" role="status">Checking...</p>
                 </div>
                 <div class="pf-install-grid" data-install-steps>
@@ -200,7 +207,8 @@
                     <ol class="pf-install-steps">
                       <li><span>Open ProFit in <strong>Chrome</strong>.</span></li>
                       <li><span>Tap the <strong>three-dot menu</strong>.</span></li>
-                      <li><span>Tap <strong>Install app</strong> (or Add to Home screen), then <strong>Install</strong>.</span></li>
+                      <li><span>Tap <strong>Install app</strong> (or Add to Home screen), then
+                          <strong>Install</strong>.</span></li>
                     </ol>
                   </div>
                 </div>
@@ -291,7 +299,7 @@
   </div>
 
   <script src="../config.js?v=11"></script>
-  <script src="../api.js?v=9"></script>
+  <script src="../api.js?v=10"></script>
   <script src="../auth.js?v=9"></script>
   <script src="../change-password.js?v=4"></script>
   <script src="../google-connect.js?v=2" defer></script>
@@ -490,23 +498,27 @@
 
       const pushCheck = document.getElementById('prefTrainerPush');
       const pushHint = document.getElementById('prefTrainerPushHint');
+      const pushTestBtn = document.getElementById('prefTrainerPushTestBtn');
       if (pushCheck && window.ProFitAPI && window.ProFitAPI.push) {
         const pushApi = window.ProFitAPI.push;
         const syncTrainerPush = async () => {
           if (!pushApi.isSupported()) {
             pushCheck.disabled = true;
-            if (pushHint) pushHint.textContent = 'Push notifications require a supported HTTPS browser or installed app.';
+            if (pushTestBtn) pushTestBtn.hidden = true;
+            if (pushHint) pushHint.textContent = 'Push notifications require HTTPS (or localhost) and an installed/supported browser.';
             return;
           }
           try {
             const cfg = await pushApi.getConfig();
             if (!cfg || !cfg.enabled) {
               pushCheck.disabled = true;
-              if (pushHint) pushHint.textContent = 'Push notifications are not enabled on this server yet.';
+              if (pushTestBtn) pushTestBtn.hidden = true;
+              if (pushHint) pushHint.textContent = 'Server VAPID keys not set yet (run generate_vapid_keys & migrate).';
               return;
             }
             const sub = await pushApi.getSubscription();
             pushCheck.checked = Boolean(sub && cfg.subscribed);
+            if (pushTestBtn) pushTestBtn.hidden = !pushCheck.checked;
             if (pushApi.permission() === 'denied') {
               if (pushHint) pushHint.textContent = 'Blocked in browser settings. Allow notifications in site settings.';
             } else {
@@ -514,7 +526,7 @@
                 ? 'Active on this device (athlete alerts, schedule changes & announcements).'
                 : 'Receive app alerts on this device even when ProFit is closed.';
             }
-          } catch (_) {}
+          } catch (_) { }
         };
         syncTrainerPush();
         window.addEventListener('profit-auth-ready', syncTrainerPush);
@@ -536,6 +548,20 @@
             syncTrainerPush();
           }
         });
+        if (pushTestBtn) {
+          pushTestBtn.addEventListener('click', async () => {
+            pushTestBtn.disabled = true;
+            PF.toast('Sending alert in 3s — minimize ProFit now to see the banner!', 'info');
+            try {
+              const res = await pushApi.sendTest(3);
+              PF.toast((res && res.detail) || 'Test notification sent!', 'success');
+            } catch (err) {
+              PF.toast((err && err.message) || 'Could not send test notification.', 'error');
+            } finally {
+              pushTestBtn.disabled = false;
+            }
+          });
+        }
       }
 
       const trLangSelect = document.getElementById('prefTrainerLang');

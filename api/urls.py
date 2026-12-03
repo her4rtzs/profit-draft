@@ -65,6 +65,7 @@ from .notifications import (
     PushConfigView,
     PushPreferenceView,
     PushSubscribeView,
+    PushTestView,
     PushUnsubscribeView,
 )
 from .staff import (
@@ -142,6 +143,7 @@ urlpatterns = [
     path("push/subscribe/", PushSubscribeView.as_view(), name="push-subscribe"),
     path("push/unsubscribe/", PushUnsubscribeView.as_view(), name="push-unsubscribe"),
     path("push/preference/", PushPreferenceView.as_view(), name="push-preference"),
+    path("push/test/", PushTestView.as_view(), name="push-test"),
     path("announcements/", MemberAnnouncementListView.as_view(), name="announcements"),
     path("staff/announcements/", StaffAnnouncementListView.as_view(), name="staff-announcements"),
     path("staff/announcements/<int:pk>/", StaffAnnouncementDetailView.as_view(), name="staff-announcement-detail"),

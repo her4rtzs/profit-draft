@@ -129,16 +129,102 @@ def _vapid_claims():
     return {"sub": subject}
 
 
+def _load_vapid_signer(raw_key):
+    """Parse raw base64url, PEM, or \\n-escaped PEM VAPID private key cleanly."""
+    from py_vapid import Vapid
+
+    key = str(raw_key or "").strip().strip('"').strip("'")
+    if "BEGIN " in key:
+        pem_text = key.replace("\\n", "\n")
+        return Vapid.from_pem(pem_text.encode("utf-8"))
+    return Vapid.from_string(key)
+
+
 def _dispatch_webpush(*, subscription_info, data, vapid_private_key, vapid_claims, timeout):
     from pywebpush import webpush
 
+    signer = _load_vapid_signer(vapid_private_key)
     return webpush(
         subscription_info=subscription_info,
         data=data,
-        vapid_private_key=vapid_private_key,
+        vapid_private_key=signer,
         vapid_claims=vapid_claims,
         timeout=timeout,
     )
+
+
+def send_test_push_to_user(user, language=None):
+    """Send an immediate test Web Push notification to all registered devices for ``user``."""
+    if not is_push_configured():
+        return {"sent": 0, "failed": 0, "error": "Push notifications are not configured on this server yet."}
+
+    from .models import Notification, PushSubscription
+
+    subs = list(
+        PushSubscription.objects.filter(user=user)
+        .only("id", "endpoint", "p256dh", "auth", "language")
+    )
+    if not subs:
+        return {"sent": 0, "failed": 0, "error": "Enable Push Notifications on this device first."}
+
+    user_ob = getattr(user, "onboarding_data", None) or {}
+    fallback_lang = normalize_push_language(language or user_ob.get("language"))
+    private_key = settings.VAPID_PRIVATE_KEY
+    claims = _vapid_claims()
+
+    try:
+        from pywebpush import WebPushException
+    except ImportError:
+        WebPushException = Exception
+
+    sent = 0
+    failed = 0
+    stale_ids = []
+    for sub in subs:
+        lang = normalize_push_language(language or sub.language or fallback_lang)
+        body = (
+            "Gumagana na ang ProFit app notifications sa phone mo kahit sarado ang app!"
+            if lang == "tl"
+            else "ProFit push notifications are working on this device!"
+        )
+        payload = {
+            "title": PUSH_TITLE,
+            "body": body,
+            "icon": PUSH_ICON,
+            "badge": PUSH_BADGE,
+            "url": _portal_target_url(Notification(recipient=user, kind=Notification.Kind.GENERAL)),
+            "tag": f"profit-test-{getattr(user, 'pk', '0')}",
+        }
+        sub_info = {
+            "endpoint": sub.endpoint,
+            "keys": {"p256dh": sub.p256dh, "auth": sub.auth},
+        }
+        try:
+            _dispatch_webpush(
+                subscription_info=sub_info,
+                data=json.dumps(payload),
+                vapid_private_key=private_key,
+                vapid_claims=claims,
+                timeout=PUSH_TIMEOUT_SECONDS,
+            )
+            sent += 1
+        except WebPushException as exc:
+            status_code = getattr(getattr(exc, "response", None), "status_code", None)
+            if status_code in (404, 410):
+                stale_ids.append(sub.id)
+            failed += 1
+            logger.warning("event=push_test_failed status=%s", status_code or "err")
+        except Exception:
+            failed += 1
+            logger.warning("event=push_test_error")
+
+    if stale_ids:
+        try:
+            PushSubscription.objects.filter(id__in=stale_ids).delete()
+        except DatabaseError:
+            pass
+
+    return {"sent": sent, "failed": failed}
 
 
 def send_push_for_notifications(notifications):

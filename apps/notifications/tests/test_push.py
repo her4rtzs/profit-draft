@@ -266,3 +266,55 @@ class WebPushDeliveryAndTriggersTests(TestCase):
         note = notify(self.member_en, "Test Push", body="Check alert.")
         self.assertIsNotNone(note)
         self.assertFalse(PushSubscription.objects.filter(user=self.member_en).exists())
+
+    def test_generate_vapid_keys_and_load_signer_and_push_test_endpoint(self):
+        from io import StringIO
+        from django.core.management import call_command
+        from apps.notifications.push import _load_vapid_signer
+
+        out = StringIO()
+        call_command("generate_vapid_keys", stdout=out)
+        lines = out.getvalue().splitlines()
+        pub_line = next(l for l in lines if l.startswith("VAPID_PUBLIC_KEY="))
+        priv_line = next(l for l in lines if l.startswith("VAPID_PRIVATE_KEY="))
+        pub_key = pub_line.split("=", 1)[1].strip()
+        priv_key = priv_line.split("=", 1)[1].strip()
+        self.assertTrue(len(pub_key) > 40)
+        self.assertNotIn("\n", priv_key)
+
+        signer = _load_vapid_signer(priv_key)
+        pem_escaped = signer.private_pem().decode("utf-8").strip().replace("\n", "\\n")
+        signer_from_pem = _load_vapid_signer(pem_escaped)
+        self.assertIsNotNone(signer_from_pem.private_key)
+
+        # Also verify pywebpush HTTP signing/encryption payload against a mocked requests.post
+        with override_settings(
+            VAPID_PUBLIC_KEY=pub_key,
+            VAPID_PRIVATE_KEY=priv_key,
+            VAPID_SUBJECT="mailto:noreply@functionalfitnessgym.site",
+        ):
+            from cryptography.hazmat.primitives.asymmetric import ec
+            from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
+            import base64
+
+            client_key = ec.generate_private_key(ec.SECP256R1())
+            p256dh = base64.urlsafe_b64encode(
+                client_key.public_key().public_bytes(Encoding.X962, PublicFormat.UncompressedPoint)
+            ).rstrip(b"=").decode("ascii")
+            auth_b64 = base64.urlsafe_b64encode(b"0123456789abcdef").rstrip(b"=").decode("ascii")
+
+            sub = PushSubscription.objects.get(user=self.member_tl)
+            sub.p256dh = p256dh
+            sub.auth = auth_b64
+            sub.save()
+
+            self.api.force_authenticate(user=self.member_tl)
+            with mock.patch("requests.post") as mock_post:
+                mock_post.return_value = SimpleNamespace(status_code=201, text="", headers={})
+                res = self.api.post("/api/push/test/", {"delay": 0}, format="json")
+                self.assertEqual(res.status_code, 200, res.content)
+                self.assertEqual(res.json()["sent"], 1)
+                self.assertEqual(mock_post.call_count, 1)
+                headers = mock_post.call_args.kwargs.get("headers", {})
+                self.assertIn("Authorization", headers)
+                self.assertIn("vapid ", headers["Authorization"].lower())

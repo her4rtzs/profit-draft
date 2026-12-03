@@ -178,20 +178,19 @@ class OfflineSupportTests(TestCase):
         self.assertIn("caches.delete(PAGES_CACHE)", sw_src)
         self.assertIn("OFFLINE_FALLBACK_HTML", sw_src)
 
-    def test_service_worker_bypasses_and_unregisters_on_localhost_http(self):
+    def test_service_worker_bypasses_cache_on_localhost_http_but_keeps_push_sw(self):
         sw_src = (WEB / "sw.js").read_text(encoding="utf-8")
         self.assertIn("IS_LOCAL_DEV", sw_src)
         self.assertIn("if (IS_LOCAL_DEV) return;", sw_src)
-        self.assertIn("self.registration.unregister()", sw_src)
+        self.assertNotIn("self.registration.unregister()", sw_src)
         self.assertIn("request.cache === 'only-if-cached'", sw_src)
 
         api_src = (WEB / "api.js").read_text(encoding="utf-8")
-        self.assertIn("unregisterLocalServiceWorkers", api_src)
-        self.assertIn('if (location.protocol !== "https:") return;', api_src)
+        self.assertIn("clearLocalDevCaches", api_src)
+        self.assertIn("window.isSecureContext", api_src)
 
         footer_src = (WEB / "site-footer.js").read_text(encoding="utf-8")
-        self.assertIn("getRegistrations", footer_src)
-        self.assertIn('else if (location.protocol === "https:")', footer_src)
+        self.assertIn("window.isSecureContext", footer_src)
 
     def test_api_client_and_public_footer_register_sw_and_wipe_on_logout(self):
         api_src = (WEB / "api.js").read_text(encoding="utf-8")
@@ -231,9 +230,12 @@ class OfflineSupportTests(TestCase):
         staff_settings = (WEB / "settings.html").read_text(encoding="utf-8")
         trainer_settings = (WEB / "trainer" / "settings.html").read_text(encoding="utf-8")
         self.assertIn('id="prefPush"', staff_settings)
+        self.assertIn('id="prefPushTestBtn"', staff_settings)
         self.assertIn('id="prefLang"', staff_settings)
         self.assertIn('id="prefTrainerPush"', trainer_settings)
+        self.assertIn('id="prefTrainerPushTestBtn"', trainer_settings)
         self.assertIn('id="prefTrainerLang"', trainer_settings)
+        self.assertIn('mbPrefPushTestBtn', tabs_src)
 
         login_html = (WEB / "login.html").read_text(encoding="utf-8")
         join_html = (WEB / "join.html").read_text(encoding="utf-8")

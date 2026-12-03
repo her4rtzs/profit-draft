@@ -22,7 +22,7 @@
   };
   const csrfToken = () => (document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/) || [])[1] || "";
 
-  // ---- Service Worker registration (HTTPS production only; clean up on local HTTP dev) ----
+  // ---- Service Worker registration (secure contexts: HTTPS + localhost/127.0.0.1 for Web Push) ----
   function isLocalHttpHost() {
     return (
       location.protocol !== "https:" &&
@@ -31,12 +31,7 @@
         location.hostname === "[::1]")
     );
   }
-  function unregisterLocalServiceWorkers() {
-    try {
-      navigator.serviceWorker.getRegistrations().then(regs => {
-        regs.forEach(reg => reg.unregister().catch(() => {}));
-      }).catch(() => {});
-    } catch (_) {}
+  function clearLocalDevCaches() {
     try {
       if (typeof caches !== "undefined" && caches.keys) {
         caches.keys().then(keys => {
@@ -50,10 +45,9 @@
     if (window.__pfSwRegistered) return;
     window.__pfSwRegistered = true;
     if (isLocalHttpHost()) {
-      unregisterLocalServiceWorkers();
-      return;
+      clearLocalDevCaches();
     }
-    if (location.protocol !== "https:") return;
+    if (!window.isSecureContext && location.protocol !== "https:") return;
     navigator.serviceWorker.register("/sw.js", { scope: "/", updateViaCache: "none" }).catch(() => {});
   }
   if (typeof window !== "undefined") {
@@ -1009,6 +1003,17 @@
       }
       window.dispatchEvent(new CustomEvent("profit-push-changed", { detail: { subscribed: false } }));
       return { subscribed: false, endpoint };
+    },
+    async sendTest(delaySeconds = 3) {
+      if (typeof navigator !== "undefined" && navigator.onLine === false) {
+        throw new Error("Reconnect to the internet to test push notifications.");
+      }
+      return await rawRequest("/push/test/", {
+        method: "POST",
+        body: JSON.stringify({ delay: Math.max(0, Math.min(4, Number(delaySeconds) || 0)), language: getStoredLang() }),
+        silent: false,
+        skipQueue: true
+      });
     },
     async maybePromptAfterLogin() {
       if (!pushApi.isSupported()) return;

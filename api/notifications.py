@@ -8,7 +8,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.notifications.models import Notification, PushSubscription
-from apps.notifications.push import is_push_configured, normalize_push_language
+from apps.notifications.push import is_push_configured, normalize_push_language, send_test_push_to_user
 from apps.notifications.services import (
     clear_notifications,
     delete_notification,
@@ -223,4 +223,28 @@ class PushPreferenceView(APIView):
         data = request.data if isinstance(request.data, dict) else {}
         lang = sync_user_push_language(request.user, data.get("language"))
         return Response({"language": lang})
+
+
+class PushTestView(APIView):
+    """POST /api/push/test/ -> deliver an instant (or short-delay) Web Push test notification."""
+
+    permission_classes = [IsActivePortalUser]
+
+    def post(self, request):
+        import time
+
+        data = request.data if isinstance(request.data, dict) else {}
+        try:
+            delay = min(max(int(data.get("delay") or 0), 0), 4)
+        except (TypeError, ValueError):
+            delay = 0
+        if delay > 0:
+            time.sleep(delay)
+        res = send_test_push_to_user(request.user, language=data.get("language"))
+        if res.get("error"):
+            code = 503 if "configured" in res["error"].lower() else 400
+            return Response({"detail": res["error"], **res}, status=code)
+        if res.get("sent", 0) == 0:
+            return Response({"detail": "Push service rejected delivery for this device. Try disabling and re-enabling Push Notifications.", **res}, status=502)
+        return Response({"detail": f"Test push notification sent to {res['sent']} device(s).", **res})
 

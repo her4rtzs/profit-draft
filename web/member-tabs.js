@@ -1839,6 +1839,10 @@
           <div class="mb-st-copy"><span>Push Notifications</span><small id="mbPrefPushHint">Receive app alerts on this device for membership, payments, announcements, and schedule changes</small></div>
           <input type="checkbox" id="mbPrefPush" aria-label="Toggle push notifications">
         </label>
+        <button class="mb-st-row" type="button" id="mbPrefPushTestBtn" hidden>
+          <div class="mb-st-copy"><span>Send Test Notification</span><small>Triggers a phone notification in 3 seconds (minimize app to test)</small></div>
+          <span class="mb-st-end"><i class="fa-solid fa-paper-plane" aria-hidden="true"></i></span>
+        </button>
         <label class="mb-st-row mb-st-toggle-row">
           <div class="mb-st-copy"><span>Unread Badge</span><small>Show unread count on the bell icon</small></div>
           <input type="checkbox" id="mbPrefBadge" ${badgeOn ? "checked" : ""}>
@@ -2135,23 +2139,27 @@
     // Push Notifications toggle
     const pushToggle = root.querySelector("#mbPrefPush");
     const pushHint = root.querySelector("#mbPrefPushHint");
+    const pushTestBtn = root.querySelector("#mbPrefPushTestBtn");
     if (pushToggle && window.ProFitAPI?.push) {
       const pushApi = window.ProFitAPI.push;
       const syncPushUI = async () => {
         if (!pushApi.isSupported()) {
           pushToggle.disabled = true;
-          if (pushHint) pushHint.textContent = "Push notifications require a supported HTTPS browser or installed app.";
+          if (pushTestBtn) pushTestBtn.hidden = true;
+          if (pushHint) pushHint.textContent = "Push notifications require HTTPS (or localhost) and an installed/supported browser.";
           return;
         }
         try {
           const cfg = await pushApi.getConfig();
           if (!cfg || !cfg.enabled) {
             pushToggle.disabled = true;
-            if (pushHint) pushHint.textContent = "Push notifications are not enabled on this server yet.";
+            if (pushTestBtn) pushTestBtn.hidden = true;
+            if (pushHint) pushHint.textContent = "Server VAPID keys not set yet (run generate_vapid_keys & migrate).";
             return;
           }
           const sub = await pushApi.getSubscription();
           pushToggle.checked = Boolean(sub && cfg.subscribed);
+          if (pushTestBtn) pushTestBtn.hidden = !pushToggle.checked;
           if (pushApi.permission() === "denied") {
             if (pushHint) pushHint.textContent = "Blocked in browser settings. Allow notifications in site settings to enable.";
           } else {
@@ -2178,6 +2186,18 @@
         } finally {
           pushToggle.disabled = false;
           syncPushUI();
+        }
+      });
+      pushTestBtn?.addEventListener("click", async () => {
+        pushTestBtn.disabled = true;
+        toast("Sending alert in 3s — minimize app now to see the phone notification!");
+        try {
+          const res = await pushApi.sendTest(3);
+          toast(res?.detail || "Test push notification sent!");
+        } catch (err) {
+          toast(err?.message || "Could not send test notification.", true);
+        } finally {
+          pushTestBtn.disabled = false;
         }
       });
     }
