@@ -18,7 +18,7 @@ const IS_LOCAL_DEV =
 
 const ASSETS_CACHE = 'profit-assets-v60';
 const PAGES_CACHE = 'profit-pages-v2';
-const PUBLIC_PAGES_CACHE = 'profit-public-pages-v4';
+const PUBLIC_PAGES_CACHE = 'profit-public-pages-v5';
 const KEEP_CACHES = new Set([ASSETS_CACHE, PAGES_CACHE, PUBLIC_PAGES_CACHE]);
 
 const PUBLIC_PATHS = new Set([

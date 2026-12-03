@@ -2447,7 +2447,7 @@
       --pf-w-ink: #ffffff;
       --pf-w-muted: #9FB0D6;
       --pf-w-chip: #0F1A33;
-      --pf-w-arch-top: max(27%, calc(148px + env(safe-area-inset-top, 0px)));
+      --pf-w-arch-top: max(27dvh, calc(148px + env(safe-area-inset-top, 0px)));
       --pf-w-badge-size: min(148px, 38vw);
       position: relative;
       display: flex !important;
@@ -3218,7 +3218,7 @@
 
     @media (max-height: 720px) {
       html.pf-standalone #pf-app-welcome {
-        --pf-w-arch-top: max(25%, calc(126px + env(safe-area-inset-top, 0px)));
+        --pf-w-arch-top: max(25dvh, calc(126px + env(safe-area-inset-top, 0px)));
         --pf-w-badge-size: min(124px, 34vw);
       }
 
@@ -3248,7 +3248,7 @@
 
     @media (max-height: 540px) {
       html.pf-standalone #pf-app-welcome {
-        --pf-w-arch-top: max(25%, calc(88px + env(safe-area-inset-top, 0px)));
+        --pf-w-arch-top: max(25dvh, calc(88px + env(safe-area-inset-top, 0px)));
         --pf-w-badge-size: 86px;
         overflow-y: auto;
       }

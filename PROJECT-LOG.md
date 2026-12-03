@@ -4371,3 +4371,15 @@ Fix tablet responsiveness (768px to 1100px, including 960px Surface Pro 10 and 1
 - Bumped CSS cache versions across `web/*.html` and `web/trainer/*.html`, and bumped `web/sw.js` to `profit-assets-v60`.
 ### Decision-log skill
 Use a single `@media (min-width: 768px) and (max-width: 1100px)` block per shared stylesheet for tablet parity across Staff, Trainer, and Member portals so 960px and 1032px share the exact same hamburger drawer and roomy form grids while leaving desktop and phone untouched.
+
+
+## 2026-12-03 21:50 (Asia/Manila): Fix standalone welcome copy overlapping logo crest
+### What I asked for
+Push the "Start your free 7-day trial..." subtitle down on the installed PWA welcome screen so the circular logo no longer covers it.
+### What the agent decided and why
+- Root cause: `--pf-w-arch-top` used `27%` / `25%`, which resolved against the rendered height for `position: absolute` elements (`.pf-w-badge`) but could not resolve percentage height on the `#pf-app-welcome::before` flex spacer inside a `min-height: 100dvh` container without a definite `height`, causing `.pf-w-copy` to sit behind the badge.
+- Changed `--pf-w-arch-top` from `27%` / `25%` to `27dvh` / `25dvh` across the base rule and `max-height: 720px` / `540px` media queries in `web/welcome.html` so the spacer and badge share the exact same vertical anchor.
+- Bumped `PUBLIC_PAGES_CACHE` to `profit-public-pages-v5` in `web/sw.js`.
+- Verified with `python manage.py check` (passed with pre-existing `staticfiles.W004`) and `DATABASE_URL="sqlite:///:memory:" python manage.py test profit.tests.test_installable profit.tests.test_clean_urls profit.tests.test_mobile_css` (22/22 passed; `ruff` not installed in environment).
+### Decision-log skill
+Use `dvh` instead of `%` for shared CSS variables used by both `position: absolute` elements and flex spacers inside `min-height: 100dvh` containers so their positions never diverge.
