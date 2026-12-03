@@ -129,6 +129,7 @@ html {
 }
 
 @media (hover: none) and (pointer: coarse) {
+
   html body .tw-chart-nav-btn:hover,
   html body .c-arrow:hover,
   html body .st-row:hover,
@@ -513,7 +514,7 @@ iframe {
   html body[data-portal="trainer"] #bellBtn,
   html body[data-portal="trainer"] #accountBtn,
   html body[data-portal="trainer"] .tw-date-btn,
-  html body[data-portal="trainer"] .tw-chart-nav-btn,
+  html body[data-portal="trainer"] .tw-att-legend-bar .tw-chart-nav-btn,
   html body .icon-btn,
   html body .member-top-avatar,
   html body .member-top-menu,
@@ -540,6 +541,55 @@ iframe {
   }
 
   /* Keep landing carousel arrows compact so they never overlap the Alfonso location chip */
+  /* Landing hero carousel: compact arrows only (no dashes) at the bottom-right */
+  html body .carousel-ctrls {
+    top: auto !important;
+    bottom: 12px !important;
+    right: 12px !important;
+    padding: 2px 4px !important;
+    gap: 4px !important;
+    width: auto !important;
+  }
+
+  html body .carousel-ctrls .c-dots {
+    display: none !important;
+  }
+
+  /* Landing contact map: true full-screen on phones */
+  html body #wlContactModal.is-map-full {
+    padding: 0 !important;
+    overflow: hidden !important;
+  }
+
+  html body #wlContactModal.is-map-full .wl-install-dialog {
+    width: 100vw !important;
+    max-width: 100vw !important;
+    height: 100dvh !important;
+    max-height: 100dvh !important;
+    border-radius: 0 !important;
+    border: 0 !important;
+    margin: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+  }
+
+  html body #wlContactModal.is-map-full .wl-contact-grid {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+  }
+
+  html body #wlContactModal.is-map-full #wlMapBox {
+    height: 100% !important;
+    min-height: 0 !important;
+  }
+
+  html body #wlContactModal.is-map-full #wlMapBox iframe {
+    flex: 1 1 auto !important;
+    height: 100% !important;
+    min-height: 0 !important;
+  }
+
+  /* Keep landing page carousel arrows compact so they never overlap the Alfonso location chip */
   html body .c-arrow {
     width: 32px !important;
     min-width: 32px !important;
@@ -3477,9 +3527,37 @@ html[data-theme="light"] .st-help-full .st-help-item {
   html body .modal-back .modal {
     width: min(420px, calc(100vw - 32px)) !important;
     max-width: calc(100vw - 32px) !important;
+    height: auto !important;
     max-height: calc(100dvh - 40px) !important;
     border-radius: 20px !important;
     margin: auto !important;
+    overflow: hidden !important;
+    display: flex !important;
+    flex-direction: column !important;
+  }
+
+  html body .modal-back .modal .modal-head {
+    padding: 18px 18px 8px !important;
+  }
+
+  html body .modal-back .modal .modal-body {
+    padding: 8px 18px 14px !important;
+    overflow: auto !important;
+    line-height: 1.5 !important;
+  }
+
+  html body .modal-back .modal .modal-foot {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr !important;
+    gap: 10px !important;
+    padding: 4px 18px 18px !important;
+    border-top: 0 !important;
+  }
+
+  html body .modal-back .modal .modal-foot > button {
+    width: 100% !important;
+    min-height: 44px !important;
+    justify-content: center !important;
   }
 
   /* Trainer Schedule: keep All Classes / My Classes and Update -> aligned at top-right */
@@ -3492,13 +3570,13 @@ html[data-theme="light"] .st-help-full .st-help-item {
     gap: 10px !important;
   }
 
-  html body[data-portal="trainer"][data-page="schedule"] .tw-card-head > div:first-child {
+  html body[data-portal="trainer"][data-page="schedule"] .tw-card-head>div:first-child {
     flex: 1 1 auto !important;
     min-width: 0 !important;
   }
 
   html body[data-portal="trainer"][data-page="schedule"] .tw-filter-pills,
-  html body[data-portal="trainer"][data-page="schedule"] .tw-card-head > .tw-link {
+  html body[data-portal="trainer"][data-page="schedule"] .tw-card-head>.tw-link {
     flex: 0 0 auto !important;
     white-space: nowrap !important;
   }
@@ -3526,19 +3604,38 @@ html[data-theme="light"] .st-help-full .st-help-item {
     margin-left: 0 !important;
   }
 
+  /* Trainer Attendance date stepper: no gray box on arrows (idle, hover, or tap) */
+  html body[data-portal="trainer"] .tw-page-hero .tw-date-stepper .tw-chart-nav-btn,
+  html body[data-portal="trainer"] .tw-page-hero .tw-date-stepper .tw-chart-nav-btn:hover,
+  html body[data-portal="trainer"] .tw-page-hero .tw-date-stepper .tw-chart-nav-btn:focus,
+  html body[data-portal="trainer"] .tw-page-hero .tw-date-stepper .tw-chart-nav-btn:active {
+    width: 32px !important;
+    min-width: 32px !important;
+    height: 32px !important;
+    min-height: 32px !important;
+    background: transparent !important;
+    background-color: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    outline: none !important;
+  }
+
   html body[data-portal="trainer"] .tw-att-head .tw-period-tabs {
     display: grid !important;
     grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
     width: 100% !important;
-    height: 42px !important;
+    height: auto !important;
+    min-height: 44px !important;
     padding: 3px !important;
     gap: 3px !important;
+    overflow: hidden !important;
     box-sizing: border-box !important;
   }
 
   html body[data-portal="trainer"] .tw-att-head .tw-period-tab {
     width: 100% !important;
-    height: 34px !important;
+    height: 36px !important;
+    min-height: 36px !important;
     padding: 0 4px !important;
     display: inline-flex !important;
     align-items: center !important;
@@ -3594,9 +3691,18 @@ html[data-theme="light"] .st-help-full .st-help-item {
     gap: 8px !important;
   }
 
-  html body[data-portal="trainer"] .tw-sum-card {
-    padding: 10px !important;
+  html body[data-portal="trainer"] .tw-att-summary .tw-sum-card {
+    grid-column: auto !important;
+    width: 100% !important;
+    padding: 10px 8px !important;
     min-width: 0 !important;
+  }
+
+  html body[data-portal="trainer"] .tw-att-summary .tw-sum-card span {
+    font-size: 11px !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
   }
 }
 

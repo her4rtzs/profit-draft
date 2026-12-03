@@ -369,7 +369,7 @@
       ['attendance', 'Attendance', 'calendar-check', '/attendance'],
       ['payments', 'Payments', 'wallet', '/payments', ['Owner', 'Cashier']]
     ].filter(i => PF.can(i[4]));
-    return items.map(i => `<a href="${i[3]}" class="${i[0] === cur || (i[0] === 'payments' && ['subscriptions', 'transactions'].includes(cur)) ? 'active' : ''}">${PF.icon(i[2])}<span>${i[1]}</span></a>`).join('') + `<button type="button" id="moreBtn">${PF.icon('menu')}<span>More</span></button>`;
+    return items.map(i => `<a href="${i[3]}" class="${i[0] === cur || (i[0] === 'payments' && ['subscriptions', 'transactions'].includes(cur)) ? 'active' : ''}">${PF.icon(i[2])}<span>${i[1]}</span></a>`).join('') + `<button type="button" id="moreBtn">${PF.icon('more-h')}<span>More</span></button>`;
   }
 
   function pageHead() {

@@ -4506,3 +4506,49 @@ Move the Cashiers `Showing X of Y cashiers` text closer up under the search bar 
 - Bumped `mobile.css?v=45`.
 ### Decision-log skill
 Use `minmax(0, 1fr) auto` + `white-space: nowrap` for filter+CTA pairs on phone so action buttons never wrap onto two lines.
+
+## 2026-12-04 01:48 (Asia/Manila): Fix Trainer More ellipsis icon, Attendance stepper arrows, and Days pill fit
+### What I asked for
+Use `...` instead of hamburger for Trainer bottom nav `More`, remove the gray box overflowing outside the `<` `>` date stepper on Trainer Attendance, and keep the `Days` pill inside its container on Trainer Dashboard.
+### What the agent decided and why
+- Updated `#moreBtn` in `web/assets/js/staff.js` to render `<i class="fa-solid fa-ellipsis"></i>` instead of `PF.icon('menu')`.
+- Excluded `.tw-date-stepper .tw-chart-nav-btn` from the `44px` square override in `web/mobile.css` (keeping it `32x32px` with transparent background/border inside the `40px` stepper).
+- Set `.tw-att-head .tw-period-tabs` to `height: auto; min-height: 44px; overflow: hidden` and `.tw-period-tab` to `height: 36px; min-height: 36px` in `web/mobile.css` so the active `Days` pill never overflows.
+- Bumped `mobile.css?v=46` and `staff.js?v=22`.
+### Decision-log skill
+Keep stepper arrow buttons sized to fit inside their parent bar (`32px` inside `40px`) instead of applying global `44px` square overrides to nested stepper buttons.
+
+## 2026-12-04 01:49 (Asia/Manila): Keep Trainer Daily attendance summary cards on one row
+### What I asked for
+Put Checked in, Active days, and Attendance rate on one line.
+### What the agent decided and why
+- Forced `grid-column: auto !important` and `white-space: nowrap` labels on `.tw-att-summary .tw-sum-card` in `web/mobile.css` so all 3 summary cards stay on one 3-column row on phone.
+- Bumped `mobile.css?v=47`.
+### Decision-log skill
+Explicitly reset `grid-column: auto !important` when overriding a 2-column `:last-child` span rule into a 3-column mobile grid.
+
+## 2026-12-04 01:55 (Asia/Manila): Trainer More icon size and stepper arrow gray box
+### What I asked for
+Make Trainer bottom-nav "More" icon match the Owner's, and remove the gray box on the Attendance date stepper arrows.
+### What the agent decided and why
+- Used the shared SVG `PF.icon('more-h')` for `#moreBtn` in `web/assets/js/staff.js` (same 22px `.ico` sizing as other nav items) instead of a small Font Awesome glyph.
+- Forced transparent background/no border/no shadow on `.tw-date-stepper .tw-chart-nav-btn` in idle, hover, focus and active states (`web/mobile.css`).
+- Bumped `mobile.css?v=48`, `staff.js?v=23`.
+### Decision-log skill
+Use the shared SVG icon set for nav items so sizes match; strip all states of stepper arrows, not only :hover.
+
+## 2026-12-04 01:58 (Asia/Manila): Fix cramped Log out confirm dialog
+### What I asked for
+Fix the Log out container (cramped padding, buttons touching edges).
+### What the agent decided and why
+- Gave `.modal-back .modal` head/body/foot proper padding and a 2-column equal-width button row (`min-height: 44px`) in `web/mobile.css`; bumped `mobile.css?v=50`.
+### Decision-log skill
+Shared PF.confirm dialogs need explicit padding on head/body/foot when page CSS overrides the base .modal layout.
+
+## 2026-12-04 02:00 (Asia/Manila): Compact landing carousel controls on phone
+### What I asked for
+Remove the dash indicators and keep only compact arrows on the right on phones.
+### What the agent decided and why
+- Hid `.c-dots` and shrank `.carousel-ctrls` to a compact bottom-right pair of arrows in `web/mobile.css`; bumped `mobile.css?v=51`. Chip on the left stays visible.
+### Decision-log skill
+On narrow hero images, drop decorative dots before shrinking tap targets.
