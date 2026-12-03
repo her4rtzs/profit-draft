@@ -4128,3 +4128,13 @@ Fix the footer where contact icons had no gap and copyright was still left-align
 - Bumped `site-footer.css?v=6` to `site-footer.css?v=8` in `web/welcome.html` (which had a direct `<link>` in `<head>` overriding `site-footer.js`'s injected version) and bumped `web/sw.js` to `profit-assets-v36`.
 ### Decision-log skill
 When a page loads a shared stylesheet directly in `<head>`, bump its `?v=` query string there as well as in the injector script.
+
+
+## 2026-12-03 18:49 (Asia/Manila): Use inline SVGs for footer contact icons and fix email wrapping on /login
+### What I asked for
+Fix the empty footer icon boxes and broken email wrapping on `/login`.
+### What the agent decided and why
+- Replaced Font Awesome `<i>` tags inside `.foot-ico` in `web/site-footer.js` (`?v=14`) with inline SVGs so contact icons render on pages without Font Awesome (`/login`, `/join`, `/forgot`).
+- Changed `.site-footer a` from `overflow-wrap: anywhere` to `overflow-wrap: break-word` in `web/site-footer.css` (`?v=9`) so `.com` doesn't split onto a new line, bumped `site-footer.js?v=14` on `login.html`, `join.html`, `forgot.html`, `welcome.html`, and bumped `web/sw.js` to `profit-assets-v37`.
+### Decision-log skill
+Shared injected components (`site-footer.js`) used across pages with different `<head>` stacks should use inline SVGs rather than Font Awesome classes so icons never render as empty boxes.
