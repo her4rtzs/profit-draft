@@ -46,16 +46,16 @@ if (typeof window !== "undefined") {
     try {
         const cached = JSON.parse(localStorage.getItem("profit-plan-prices-v1") || "null");
         if (cached) applyPlanMap(cached);
-    } catch (_) {}
+    } catch (_) { }
     if (typeof fetch === "function" && location.protocol !== "file:") {
         fetch("/api/plans/", { credentials: "same-origin", cache: "no-store" })
             .then(r => (r.ok ? r.json() : null))
             .then(d => {
                 if (!d || !d.plans) return;
                 applyPlanMap(d.plans);
-                try { localStorage.setItem("profit-plan-prices-v1", JSON.stringify(d.plans)); } catch (_) {}
+                try { localStorage.setItem("profit-plan-prices-v1", JSON.stringify(d.plans)); } catch (_) { }
             })
-            .catch(() => {});
+            .catch(() => { });
     }
 }
 
