@@ -49,6 +49,7 @@ def _claim_row(claim):
     user = claim.member.user
     return {
         "id": claim.pk,
+        "member_id": claim.member_id,
         "member_name": user.get_full_name() or user.username,
         "plan": claim.plan,
         "amount_centavos": claim.amount_centavos,
@@ -56,20 +57,35 @@ def _claim_row(claim):
         "proof_link": claim.proof_link,
         "created_at": claim.created_at.isoformat(),
         "status": claim.status,
+        "reject_reason": claim.reject_reason or "",
+        "reviewed_at": claim.reviewed_at.isoformat() if claim.reviewed_at else None,
     }
 
 
 class StaffClaimListView(APIView):
-    """GET pending claims for review."""
+    """GET claims for review (defaults to pending_review; ?status=approved|rejected|all)."""
 
     permission_classes = [CanReviewClaims]
 
     def get(self, request):
-        claims = (
-            PaymentClaim.objects.filter(status=PaymentClaim.Status.PENDING_REVIEW)
-            .select_related("member", "member__user")
-            .order_by("created_at", "id")
-        )
+        raw_status = (request.query_params.get("status") or "").strip().lower()
+        qs = PaymentClaim.objects.select_related("member", "member__user")
+        if raw_status in ("", PaymentClaim.Status.PENDING_REVIEW):
+            claims = qs.filter(status=PaymentClaim.Status.PENDING_REVIEW).order_by(
+                "created_at", "id"
+            )
+        elif raw_status == PaymentClaim.Status.APPROVED:
+            claims = qs.filter(status=PaymentClaim.Status.APPROVED).order_by(
+                "-reviewed_at", "-created_at", "-id"
+            )
+        elif raw_status == PaymentClaim.Status.REJECTED:
+            claims = qs.filter(status=PaymentClaim.Status.REJECTED).order_by(
+                "-reviewed_at", "-created_at", "-id"
+            )
+        elif raw_status == "all":
+            claims = qs.order_by("-created_at", "-id")[:300]
+        else:
+            raise ValidationError("Invalid status filter.")
         return Response({"items": [_claim_row(claim) for claim in claims]})
 
 

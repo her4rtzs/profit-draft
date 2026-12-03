@@ -343,7 +343,7 @@
   </style>
   <script src="config.js?v=11"></script>
   <script src="api.js?v=7"></script>
-  <script src="auth.js?v=7"></script>
+  <script src="auth.js?v=8"></script>
   <script>document.documentElement.dataset.accent = 'gold'</script>
 
   <script
@@ -358,7 +358,7 @@
   <meta name="apple-mobile-web-app-title" content="ProFit">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <link rel="stylesheet" href="pf-system.css?v=45">
-  <link rel="stylesheet" href="/mobile.css?v=4">
+  <link rel="stylesheet" href="/mobile.css?v=11">
 </head>
 
 <body class="pf-staff" data-page="dashboard" data-title="Dashboard" data-welcome="">
@@ -755,9 +755,9 @@
   </div>
 
   <script src="data.js?v=2"></script>
-  <script src="layout.js?v=27"></script>
+  <script src="layout.js?v=28"></script>
   <script src="sidebar.js?v=21"></script>
-  <script src="chart-periods.js?v=918"></script>
+  <script src="chart-periods.js?v=919"></script>
   <script src="portal-fx.js?v=2"></script>
   <script src="change-password.js?v=4" defer></script>
   <script>
@@ -1165,7 +1165,7 @@
           arcEl.style.strokeDashoffset = (circ * (1 - frac)).toFixed(2);
         }
 
-        // Smooth count-up animation for Total Revenue whenever chart-periods.js?v=918 updates #kpiRevenueVal
+        // Smooth count-up animation for Total Revenue whenever chart-periods.js?v=919 updates #kpiRevenueVal
         const revValEl = document.getElementById("kpiRevenueVal");
         if (revValEl && !revValEl.dataset.animBound) {
           revValEl.dataset.animBound = "1";

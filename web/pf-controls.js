@@ -113,7 +113,8 @@
     }
 
     // 3. Statuses & filters
-    if (id.includes("status") || /\b(active|expired|expiring|inactive|published|drafts?|scheduled|archived|pending|approved|rejected|voided|on leave)\b/.test(t)) {
+    if (id.includes("status") || /\b(active|expired|expiring|inactive|deactivated|published|drafts?|scheduled|archived|pending|approved|rejected|voided|on leave)\b/.test(t)) {
+      if (/\bdeactivated\b/.test(t)) return ["fa-user-slash", "is-slate"];
       if (/\b(active|published|approved|paid)\b/.test(t) && !t.includes("inactive")) return ["fa-circle-check", "is-green"];
       if (/\b(expired|rejected|voided|archived|failed)\b/.test(t)) return ["fa-circle-xmark", "is-red"];
       if (/\bdrafts?\b/.test(t)) return ["fa-pen-to-square", "is-gold"];
@@ -821,9 +822,45 @@
     if (activePop && activeAnchor) positionPopover(activePop, activeAnchor, 200);
   }, true);
 
+  /* ---------- 3. MOBILE STEP PROGRESS BAR FOR .pf-pay-steps ---------- */
+  function syncPayStepProgress() {
+    document.querySelectorAll(".pf-pay-steps").forEach((wrap) => {
+      const steps = Array.from(wrap.querySelectorAll(".pf-pay-step"));
+      if (!steps.length) return;
+      let mob = wrap.querySelector(".pf-pay-mob");
+      if (!mob) {
+        mob = document.createElement("div");
+        mob.className = "pf-pay-mob";
+        mob.hidden = true;
+        mob.innerHTML =
+          '<div class="pf-pay-mob-head"><span class="pf-pay-mob-cur"></span><span class="pf-pay-mob-next"></span></div>' +
+          '<div class="pf-pay-mob-track"><div class="pf-pay-mob-fill"></div></div>';
+        wrap.appendChild(mob);
+        const obs = new MutationObserver(() => syncPayStepProgress());
+        steps.forEach((s) => obs.observe(s, { attributes: true, attributeFilter: ["class"] }));
+      }
+      let activeIdx = steps.findIndex((s) => s.classList.contains("is-active"));
+      if (activeIdx < 0) {
+        const doneCount = steps.filter((s) => s.classList.contains("is-done")).length;
+        activeIdx = Math.min(doneCount, steps.length - 1);
+      }
+      const total = steps.length;
+      const curNum = activeIdx + 1;
+      const nextStep = steps[activeIdx + 1];
+      const nextLbl = nextStep ? (nextStep.querySelector("span:last-child")?.textContent || "").trim() : "";
+      const curEl = mob.querySelector(".pf-pay-mob-cur");
+      const nextEl = mob.querySelector(".pf-pay-mob-next");
+      const fillEl = mob.querySelector(".pf-pay-mob-fill");
+      if (curEl) curEl.innerHTML = `Step <strong>${curNum}</strong> of ${total}`;
+      if (nextEl) nextEl.textContent = nextLbl ? `Next: ${nextLbl}` : "Final step";
+      if (fillEl) fillEl.style.width = `${Math.round((curNum / total) * 100)}%`;
+    });
+  }
+
   function boot() {
     scanAndEnhance();
     syncAllBound();
+    syncPayStepProgress();
     let scanQueued = false;
     const bodyObs = new MutationObserver(() => {
       if (scanQueued) return;

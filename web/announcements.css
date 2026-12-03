@@ -948,6 +948,42 @@ body:not(.dark) .ann-dropdown-menu {
   display: none !important;
 }
 
+.ann-dropdown-menu.is-portaled {
+  position: fixed;
+  right: auto;
+  bottom: auto;
+  z-index: 9200;
+}
+
+.ann-sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 9190;
+  background: rgba(5, 8, 18, 0.62);
+  backdrop-filter: blur(3px);
+}
+
+.ann-dropdown-menu.is-portaled.is-sheet {
+  position: fixed;
+  left: 0 !important;
+  right: 0 !important;
+  top: auto !important;
+  bottom: 0 !important;
+  width: 100%;
+  min-width: 0;
+  border-radius: 20px 20px 0 0;
+  padding: 12px 14px calc(18px + env(safe-area-inset-bottom, 0px));
+  gap: 4px;
+  box-shadow: 0 -16px 40px rgba(0, 0, 0, 0.45);
+  box-sizing: border-box;
+}
+
+.ann-dropdown-menu.is-portaled.is-sheet button {
+  min-height: 46px;
+  padding: 12px 14px;
+  font-size: 15px;
+}
+
 .ann-dropdown-menu button {
   width: 100%;
   padding: 9px 12px;

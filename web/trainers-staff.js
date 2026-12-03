@@ -984,7 +984,6 @@
 
   const renderSessions = () => {
     const wrap = document.getElementById("trSessList");
-    const badge = document.getElementById("trSessCountBadge");
     const pager = document.getElementById("trSessPager");
     const sel = document.getElementById("trSessFilter");
     if (!wrap) return;
@@ -992,10 +991,6 @@
     const list = picked === "all"
       ? allSessions
       : allSessions.filter(s => String(s.trainer_id) === String(picked));
-    if (badge) {
-      badge.textContent = `${list.length} session${list.length === 1 ? "" : "s"}`;
-      badge.hidden = false;
-    }
     if (!list.length) {
       wrap.innerHTML = `<div class="tr-empty" style="padding:28px 16px;text-align:center"><i class="fa-regular fa-calendar-xmark" aria-hidden="true"></i><p>${picked === "all" ? "No trainer sessions scheduled yet." : "No sessions for this trainer yet."}</p></div>`;
       if (pager) pager.hidden = true;

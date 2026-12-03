@@ -635,6 +635,34 @@ body:not(.dark) .fn-input[readonly] {
   gap: 10px;
 }
 
+.fn-card-head-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px 14px;
+}
+
+.fn-toolbar--tx .fn-toolbar-left {
+  width: 100%;
+}
+
+.fn-toolbar--tx .fn-search-pill {
+  flex: 1 1 200px;
+  width: auto;
+  max-width: 280px;
+}
+
+.fn-toolbar--tx .fn-date-range {
+  margin-left: auto;
+}
+
+@media (max-width: 1020px) {
+  .fn-toolbar--tx .fn-date-range {
+    margin-left: 0;
+  }
+}
+
 .fn-search-pill {
   position: relative;
   display: flex;
@@ -1232,8 +1260,8 @@ body[data-page="cashier"] .badge.processing::before { background: var(--pf-st-pr
 }
 
 .fn-table--tx {
-  --fn-cols: minmax(120px, 1.1fr) minmax(110px, 1fr) minmax(160px, 1.35fr) minmax(120px, 1fr) minmax(110px, .95fr) minmax(100px, .9fr);
-  --fn-min-w: 760px;
+  --fn-cols: minmax(112px, 0.95fr) minmax(145px, 1.2fr) minmax(160px, 1.35fr) minmax(112px, 0.9fr) minmax(92px, 0.78fr) minmax(142px, 1.05fr) minmax(105px, 0.9fr);
+  --fn-min-w: 880px;
 }
 
 .fn-table--review {
@@ -1346,6 +1374,28 @@ html body.pf-staff[data-page="cashier"] .fn-table thead th.fn-right {
 
 .fn-table tbody tr.is-selected {
   background: var(--pf-tbl-selected);
+}
+
+.fn-table tbody tr:has(.pay-note) {
+  height: auto;
+  min-height: 66px;
+  padding: 8px 0;
+}
+
+.fn-ref-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  min-width: 0;
+}
+
+.fn-ref-stack .pay-note {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.3;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .fn-table tbody tr:has(.empty-state),

@@ -9,6 +9,10 @@
   const kpiActive = $("kpiActiveCashiers");
   const kpiPending = $("kpiPendingInvites");
   const toolbar = $("cshToolbar");
+  const filterBar = $("cshFilterBar");
+  const statusSelect = $("cshStatusSelect");
+  const searchInput = $("cshSearch");
+  const summaryEl = $("cshSummary");
   const emptyEl = $("cshEmpty");
   const tableWrap = $("cshTableWrap");
   const tbody = $("cshTableBody");
@@ -26,6 +30,9 @@
   const submitBtn = $("submitInviteBtn");
 
   let cashiersById = new Map();
+  let allRows = [];
+  let statusFilter = "current";
+  let searchQuery = "";
   let activeMenuTrigger = null;
 
   function setStatus(text, isError = false) {
@@ -204,26 +211,58 @@
     return "is-deactivated";
   }
 
-  function render(data) {
-    closeRowMenu();
-    const rows = Array.isArray(data?.cashiers) ? data.cashiers : [];
-    cashiersById = new Map(rows.map(c => [String(c.id), c]));
-    kpiActive.textContent = String(data?.active_count ?? 0);
-    kpiPending.textContent = String(data?.pending_invites_count ?? 0);
+  let cshPage = 1;
+  const CSH_PER_PAGE = 10;
 
-    if (!rows.length) {
+  function paintRows() {
+    closeRowMenu();
+    const q = searchQuery.trim().toLowerCase();
+    const deactivatedCount = allRows.filter(c => c.status_key === "deactivated").length;
+    if (!allRows.length) {
       toolbar.hidden = true;
+      if (filterBar) filterBar.hidden = true;
+      if (summaryEl) summaryEl.hidden = true;
       tableWrap.hidden = true;
       emptyEl.hidden = false;
       tbody.innerHTML = "";
+      window.ProFitPager?.render($("cshPager"), 1, 1, () => {});
       return;
     }
 
     toolbar.hidden = false;
+    if (filterBar) filterBar.hidden = false;
     emptyEl.hidden = true;
     tableWrap.hidden = false;
 
-    tbody.innerHTML = rows.map(c => {
+    const filtered = allRows.filter(c => {
+      const byStatus = statusFilter === "all"
+        || (statusFilter === "current" && c.status_key !== "deactivated")
+        || c.status_key === statusFilter;
+      if (!byStatus) return false;
+      if (!q) return true;
+      return `${c.name || ""} ${c.email || ""}`.toLowerCase().includes(q);
+    });
+
+    if (summaryEl) {
+      summaryEl.hidden = false;
+      const hiddenNote = statusFilter === "current" && deactivatedCount > 0
+        ? ` · ${deactivatedCount} deactivated hidden`
+        : "";
+      summaryEl.textContent = `Showing ${filtered.length} of ${allRows.length} cashier${allRows.length === 1 ? "" : "s"}${hiddenNote}`;
+    }
+
+    if (!filtered.length) {
+      tbody.innerHTML = `<tr><td colspan="4" class="csh-empty-inline">No cashiers match your current filter.</td></tr>`;
+      window.ProFitPager?.render($("cshPager"), 1, 1, () => {});
+      return;
+    }
+
+    const paged = window.ProFitPager
+      ? window.ProFitPager.paginate(filtered, cshPage, CSH_PER_PAGE)
+      : { page: 1, totalPages: 1, slice: filtered };
+    cshPage = paged.page;
+
+    tbody.innerHTML = paged.slice.map(c => {
       const displayName = (c.name || "").trim() || "Name not set";
       const avatarSrc = window.ProFitAvatar
         ? window.ProFitAvatar.resolve(c.photo, c.email || displayName || c.id)
@@ -238,8 +277,8 @@
             </div>
           </div>
         </td>
-        <td>${esc(c.email)}</td>
-        <td><span class="csh-badge ${badgeClass(c.status_key)}">${esc(c.status)}</span></td>
+        <td><span class="pf-email-truncate" title="${esc(c.email)}">${esc(c.email)}</span></td>
+        <td class="csh-status-cell"><span class="csh-badge ${badgeClass(c.status_key)}">${esc(c.status)}</span></td>
         <td class="csh-actions-cell">
           <div class="csh-menu-wrap">
             <button type="button" class="csh-menu-trigger" data-row-menu="${c.id}" aria-haspopup="menu" aria-expanded="false" aria-label="Actions for ${esc(displayName)}" title="Actions">
@@ -249,6 +288,19 @@
         </td>
       </tr>`;
     }).join("");
+    window.ProFitPager?.render($("cshPager"), paged.page, paged.totalPages, next => {
+      cshPage = next;
+      paintRows();
+    });
+  }
+
+  function render(data) {
+    const rows = Array.isArray(data?.cashiers) ? data.cashiers : [];
+    allRows = rows;
+    cashiersById = new Map(rows.map(c => [String(c.id), c]));
+    kpiActive.textContent = String(data?.active_count ?? 0);
+    kpiPending.textContent = String(data?.pending_invites_count ?? 0);
+    paintRows();
   }
 
   async function loadCashiers() {
@@ -394,6 +446,17 @@
         setStatus(err.message || "Could not resend invite.", true);
       }
     }
+  });
+
+  statusSelect?.addEventListener("change", () => {
+    statusFilter = statusSelect.value || "current";
+    cshPage = 1;
+    paintRows();
+  });
+  searchInput?.addEventListener("input", () => {
+    searchQuery = searchInput.value || "";
+    cshPage = 1;
+    paintRows();
   });
 
   loadCashiers();

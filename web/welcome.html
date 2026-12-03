@@ -25,7 +25,7 @@
     content="Functional Fitness Gym in Alfonso, Cavite. Join with a free seven-day trial, then pay cash or by GCash and manage your membership online.">
   <meta name="twitter:image" content="https://functionalfitnessgym.site/logo.jpg">
   <script type="application/ld+json">
-  {"@context":"https://schema.org","@type":"HealthClub","name":"Functional Fitness Gym","url":"https://functionalfitnessgym.site/","description":"Functional fitness gym in Alfonso, Cavite. Free seven-day trial, then cash or GCash membership.","image":"https://functionalfitnessgym.site/img/hero.jpg","telephone":"+639122617663","address":{"@type":"PostalAddress","streetAddress":"259 Luksuhin-Mangas Road","addressLocality":"Alfonso","addressRegion":"Cavite","addressCountry":"PH"},"sameAs":"https://www.facebook.com/FunctionalPerformance.2022","areaServed":"Alfonso, Cavite"}
+  {"@context":"https://schema.org","@type":"HealthClub","name":"Functional Fitness Gym","url":"https://functionalfitnessgym.site/","description":"Functional fitness gym in Alfonso, Cavite. Free seven-day trial, then cash or GCash membership.","image":"https://functionalfitnessgym.site/img/hero.jpg","telephone":"+639060536064","email":"FunctionalPerformance.2022@gmail.com","address":{"@type":"PostalAddress","streetAddress":"Luksuhin - Mangas Rd","addressLocality":"Alfonso","addressRegion":"Cavite","postalCode":"4123","addressCountry":"PH"},"geo":{"@type":"GeoCoordinates","latitude":14.1166754,"longitude":120.8668605},"sameAs":"https://www.facebook.com/FunctionalPerformance.2022","areaServed":"Alfonso, Cavite"}
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1335,8 +1335,9 @@
     }
 
     .cta-band .btn:hover {
-      background: #FAD03C;
-      border-color: #FAD03C;
+      background: #FAD03C !important;
+      border-color: #FAD03C !important;
+      color: #0B1530 !important;
       filter: none;
     }
 
@@ -1721,8 +1722,15 @@
     }
 
     @media(max-width:1060px) {
+      .top .cta {
+        order: 2;
+        margin-left: auto;
+      }
+
       .menu-btn {
-        display: block
+        display: block;
+        order: 3;
+        margin-left: 6px;
       }
 
       #navt:checked~header nav {
@@ -1750,6 +1758,237 @@
     @media(max-width:420px) {
       .m-only {
         display: block
+      }
+    }
+
+    /* About dropdown in primary nav */
+    .wl-nav-dd {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .wl-nav-dd-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: transparent;
+      border: 0;
+      color: var(--muted);
+      font: inherit;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      padding: 6px 2px;
+      transition: color .18s;
+    }
+
+    .wl-nav-dd-btn:hover,
+    .wl-nav-dd.is-open .wl-nav-dd-btn {
+      color: var(--text);
+    }
+
+    .wl-nav-dd-btn i {
+      font-size: 11px;
+      transition: transform .18s ease;
+    }
+
+    .wl-nav-dd.is-open .wl-nav-dd-btn i {
+      transform: rotate(180deg);
+    }
+
+    .wl-nav-dd-menu {
+      position: absolute;
+      top: calc(100% + 10px);
+      left: 0;
+      min-width: 170px;
+      padding: 6px;
+      border-radius: 12px;
+      background: #0F1A33;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
+      display: none;
+      flex-direction: column;
+      gap: 2px;
+      z-index: 80;
+    }
+
+    .wl-nav-dd.is-open .wl-nav-dd-menu,
+    .wl-nav-dd:hover .wl-nav-dd-menu {
+      display: flex;
+    }
+
+    .wl-nav-dd-menu a {
+      padding: 9px 12px !important;
+      border-radius: 8px;
+      font-size: 13.5px !important;
+      color: var(--text) !important;
+      text-decoration: none;
+      border-top: 0 !important;
+      white-space: nowrap;
+    }
+
+    .wl-nav-dd-menu a:hover {
+      background: rgba(245, 197, 24, 0.14);
+      color: #F5C518 !important;
+    }
+
+    @media(max-width:1060px) {
+      .wl-nav-dd {
+        flex-direction: column;
+        align-items: stretch;
+        width: 100%;
+        border-top: 1px solid var(--line);
+      }
+
+      .wl-nav-dd-btn {
+        width: 100%;
+        justify-content: space-between;
+        padding: 13px 0;
+        font-size: 16px;
+        color: var(--text);
+      }
+
+      .wl-nav-dd-menu {
+        position: static;
+        box-shadow: none;
+        border: 0;
+        background: rgba(255, 255, 255, 0.03);
+        padding: 4px 0 8px 14px;
+        margin-bottom: 4px;
+      }
+
+      .wl-nav-dd:hover .wl-nav-dd-menu {
+        display: none;
+      }
+
+      .wl-nav-dd.is-open .wl-nav-dd-menu {
+        display: flex;
+      }
+    }
+
+    /* Contact modal: one-screen 2-column layout on desktop + in-site full-view map */
+    #wlContactModal .wl-install-dialog {
+      max-width: 780px;
+      width: min(780px, 94vw);
+      max-height: 90dvh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    #wlContactModal .wl-contact-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 12px;
+      overflow-y: auto;
+      min-height: 0;
+    }
+
+    #wlContactModal.is-map-open .wl-contact-grid {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+      align-items: stretch;
+    }
+
+    #wlContactModal .wl-contact-list {
+      display: grid;
+      gap: 10px;
+      align-content: start;
+    }
+
+    #wlContactModal .wl-install-step {
+      padding: 12px 14px;
+    }
+
+    #wlContactModal #wlMapBox {
+      display: flex;
+      flex-direction: column;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: #0A1124;
+      min-height: 260px;
+    }
+
+    #wlContactModal #wlMapBox[hidden] {
+      display: none !important;
+    }
+
+    #wlContactModal #wlMapBox iframe {
+      width: 100%;
+      flex: 1 1 auto;
+      min-height: 220px;
+      border: 0;
+      display: block;
+    }
+
+    #wlContactModal .wl-map-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+      background: #0F1A33;
+    }
+
+    #wlContactModal .wl-map-bar button,
+    #wlContactModal .wl-map-bar a {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.05);
+      color: #F4F6FB;
+      font-family: inherit;
+    }
+
+    #wlContactModal .wl-map-bar a {
+      color: #F5C518;
+      border-color: rgba(245, 197, 24, 0.35);
+    }
+
+    #wlContactModal.is-map-full .wl-install-dialog {
+      max-width: min(1100px, 95vw);
+      width: min(1100px, 95vw);
+      height: 88dvh;
+    }
+
+    #wlContactModal.is-map-full .wl-contact-grid {
+      grid-template-columns: minmax(0, 1fr);
+      flex: 1 1 auto;
+    }
+
+    #wlContactModal.is-map-full .wl-contact-list {
+      display: none;
+    }
+
+    #wlContactModal.is-map-full #wlMapBox {
+      height: 100%;
+    }
+
+    @media (max-width: 680px) {
+      #wlContactModal.is-map-open .wl-contact-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      #wlContactModal.is-map-full {
+        padding: 0;
+      }
+
+      #wlContactModal.is-map-full .wl-install-dialog {
+        width: 100vw;
+        max-width: 100vw;
+        height: 100dvh;
+        max-height: 100dvh;
+        border-radius: 0;
+        border: 0;
       }
     }
 
@@ -3113,7 +3352,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="ProFit">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <link rel="stylesheet" href="/mobile.css?v=4">
+  <link rel="stylesheet" href="/mobile.css?v=7">
 </head>
 
 <body class="dark">
@@ -3155,7 +3394,8 @@
       <svg viewBox="-130 -152 260 152">
         <ellipse cx="0" cy="-62" rx="52" ry="26" fill="#ffe45c" stroke="#0a1128" stroke-width="3.5" />
         <g class="pf-w-hbob">
-          <path d="M-52 -120Q-58 -111 -52 -107Q-46 -111 -52 -120Z M52 -120Q58 -111 52 -107Q46 -111 52 -120Z" fill="#0a1128" />
+          <path d="M-52 -120Q-58 -111 -52 -107Q-46 -111 -52 -120Z M52 -120Q58 -111 52 -107Q46 -111 52 -120Z"
+            fill="#0a1128" />
           <path d="M-3 -130Q-12 -144 -5 -151Q2 -144 0 -130Z" fill="#ffe45c" stroke="#0a1128" stroke-width="3" />
           <path d="M2 -130Q8 -142 15 -143Q14 -135 6 -129Z" fill="#ffe45c" stroke="#0a1128" stroke-width="3" />
           <ellipse cx="0" cy="-98" rx="40" ry="34" fill="#ffe45c" stroke="#0a1128" stroke-width="3.5" />
@@ -3182,28 +3422,36 @@
           <circle cx="100" cy="182" r="3" fill="#f5c518" />
         </g>
         <rect x="40" y="48" width="120" height="58" fill="none" stroke="#fff" stroke-width="2.5" />
-        <text x="100" y="76" text-anchor="middle" font-family="Impact,'Arial Narrow',sans-serif" font-size="25" fill="#fff">FUNCTIONAL</text>
-        <text x="100" y="99" text-anchor="middle" font-family="Impact,'Arial Narrow',sans-serif" font-size="25" fill="#f5c518">FITNESS GYM</text>
+        <text x="100" y="76" text-anchor="middle" font-family="Impact,'Arial Narrow',sans-serif" font-size="25"
+          fill="#fff">FUNCTIONAL</text>
+        <text x="100" y="99" text-anchor="middle" font-family="Impact,'Arial Narrow',sans-serif" font-size="25"
+          fill="#f5c518">FITNESS GYM</text>
         <g class="pf-w-bell">
           <path d="M88 116a12 12 0 0 1 24 0" fill="none" stroke="#ccc" stroke-width="4" />
           <rect x="84" y="119" width="32" height="24" rx="10" fill="#ccc" />
           <rect x="93" y="127" width="14" height="8" fill="#111" />
         </g>
-        <text font-family="'Arial Black',sans-serif" font-size="11" letter-spacing="1.6" fill="#fff"><textPath href="#pfWLogoArc" startOffset="50%" text-anchor="middle" side="left">WE LIFT AND UPLIFT</textPath></text>
+        <text font-family="'Arial Black',sans-serif" font-size="11" letter-spacing="1.6" fill="#fff">
+          <textPath href="#pfWLogoArc" startOffset="50%" text-anchor="middle" side="left">WE LIFT AND UPLIFT</textPath>
+        </text>
       </svg>
     </div>
     <div class="pf-w-hg f" aria-hidden="true">
       <svg viewBox="-130 -152 260 152">
         <g class="pf-w-hf">
           <g>
-            <path d="M-48 -66Q-90 -64 -86 -50Q-82 -42 -58 -45" fill="none" stroke="#0a1128" stroke-width="19" stroke-linecap="round" />
-            <path d="M-48 -66Q-90 -64 -86 -50Q-82 -42 -58 -45" fill="none" stroke="#ffe45c" stroke-width="12.5" stroke-linecap="round" />
+            <path d="M-48 -66Q-90 -64 -86 -50Q-82 -42 -58 -45" fill="none" stroke="#0a1128" stroke-width="19"
+              stroke-linecap="round" />
+            <path d="M-48 -66Q-90 -64 -86 -50Q-82 -42 -58 -45" fill="none" stroke="#ffe45c" stroke-width="12.5"
+              stroke-linecap="round" />
             <circle cx="-58" cy="-45" r="10.5" fill="#ffe45c" stroke="#0a1128" stroke-width="3" />
             <path d="M-63 -49v5M-57 -51v7" stroke="#0a1128" stroke-width="2" stroke-linecap="round" />
           </g>
           <g transform="scale(-1 1)">
-            <path d="M-48 -66Q-90 -64 -86 -50Q-82 -42 -58 -45" fill="none" stroke="#0a1128" stroke-width="19" stroke-linecap="round" />
-            <path d="M-48 -66Q-90 -64 -86 -50Q-82 -42 -58 -45" fill="none" stroke="#ffe45c" stroke-width="12.5" stroke-linecap="round" />
+            <path d="M-48 -66Q-90 -64 -86 -50Q-82 -42 -58 -45" fill="none" stroke="#0a1128" stroke-width="19"
+              stroke-linecap="round" />
+            <path d="M-48 -66Q-90 -64 -86 -50Q-82 -42 -58 -45" fill="none" stroke="#ffe45c" stroke-width="12.5"
+              stroke-linecap="round" />
             <circle cx="-58" cy="-45" r="10.5" fill="#ffe45c" stroke="#0a1128" stroke-width="3" />
             <path d="M-63 -49v5M-57 -51v7" stroke="#0a1128" stroke-width="2" stroke-linecap="round" />
           </g>
@@ -3211,7 +3459,8 @@
       </svg>
     </div>
     <section class="pf-w-copy">
-      <p class="pf-w-title" role="heading" aria-level="1"><span>FUNCTIONAL</span> <span>FITNESS</span> <span>GYM</span></p>
+      <p class="pf-w-title" role="heading" aria-level="1"><span>FUNCTIONAL</span> <span>FITNESS</span> <span>GYM</span>
+      </p>
       <p class="pf-w-sub">Start your free 7-day trial or sign in to open your gym portal.</p>
       <div class="pf-w-chips" aria-label="Membership highlights">
         <div class="pf-w-chip">
@@ -3265,10 +3514,19 @@
     <div class="wrap"><a class="brand" href="/"><img src="logo.jpg" alt="ProFit logo" width="40" height="40"><span
           class="brand-copy"><strong>ProFit</strong><small data-gym-name>FUNCTIONAL FITNESS GYM</small></span></a>
       <nav aria-label="Primary"><a href="#home">Home</a><a href="#why">Features</a><a
-          href="#difference">Difference</a><a href="#programs">Programs</a><a href="#plans">Membership</a><a
-          href="#about">About</a><a href="#visit">Contact</a><a href="/faq">FAQs</a><a class="m-only" href="/join">Join
-          now</a></nav><label class="menu-btn" for="navt" aria-label="Open menu"><i
-          class="fa-solid fa-bars"></i></label>
+          href="#difference">Difference</a><a href="#programs">Programs</a><a href="#plans">Membership</a>
+        <div class="wl-nav-dd" id="wlAboutDd">
+          <button type="button" class="wl-nav-dd-btn" aria-expanded="false" aria-haspopup="true">
+            About <i class="fa-solid fa-chevron-down" aria-hidden="true"></i>
+          </button>
+          <div class="wl-nav-dd-menu" role="menu">
+            <a href="#about" role="menuitem">Our Story</a>
+            <a href="#contact" data-wl-contact role="menuitem">Contact</a>
+            <a href="/faq" role="menuitem">FAQs</a>
+          </div>
+        </div><a class="m-only" href="/join">Join
+          now</a>
+      </nav><label class="menu-btn" for="navt" aria-label="Open menu"><i class="fa-solid fa-bars"></i></label>
       <div class="cta"><a class="btn" href="/login">Sign in</a><a class="btn p" href="/join">Join now</a></div>
     </div>
   </header>
@@ -3598,8 +3856,13 @@
           <ul>
             <li><i class="fa-solid fa-circle-check"></i>Friendly, beginner-welcome environment</li>
             <li><i class="fa-solid fa-circle-check"></i>Coaches who track your progress</li>
-            <li><i class="fa-solid fa-circle-check"></i>Clear pricing, paid online</li>
+            <li><i class="fa-solid fa-circle-check"></i>Clear pricing, cash at desk or GCash</li>
           </ul>
+          <div class="acts" style="margin-top:20px">
+            <button type="button" class="btn p" data-wl-contact><i class="fa-solid fa-phone" aria-hidden="true"></i>
+              Contact us</button>
+            <a class="btn" href="/faq"><i class="fa-regular fa-circle-question" aria-hidden="true"></i> FAQs</a>
+          </div>
         </div>
       </div>
     </section>
@@ -3612,56 +3875,33 @@
         </div><a class="btn" href="/join">Join now <i class="fa-solid fa-arrow-right"></i></a>
       </div>
     </div>
-
-    <section class="s" id="visit">
-      <div class="wrap">
-        <div class="sh anim-header">
-          <div><span class="eyebrow">Visit</span>
-            <h2>Come train with us</h2>
-          </div>
-        </div>
-        <div class="visit anim-visit">
-          <a class="box visit-card" href="https://maps.google.com/?q=259+Luksuhin-Mangas+Road,+Alfonso,+Cavite"
-            target="_blank" rel="noopener" aria-label="Open gym address in Google Maps">
-            <div class="visit-main">
-              <div class="ic"><i class="fa-solid fa-location-dot" aria-hidden="true"></i></div>
-              <div>
-                <h3>Address</h3>
-                <p class="visit-val">259 Luksuhin-Mangas Road<br>Alfonso, Calabarzon</p>
-                <p class="visit-meta">View on Google Maps</p>
-              </div>
-            </div><span class="visit-go" aria-hidden="true"><i
-                class="fa-solid fa-arrow-up-right-from-square"></i></span>
-          </a>
-          <a class="box visit-card" href="tel:+639122617663" aria-label="Call Functional Fitness Gym at 0912 261 7663">
-            <div class="visit-main">
-              <div class="ic"><i class="fa-solid fa-phone" aria-hidden="true"></i></div>
-              <div>
-                <h3>Call us</h3>
-                <p class="visit-val">0912 261 7663</p>
-                <p class="visit-meta">Opens at 7 AM</p>
-              </div>
-            </div><span class="visit-go" aria-hidden="true"><i class="fa-solid fa-chevron-right"></i></span>
-          </a>
-          <a class="box visit-card" href="https://www.facebook.com/FunctionalPerformance.2022" target="_blank"
-            rel="noopener" aria-label="Visit Functional Fitness Gym on Facebook">
-            <div class="visit-main">
-              <div class="ic"><i class="fa-brands fa-facebook-f" aria-hidden="true"></i></div>
-              <div>
-                <h3>Facebook</h3>
-                <p class="visit-val">Functional Fitness Gym</p>
-                <p class="visit-meta">Updates &amp; community</p>
-              </div>
-            </div><span class="visit-go" aria-hidden="true"><i
-                class="fa-solid fa-arrow-up-right-from-square"></i></span>
-          </a>
-        </div>
-      </div>
-    </section>
   </main>
-  <script src="site-footer.js?v=9" defer></script>
+  <script src="site-footer.js?v=13" defer></script>
   <script>
     document.querySelectorAll('header nav a').forEach(function (a) { a.addEventListener('click', function () { document.getElementById('navt').checked = false; }); });
+    (function () {
+      var dd = document.getElementById('wlAboutDd');
+      var btn = dd ? dd.querySelector('.wl-nav-dd-btn') : null;
+      if (dd && btn) {
+        btn.addEventListener('click', function (e) {
+          e.stopPropagation();
+          var open = dd.classList.toggle('is-open');
+          btn.setAttribute('aria-expanded', String(open));
+        });
+        dd.querySelectorAll('.wl-nav-dd-menu a').forEach(function (a) {
+          a.addEventListener('click', function () {
+            dd.classList.remove('is-open');
+            btn.setAttribute('aria-expanded', 'false');
+          });
+        });
+        document.addEventListener('click', function (e) {
+          if (!dd.contains(e.target)) {
+            dd.classList.remove('is-open');
+            btn.setAttribute('aria-expanded', 'false');
+          }
+        });
+      }
+    })();
     (function () {
       var media = document.getElementById('heroCarousel');
       if (!media) return;
@@ -3952,6 +4192,134 @@
       });
       window.addEventListener('scroll', onScroll, { passive: true });
       update();
+    })();
+  </script>
+  <div class="wl-install-modal" id="wlContactModal" hidden role="dialog" aria-modal="true"
+    aria-labelledby="wlContactTitle">
+    <div class="wl-install-dialog">
+      <div class="wl-install-head">
+        <div>
+          <h2 id="wlContactTitle">Contact Functional Fitness Gym</h2>
+          <p>Reach us by phone, email, or visit the gym in Alfonso, Cavite.</p>
+        </div>
+        <button type="button" class="wl-install-x" id="wlContactClose"
+          aria-label="Close contact dialog">&times;</button>
+      </div>
+      <div class="wl-contact-grid">
+        <div class="wl-contact-list">
+          <a class="wl-install-step" href="tel:+639060536064" style="text-decoration:none;color:inherit;display:block">
+            <strong><i class="fa-solid fa-phone" aria-hidden="true"></i> Call us</strong>
+            <p style="margin:4px 0 0">0906 053 6064</p>
+          </a>
+          <a class="wl-install-step" href="mailto:FunctionalPerformance.2022@gmail.com"
+            style="text-decoration:none;color:inherit;display:block">
+            <strong><i class="fa-regular fa-envelope" aria-hidden="true"></i> Email</strong>
+            <p style="margin:4px 0 0;font-size:13.5px;word-break:break-word">FunctionalPerformance.2022@gmail.com</p>
+          </a>
+          <button type="button" class="wl-install-step" id="wlMapToggle" aria-expanded="false" aria-controls="wlMapBox"
+            style="width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer">
+            <strong style="display:flex;align-items:center;justify-content:space-between;gap:8px"><span><i
+                  class="fa-solid fa-location-dot" aria-hidden="true"></i> Address</span><small
+                style="opacity:.75;font-weight:600">Tap to view map <i class="fa-solid fa-chevron-right"
+                  aria-hidden="true"></i></small></strong>
+            <p style="margin:4px 0 0">Luksuhin - Mangas Rd, Alfonso, 4123 Cavite</p>
+          </button>
+          <a class="wl-install-step" href="https://www.facebook.com/FunctionalPerformance.2022" target="_blank"
+            rel="noopener noreferrer" style="text-decoration:none;color:inherit;display:block">
+            <strong><i class="fa-brands fa-facebook-f" aria-hidden="true"></i> Facebook</strong>
+            <p style="margin:4px 0 0">Functional Fitness Gym</p>
+          </a>
+        </div>
+        <div id="wlMapBox" hidden>
+          <iframe title="Functional Fitness Gym Map" loading="lazy" referrerpolicy="no-referrer-when-downgrade"
+            data-src="https://maps.google.com/maps?q=Functional+Fitness+Gym,+Luksuhin+-+Mangas+Rd,+Alfonso,+Cavite&ll=14.1166754,120.8668605&z=17&output=embed"></iframe>
+          <div class="wl-map-bar">
+            <button type="button" id="wlMapFullBtn"><i class="fa-solid fa-expand" aria-hidden="true"></i> Full
+              view</button>
+            <a href="https://www.google.com/maps/place/Functional+Fitness+Gym/@14.1166754,120.8642856,17z/data=!3m1!4b1!4m6!3m5!1s0x33bd9d201aa750a5:0xc6e95a0ffa05b93a!8m2!3d14.1166754!4d120.8668605!16s%2Fg%2F11t6zfj07l"
+              target="_blank" rel="noopener noreferrer">
+              <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i> Google Maps
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      var cModal = document.getElementById('wlContactModal');
+      var cClose = document.getElementById('wlContactClose');
+      var mapBtn = document.getElementById('wlMapToggle');
+      var mapBox = document.getElementById('wlMapBox');
+      var fullBtn = document.getElementById('wlMapFullBtn');
+      if (!cModal) return;
+      function loadMapFrame() {
+        var iframe = mapBox ? mapBox.querySelector('iframe') : null;
+        if (iframe && !iframe.src && iframe.dataset.src) {
+          iframe.src = iframe.dataset.src;
+        }
+      }
+      function setFullView(full) {
+        cModal.classList.toggle('is-map-full', full);
+        if (fullBtn) {
+          fullBtn.innerHTML = full
+            ? '<i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Back to contact'
+            : '<i class="fa-solid fa-expand" aria-hidden="true"></i> Full view';
+        }
+      }
+      function openContact(e) {
+        if (e) e.preventDefault();
+        var navt = document.getElementById('navt');
+        if (navt) navt.checked = false;
+        cModal.hidden = false;
+        document.body.style.overflow = 'hidden';
+        if (cClose) cClose.focus();
+      }
+      function closeContact() {
+        if (cModal.hidden) return;
+        cModal.hidden = true;
+        cModal.classList.remove('is-map-open', 'is-map-full');
+        if (mapBox) mapBox.hidden = true;
+        if (mapBtn) mapBtn.setAttribute('aria-expanded', 'false');
+        setFullView(false);
+        document.body.style.overflow = '';
+      }
+      document.querySelectorAll('[data-wl-contact], a[href="#visit"], a[href="/#visit"]').forEach(function (el) {
+        el.addEventListener('click', openContact);
+      });
+      if (cClose) cClose.addEventListener('click', closeContact);
+      if (mapBtn && mapBox) {
+        mapBtn.addEventListener('click', function () {
+          var isPhone = window.matchMedia && window.matchMedia('(max-width: 680px)').matches;
+          if (isPhone) {
+            mapBox.hidden = false;
+            cModal.classList.add('is-map-open');
+            mapBtn.setAttribute('aria-expanded', 'true');
+            loadMapFrame();
+            setFullView(true);
+            return;
+          }
+          var open = mapBox.hidden;
+          mapBox.hidden = !open;
+          cModal.classList.toggle('is-map-open', open);
+          mapBtn.setAttribute('aria-expanded', String(open));
+          if (open) loadMapFrame();
+        });
+      }
+      if (fullBtn) {
+        fullBtn.addEventListener('click', function () {
+          var isPhone = window.matchMedia && window.matchMedia('(max-width: 680px)').matches;
+          var nextFull = !cModal.classList.contains('is-map-full');
+          if (isPhone && !nextFull) {
+            mapBox.hidden = true;
+            cModal.classList.remove('is-map-open');
+            if (mapBtn) mapBtn.setAttribute('aria-expanded', 'false');
+          }
+          setFullView(nextFull);
+        });
+      }
+      cModal.addEventListener('click', function (e) { if (e.target === cModal) closeContact(); });
+      document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !cModal.hidden) closeContact(); });
     })();
   </script>
   <div class="wl-install-modal" id="wlInstallModal" hidden role="dialog" aria-modal="true"

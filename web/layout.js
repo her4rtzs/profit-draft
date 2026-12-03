@@ -344,4 +344,35 @@
     labelQueued = true;
     requestAnimationFrame(() => { labelQueued = false; labelTables(); });
   }).observe(document.body, { childList: true, subtree: true });
+
+  window.ProFitPager = {
+    render(container, page, totalPages, onPage) {
+      if (!container) return;
+      if (totalPages <= 1) {
+        container.innerHTML = '';
+        container.hidden = true;
+        return;
+      }
+      container.hidden = false;
+      container.className = 'pf-pager';
+      container.innerHTML =
+        `<button class="pf-pager-btn" type="button" data-pf-page="${page - 1}" ${page <= 1 ? 'disabled' : ''}><i class="fa-solid fa-chevron-left" aria-hidden="true"></i> Previous</button>` +
+        `<span class="pf-pager-info">Page ${page} of ${totalPages}</span>` +
+        `<button class="pf-pager-btn" type="button" data-pf-page="${page + 1}" ${page >= totalPages ? 'disabled' : ''}>Next <i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>`;
+      container.querySelectorAll('[data-pf-page]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const next = Number(btn.dataset.pfPage);
+          if (!Number.isFinite(next) || next < 1 || next > totalPages) return;
+          onPage(next);
+          container.closest('.fn-card, .panel, .csh-card')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        });
+      });
+    },
+    paginate(items, page, perPage) {
+      const totalPages = Math.max(1, Math.ceil(items.length / perPage));
+      const safePage = Math.max(1, Math.min(page, totalPages));
+      const start = (safePage - 1) * perPage;
+      return { page: safePage, totalPages, slice: items.slice(start, start + perPage) };
+    }
+  };
 })();

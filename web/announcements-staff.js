@@ -445,13 +445,92 @@
   }
 
   // ---- Action Menu Helpers ----
+  let activeMenuPortal = null;
+
   function closeAllMenus() {
+    if (activeMenuPortal) {
+      const { menu, origParent, nextSibling, trigger, backdrop } = activeMenuPortal;
+      activeMenuPortal = null;
+      if (menu) {
+        menu.hidden = true;
+        menu.classList.remove("is-portaled", "is-sheet");
+        menu.style.left = "";
+        menu.style.top = "";
+        if (origParent && origParent.isConnected) {
+          origParent.insertBefore(menu, nextSibling && nextSibling.parentNode === origParent ? nextSibling : null);
+        } else {
+          menu.remove();
+        }
+      }
+      if (backdrop) backdrop.remove();
+      if (trigger) trigger.setAttribute("aria-expanded", "false");
+    }
     document.querySelectorAll(".ann-dropdown-menu:not([hidden])").forEach(menu => {
       menu.hidden = true;
+      menu.classList.remove("is-portaled", "is-sheet");
     });
     document.querySelectorAll('.ann-kebab-btn[aria-expanded="true"]').forEach(btn => {
       btn.setAttribute("aria-expanded", "false");
     });
+    document.getElementById("annMenuBackdrop")?.remove();
+  }
+
+  function openMenuPortal(menuToggle) {
+    const wrap = menuToggle.closest(".ann-menu-wrap");
+    const dropdown = wrap?.querySelector(".ann-dropdown-menu");
+    if (!dropdown) return;
+    const wasOpen = activeMenuPortal ? activeMenuPortal.menu === dropdown : !dropdown.hidden;
+    closeAllMenus();
+    if (wasOpen) return;
+
+    const origParent = dropdown.parentNode;
+    const nextSibling = dropdown.nextSibling;
+    const isSheet = typeof window !== "undefined" && window.matchMedia && window.matchMedia("(max-width: 640px)").matches;
+    let backdrop = null;
+
+    if (isSheet) {
+      backdrop = document.createElement("div");
+      backdrop.id = "annMenuBackdrop";
+      backdrop.className = "ann-sheet-backdrop";
+      backdrop.addEventListener("click", closeAllMenus);
+      document.body.appendChild(backdrop);
+    }
+
+    document.body.appendChild(dropdown);
+    dropdown.classList.add("is-portaled");
+    if (isSheet) dropdown.classList.add("is-sheet");
+    dropdown.hidden = false;
+    menuToggle.setAttribute("aria-expanded", "true");
+
+    if (!isSheet) {
+      const btnRect = menuToggle.getBoundingClientRect();
+      const menuRect = dropdown.getBoundingClientRect();
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      let left = btnRect.right - menuRect.width;
+      if (left < 12) left = 12;
+      if (left + menuRect.width > vw - 12) left = vw - menuRect.width - 12;
+      let top = btnRect.bottom + 6;
+      if (top + menuRect.height > vh - 12) {
+        top = Math.max(12, btnRect.top - menuRect.height - 6);
+      }
+      dropdown.style.left = `${Math.round(left)}px`;
+      dropdown.style.top = `${Math.round(top)}px`;
+    }
+
+    activeMenuPortal = { menu: dropdown, origParent, nextSibling, trigger: menuToggle, backdrop };
+  }
+
+  function handleMenuAction(actBtn) {
+    const id = actBtn.dataset.id;
+    const act = actBtn.dataset.act;
+    const item = items.find(x => String(x.id) === String(id));
+    closeAllMenus();
+    if (!item) return;
+    if (act === "edit") openModal(item, actBtn);
+    else if (act === "publish") handlePublish(item);
+    else if (act === "archive") handleArchive(item);
+    else if (act === "delete") openDeleteModal(item.id, actBtn);
   }
 
   // ---- Create / Edit Modal Helpers ----
@@ -802,38 +881,30 @@
     const menuToggle = e.target.closest("[data-menu-toggle]");
     if (menuToggle) {
       e.stopPropagation();
-      const wrap = menuToggle.closest(".ann-menu-wrap");
-      const dropdown = wrap?.querySelector(".ann-dropdown-menu");
-      if (!dropdown) return;
-      const wasOpen = !dropdown.hidden;
-      closeAllMenus();
-      if (!wasOpen) {
-        dropdown.hidden = false;
-        menuToggle.setAttribute("aria-expanded", "true");
-      }
+      openMenuPortal(menuToggle);
       return;
     }
 
     const actBtn = e.target.closest("[data-act]");
     if (actBtn) {
       e.stopPropagation();
-      const id = actBtn.dataset.id;
-      const act = actBtn.dataset.act;
-      const item = items.find(x => String(x.id) === String(id));
-      closeAllMenus();
-      if (!item) return;
-      if (act === "edit") openModal(item, actBtn);
-      else if (act === "publish") handlePublish(item);
-      else if (act === "archive") handleArchive(item);
-      else if (act === "delete") openDeleteModal(item.id, actBtn);
+      handleMenuAction(actBtn);
     }
   });
 
   document.addEventListener("click", e => {
-    if (!e.target.closest(".ann-menu-wrap")) {
+    const portaledAct = e.target.closest(".ann-dropdown-menu.is-portaled [data-act]");
+    if (portaledAct) {
+      e.stopPropagation();
+      handleMenuAction(portaledAct);
+      return;
+    }
+    if (!e.target.closest(".ann-menu-wrap") && !e.target.closest(".ann-dropdown-menu.is-portaled")) {
       closeAllMenus();
     }
   });
+
+  window.addEventListener("resize", closeAllMenus);
 
   document.addEventListener("keydown", e => {
     if (e.key === "Escape") {

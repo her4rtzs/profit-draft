@@ -162,11 +162,7 @@
 
       panel.innerHTML = `
         <div class="pf-act-view-bar">
-          <button type="button" class="pf-act-back" data-act-close>
-            <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
-            <span>Back to Settings</span>
-          </button>
-          <div class="pf-act-view-title">
+          <div class="pf-act-view-title" style="text-align:left">
             <h2 id="pfActViewTitle">Activity Log</h2>
             <p>Your recent sign-ins, actions, and account updates.</p>
           </div>

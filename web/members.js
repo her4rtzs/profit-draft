@@ -11,7 +11,7 @@
   const left = m => dayDiff(new Date(), m.end);
   const isFrozen = m => !!m.frozenUntil && dayDiff(new Date(), parseISO(m.frozenUntil)) >= 0;
   function statusFor(m) {
-    if (m.isActive === false) return { key: "cancelled", label: "Deactivated" };
+    if (m.isActive === false) return { key: "deactivated", label: "Deactivated" };
     if (m.cancelledAt) return { key: "cancelled", label: "Cancelled" };
     if (isFrozen(m)) return { key: "frozen", label: "Frozen" };
     const d = left(m);
@@ -74,13 +74,15 @@
     }
     await refreshFromServer();
     const m = DB.members.find(x => x.serverId === created.id);
-    notify({ type: "member", icon: "fa-user-check", title: "New member enrolled",
+    notify({
+      type: "member", icon: "fa-user-check", title: "New member enrolled",
       message: `${name} joined the ${PLANS[plan].label} plan. Member ID ${m ? m.id : created.id}.`,
-      tag: "member:" + created.id });
+      tag: "member:" + created.id
+    });
     return { member: m, password };
   }
   async function renewMember(m, plan, method, referenceNumber = "") {
-    if (!m.serverId) throw new Error("This member is not on the server yet.");
+    if (!m.serverId) throw new Error("Syncing member record—please try again in a moment.");
     const methodCode = METHOD_CODE[method] || "CASH";
     const payload = { member_id: m.serverId, plan, method: methodCode };
     if (methodCode === "GCASH") {
@@ -92,16 +94,20 @@
     await refreshFromServer();
     const fresh = DB.member(m.id) || m;
     const p = res.payment;
-    notify({ type: "payment", icon: "fa-wallet", title: "Payment received",
+    notify({
+      type: "payment", icon: "fa-wallet", title: "Payment received",
       message: `${method || "Cash"} payment of ${money(p.amount_centavos / 100)} recorded for ${fresh.name}. Receipt ${p.ref}.`,
-      tag: "pay:" + p.ref });
+      tag: "pay:" + p.ref
+    });
     return { payment: { amount: p.amount_centavos / 100 }, end: fresh.end };
   }
   // Shows the one-time temporary password. The server never returns it again.
   function showTempPassword(name, email, password) {
-    modal({ title: "Member created", confirmText: "Done", cancelText: "Close",
+    modal({
+      title: "Member created", confirmText: "Done", cancelText: "Close",
       body: `<p class="pp-muted">${esc(name)} can sign in with <strong>${esc(email)}</strong> and this temporary password. Write it down now; it is not shown again.</p>
-        <p><code style="font-size:1.1rem;user-select:all">${esc(password)}</code></p>` });
+        <p><code style="font-size:1.1rem;user-select:all">${esc(password)}</code></p>`
+    });
   }
 
   // ---------- Shared UI pieces ----------
@@ -118,7 +124,7 @@
   };
   function hydratePhotos() {
     document.querySelectorAll("img[data-photo-id]").forEach(img => {
-      media.url(img.dataset.photoId).then(u => { if (u) { img.src = u; img.hidden = false; } }).catch(() => {});
+      media.url(img.dataset.photoId).then(u => { if (u) { img.src = u; img.hidden = false; } }).catch(() => { });
     });
   }
   const setErr = (fieldId, msg) => {
@@ -165,10 +171,10 @@
     { act: "cancel", icon: "fa-ban", label: "Cancel membership", danger: true, disabled: !!m.cancelledAt },
     ...(isOwnerRole()
       ? [
-          m.isActive === false
-            ? { act: "reactivate", icon: "fa-user-check", label: "Reactivate account" }
-            : { act: "deactivate", icon: "fa-user-slash", label: "Deactivate account", danger: true }
-        ]
+        m.isActive === false
+          ? { act: "reactivate", icon: "fa-user-check", label: "Reactivate account" }
+          : { act: "deactivate", icon: "fa-user-slash", label: "Deactivate account", danger: true }
+      ]
       : [])
   ];
   let syncFailed = false;
@@ -194,15 +200,22 @@
     });
     const list = all.filter(m => {
       const k = statusFor(m).key;
-      const byStatus = state.filter === "all" || k === state.filter || (state.filter === "expired" && k === "cancelled") || (state.filter === "inactive" && (k === "frozen" || k === "cancelled"));
+      const byStatus = state.filter === "everyone"
+        || (state.filter === "all" && k !== "deactivated")
+        || (state.filter === "deactivated" && k === "deactivated")
+        || (state.filter === "expired" && (k === "expired" || k === "cancelled"))
+        || (state.filter === "inactive" && (k === "frozen" || k === "cancelled"))
+        || (state.filter !== "all" && state.filter !== "everyone" && k === state.filter);
       const byPlan = !state.plan || String(m.plan || "monthly").toLowerCase() === state.plan;
       return byStatus && byPlan && (!q || [m.name, m.id, m.email, m.phone].some(v => String(v || "").toLowerCase().includes(q)));
     });
+    const activeAccountsCount = all.filter(m => m.isActive !== false).length;
+    const deactivatedCount = all.length - activeAccountsCount;
     const pages = Math.max(1, Math.ceil(list.length / PER_PAGE));
     state.page = Math.min(state.page, pages);
     const start = (state.page - 1) * PER_PAGE;
     const slice = list.slice(start, start + PER_PAGE);
-    if ($("browseTotalBadge")) $("browseTotalBadge").textContent = syncFailed && !all.length ? "—" : all.length;
+    if ($("browseTotalBadge")) $("browseTotalBadge").textContent = syncFailed && !all.length ? "—" : activeAccountsCount;
     const errBlock = `<div class="pp-empty-state is-error">
       <div class="pp-empty-ico"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i></div>
       <h3>Could not load members</h3>
@@ -210,12 +223,15 @@
       <button type="button" class="pp-btn pp-btn-primary" id="memberRetryBtn"><i class="fa-solid fa-rotate-right" aria-hidden="true"></i> Retry</button>
     </div>`;
     const empty = (syncFailed && !all.length) ? errBlock : emptyBlock("fa-users", "No members match", q || state.filter !== "all" || state.plan ? "Try another search or clear the filter to see everyone." : "Enroll your first member from the New enrollment tab.");
-    $("countBrowse").textContent = all.length;
+    $("countBrowse").textContent = activeAccountsCount;
     const planLabel = state.plan ? ((PLANS[state.plan] && PLANS[state.plan].label) || state.plan) : "";
     const planSuffix = state.plan ? ` · Plan: <strong>${esc(planLabel)}</strong> <button type="button" data-clear-plan style="margin-left:6px;background:none;border:0;color:#F59E0B;cursor:pointer;font-size:inherit;text-decoration:underline;padding:0;">Clear</button>` : "";
+    const deactivatedSuffix = (state.filter === "all" && deactivatedCount > 0)
+      ? ` · <button type="button" data-show-deactivated style="background:none;border:0;color:var(--bm-amber,#F59E0B);cursor:pointer;font-size:inherit;text-decoration:underline;padding:0;">${deactivatedCount} deactivated hidden</button>`
+      : "";
     $("memberSummary").innerHTML = list.length
-      ? `Showing ${start + 1}–${start + slice.length} of ${list.length} member${list.length === 1 ? "" : "s"}${planSuffix}`
-      : (state.plan ? `0 members${planSuffix}` : "");
+      ? `Showing ${start + 1}–${start + slice.length} of ${list.length} member${list.length === 1 ? "" : "s"}${planSuffix}${deactivatedSuffix}`
+      : (state.plan || deactivatedSuffix ? `0 members${planSuffix}${deactivatedSuffix}` : "");
     const table = state.view === "table";
     $("memberTableWrap").hidden = !table;
     $("memberGrid").hidden = table;
@@ -313,7 +329,7 @@
       danger: true,
       body: `<p class="pp-muted">This immediately blocks ${esc(m.name)} from signing in. Their payment receipts and attendance history stay intact for the Financial Dashboard, and you can reactivate them anytime.</p>`,
       onConfirm: async () => {
-        if (!m.serverId) throw new Error("This member is not on the server yet.");
+        if (!m.serverId) throw new Error("Syncing member record—please try again in a moment.");
         await ProFitAPI.post(`/staff/members/${m.serverId}/deactivate/`, {});
         await refreshFromServer();
         renderAll();
@@ -328,7 +344,7 @@
       cancelText: "Cancel",
       body: `<p class="pp-muted">This allows ${esc(m.name)} to sign in again using their existing account.</p>`,
       onConfirm: async () => {
-        if (!m.serverId) throw new Error("This member is not on the server yet.");
+        if (!m.serverId) throw new Error("Syncing member record—please try again in a moment.");
         await ProFitAPI.post(`/staff/members/${m.serverId}/reactivate/`, {});
         await refreshFromServer();
         renderAll();
@@ -391,8 +407,8 @@
     const verified = a.paymentVerified === true;
     const pendingActions = a.status === "pending"
       ? `${a.paymentRef && !verified
-          ? `<button class="pp-btn" type="button" data-app-action="verify" data-id="${esc(a.id)}"><i class="fa-solid fa-shield-halved"></i> Mark payment verified</button>`
-          : ""}
+        ? `<button class="pp-btn" type="button" data-app-action="verify" data-id="${esc(a.id)}"><i class="fa-solid fa-shield-halved"></i> Mark payment verified</button>`
+        : ""}
          <button class="pp-btn pp-btn-primary" type="button" data-app-action="approve" data-id="${esc(a.id)}"><i class="fa-solid fa-check"></i> Approve</button>
          <button class="pp-btn pp-btn-danger" type="button" data-app-action="decline" data-id="${esc(a.id)}"><i class="fa-solid fa-xmark"></i> Decline</button>`
       : a.status === "declined"
@@ -439,9 +455,11 @@
       b.setAttribute("aria-pressed", String(on));
     });
     const list = apps.filter(a => a.status === state.app).sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
-    const empty = { pending: ["fa-inbox", "No pending applications", "New sign-ups from the member portal appear here."],
-                    approved: ["fa-circle-check", "No approved applications yet", "Approved applications show here for reference."],
-                    declined: ["fa-ban", "No declined applications", "Declined applications are kept here with the reason."] }[state.app];
+    const empty = {
+      pending: ["fa-inbox", "No pending applications", "New sign-ups from the member portal appear here."],
+      approved: ["fa-circle-check", "No approved applications yet", "Approved applications show here for reference."],
+      declined: ["fa-ban", "No declined applications", "Declined applications are kept here with the reason."]
+    }[state.app];
     $("appList").innerHTML = list.length ? list.map(appCard).join("") : emptyBlock(empty[0], empty[1], empty[2]);
   }
   function approveApp(app) {
@@ -460,9 +478,11 @@
         state.app = "approved";
         renderAll();
         toast(`${app.name} is now a member (${m ? m.id : "new"}).`);
-        notify({ type: "request", icon: "fa-circle-check", title: "Membership approved",
+        notify({
+          type: "request", icon: "fa-circle-check", title: "Membership approved",
           message: `${app.name}${app.ref ? ` (${app.ref})` : ""} can now sign in with ${app.email}.`,
-          tag: "request:" + app.id });
+          tag: "request:" + app.id
+        });
         setTimeout(() => showTempPassword(app.name, app.email, password), 50);
       }
     });
@@ -481,9 +501,11 @@
         state.app = "declined";
         renderAll();
         toast(`Application from ${app.name} declined.`);
-        notify({ type: "request", icon: "fa-ban", title: "Application declined",
+        notify({
+          type: "request", icon: "fa-ban", title: "Application declined",
           message: `${app.name}${app.ref ? ` (${app.ref})` : ""} — ${app.notes || "no reason given"}.`,
-          tag: "request:" + app.id });
+          tag: "request:" + app.id
+        });
       }
     });
   }
@@ -531,7 +553,7 @@
             <span class="pp-picker-text"><strong>${esc(m.name)}</strong><small>${esc(m.id)} · ${esc(planLabel(m.plan) || "Unassigned")}</small></span>
             <span class="pp-status ${statusFor(m).key}">${statusFor(m).label}</span>
             <i class="fa-solid fa-chevron-right pp-picker-chev" aria-hidden="true"></i></button>`).join("")
-          : emptyBlock("fa-user-slash", "No matching members", "Try another name or ID.")}</div>
+        : emptyBlock("fa-user-slash", "No matching members", "Try another name or ID.")}</div>
         ${pagerHTML}
       </div>`;
     if (state.pickerQuery) {
@@ -569,11 +591,11 @@
           </div>
         </div>
         ${m.emergencyName || m.emergencyPhone
-          ? `<div class="md-cols-2">
+        ? `<div class="md-cols-2">
               <div><span>CONTACT NAME</span><strong>${esc(m.emergencyName || "—")}</strong></div>
               <div><span>CONTACT NUMBER</span><strong>${esc(m.emergencyPhone || "—")}</strong></div>
             </div>`
-          : `<p class="pp-muted" style="margin:0">Not added yet. The member can add this from their portal.</p>`}
+        : `<p class="pp-muted" style="margin:0">Not added yet. The member can add this from their portal.</p>`}
       </section>
       <section class="md-card">
         <div class="md-card-head">
@@ -584,10 +606,10 @@
           ${payments.length ? `<button type="button" class="md-link-btn" data-subtab="payments">View all</button>` : ""}
         </div>
         ${recentPay.length
-          ? `<div class="pp-table-wrap"><table class="pp-table md-mini-tbl"><thead><tr><th>Date</th><th>Plan</th><th>Method</th><th class="num">Amount</th></tr></thead><tbody>
+        ? `<div class="pp-table-wrap"><table class="pp-table md-mini-tbl"><thead><tr><th>Date</th><th>Plan</th><th>Method</th><th class="num">Amount</th></tr></thead><tbody>
               ${recentPay.map(p => `<tr><td>${esc(fmt(p.date))}</td><td>${esc(planLabel(p.plan) || "—")}</td><td>${esc(p.method)}</td><td class="num">${money(p.amount)}</td></tr>`).join("")}
             </tbody></table></div>`
-          : `<p class="pp-muted" style="margin:0">No payments recorded yet.</p>`}
+        : `<p class="pp-muted" style="margin:0">No payments recorded yet.</p>`}
       </section>
     </div>`;
   }
@@ -595,10 +617,10 @@
     return `<section class="pp-card"><div class="pp-card-head"><h3>Payment history</h3><span class="pp-muted">Total paid ${money(total)}</span></div>
       ${payments.length ? `<div class="pp-table-wrap"><table class="pp-table"><thead><tr><th>Reference</th><th>Date</th><th>Plan</th><th>Method</th><th class="num">Amount</th></tr></thead><tbody>
         ${payments.map(p => {
-          const pk = String(p.plan || "").toLowerCase();
-          const pCls = ["daily", "monthly", "quarterly", "annual"].includes(pk) ? pk : "unassigned";
-          return `<tr><td>${esc(p.ref)}</td><td>${esc(fmt(p.date))}</td><td><span class="pp-plan-pill plan-${pCls}">${esc(planLabel(p.plan) || "Unassigned")}</span></td><td>${esc(p.method)}</td><td class="num">${money(p.amount)}</td></tr>`;
-        }).join("")}
+      const pk = String(p.plan || "").toLowerCase();
+      const pCls = ["daily", "monthly", "quarterly", "annual"].includes(pk) ? pk : "unassigned";
+      return `<tr><td>${esc(p.ref)}</td><td>${esc(fmt(p.date))}</td><td><span class="pp-plan-pill plan-${pCls}">${esc(planLabel(p.plan) || "Unassigned")}</span></td><td>${esc(p.method)}</td><td class="num">${money(p.amount)}</td></tr>`;
+    }).join("")}
         </tbody></table></div>` : emptyBlock("fa-receipt", "No payments yet", "Record a renewal to add the first payment.")}</section>`;
   }
   function checkinsHTML(checkins) {
@@ -637,8 +659,8 @@
     const last = checkins[checkins.length - 1];
     const body = state.subtab === "payments" ? paymentsHTML(payments, total)
       : state.subtab === "checkins" ? checkinsHTML(checkins)
-      : state.subtab === "edit" ? editHTML(m)
-      : overviewHTML(m, payments, checkins, total);
+        : state.subtab === "edit" ? editHTML(m)
+          : overviewHTML(m, payments, checkins, total);
     root.innerHTML = `
       <div class="md-top-bar">
         <button class="pp-btn" type="button" data-detail-action="back"><i class="fa-solid fa-arrow-left"></i> All members</button>
@@ -828,7 +850,8 @@
       ico.innerHTML = `<i class="fa-solid ${cfg.icon}"></i>`;
     }
     if (titleEl) {
-      const total = syncFailed && !DB.members.length ? "—" : DB.members.length;
+      const activeTotal = DB.members.filter(m => m.isActive !== false).length;
+      const total = syncFailed && !DB.members.length ? "—" : activeTotal;
       titleEl.innerHTML = cfg.showBadge
         ? `${esc(cfg.title)} <span class="pp-browse-badge" id="browseTotalBadge">${esc(total)}</span>`
         : esc(cfg.title);
@@ -968,9 +991,11 @@
       renderApps();
       if (app.paymentVerified) {
         toast(`Payment verified for ${app.name}.`);
-        notify({ type: "payment", icon: "fa-shield-halved", title: "Payment verified",
+        notify({
+          type: "payment", icon: "fa-shield-halved", title: "Payment verified",
           message: `${app.payment || "Payment"} ${app.paymentRef || ""} matched for ${app.name}. Approval unblocked.`,
-          tag: "verify:" + app.id });
+          tag: "verify:" + app.id
+        });
       } else {
         toast(`Payment verification cleared for ${app.name}.`);
       }
@@ -1085,6 +1110,13 @@
   const planParam = urlParams.get("plan");
   if (planParam) { state.plan = String(planParam).trim().toLowerCase(); }
   $("memberSummary").addEventListener("click", e => {
+    if (e.target.closest("[data-show-deactivated]")) {
+      state.filter = "deactivated";
+      state.page = 1;
+      renderBrowse();
+      hydratePhotos();
+      return;
+    }
     if (!e.target.closest("[data-clear-plan]")) return;
     state.plan = "";
     state.page = 1;

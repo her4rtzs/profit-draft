@@ -67,6 +67,31 @@ class ClaimReviewTests(TestCase):
                 self.assertTrue(row["member_name"])
                 self.assertTrue(row["created_at"])
 
+    def test_staff_can_filter_claims_by_status(self):
+        approved = self._claim("09179990001", status=PaymentClaim.Status.APPROVED)
+        rejected = self._claim("09179990002", status=PaymentClaim.Status.REJECTED)
+        rejected.reject_reason = "Unreadable screenshot"
+        rejected.save(update_fields=["reject_reason"])
+
+        self._as(self.cashier)
+        res_approved = self.api.get(LIST, {"status": "approved"})
+        self.assertEqual(res_approved.status_code, 200)
+        self.assertEqual([r["id"] for r in res_approved.data["items"]], [approved.pk])
+
+        res_rejected = self.api.get(LIST, {"status": "rejected"})
+        self.assertEqual(res_rejected.status_code, 200)
+        self.assertEqual([r["id"] for r in res_rejected.data["items"]], [rejected.pk])
+        self.assertEqual(res_rejected.data["items"][0]["reject_reason"], "Unreadable screenshot")
+
+        res_all = self.api.get(LIST, {"status": "all"})
+        self.assertEqual(res_all.status_code, 200)
+        self.assertEqual(
+            {r["id"] for r in res_all.data["items"]},
+            {self.claim.pk, approved.pk, rejected.pk},
+        )
+
+        self.assertEqual(self.api.get(LIST, {"status": "bogus"}).status_code, 400)
+
     def test_wrong_role_inactive_and_anonymous_are_refused(self):
         for user in (self.trainer, self.member_user, self.inactive_owner):
             with self.subTest(user=user):

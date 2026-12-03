@@ -968,6 +968,7 @@ body[data-page="members"] .pp-status.pending::before { background: var(--pf-st-p
 
 body[data-page="members"] .pp-status.inactive,
 body[data-page="members"] .pp-status.cancelled,
+body[data-page="members"] .pp-status.deactivated,
 body[data-page="members"] .pp-status.declined,
 body[data-page="members"] .pp-status.frozen {
   background: var(--pf-st-inactive-bg);
@@ -976,6 +977,7 @@ body[data-page="members"] .pp-status.frozen {
 }
 body[data-page="members"] .pp-status.inactive::before,
 body[data-page="members"] .pp-status.cancelled::before,
+body[data-page="members"] .pp-status.deactivated::before,
 body[data-page="members"] .pp-status.declined::before,
 body[data-page="members"] .pp-status.frozen::before { background: var(--pf-st-inactive-dot); }
 

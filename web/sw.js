@@ -16,7 +16,7 @@ const IS_LOCAL_DEV =
     self.location.hostname === '127.0.0.1' ||
     self.location.hostname === '[::1]');
 
-const ASSETS_CACHE = 'profit-assets-v6';
+const ASSETS_CACHE = 'profit-assets-v35';
 const PAGES_CACHE = 'profit-pages-v2';
 const PUBLIC_PAGES_CACHE = 'profit-public-pages-v3';
 const KEEP_CACHES = new Set([ASSETS_CACHE, PAGES_CACHE, PUBLIC_PAGES_CACHE]);
@@ -216,7 +216,7 @@ async function handleNavigation(request, url) {
       (response.headers.get('content-type') || '').includes('text/html')
     ) {
       const cache = await caches.open(targetCacheName);
-      cache.put(cacheKey, response.clone()).catch(() => {});
+      cache.put(cacheKey, response.clone()).catch(() => { });
     }
     return response;
   } catch (_) {
@@ -236,7 +236,7 @@ async function handleStaticAsset(request) {
   const networkPromise = fetch(request)
     .then((response) => {
       if (response && (response.ok || response.type === 'opaque')) {
-        cache.put(request, response.clone()).catch(() => {});
+        cache.put(request, response.clone()).catch(() => { });
       }
       return response;
     })

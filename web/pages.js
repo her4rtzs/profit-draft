@@ -117,6 +117,9 @@
     // =====================================================
     function pageMembers() {
         let filter = "all";
+        let subPage = 1;
+        let histPage = 1;
+        const PAY_PER_PAGE = 10;
         let current = DB.members.length ? DB.members[DB.members.length - 1].id : null;
         const search = $("#memberSearch");
         const rows = $("#memberRows");
@@ -308,8 +311,15 @@
             if (m) input.value = `${m.id} - ${m.name}`;
         }
 
+        let ciPage = 1;
+        const CI_PER_PAGE = 10;
+
         const draw = () => {
             const list = todays().slice().reverse();
+            const paged = window.ProFitPager
+                ? window.ProFitPager.paginate(list, ciPage, CI_PER_PAGE)
+                : { page: 1, totalPages: 1, slice: list };
+            ciPage = paged.page;
 
             // The period chart and its three summary numbers are owned by
             // chart-periods.js, which buckets real check-ins for whichever
@@ -317,7 +327,7 @@
             // old hard-coded series here would just overwrite it.
 
             // today's table
-            $("#ciRows").innerHTML = list.length ? list.map(c => {
+            $("#ciRows").innerHTML = paged.slice.length ? paged.slice.map(c => {
                 const m = DB.member(c.memberId);
                 return m ? `
                 <tr>
@@ -327,6 +337,10 @@
                     <td>${badge(m)}</td>
                 </tr>` : "";
             }).join("") : `<tr><td colspan="4">${empty("fa-door-open", "No one has checked in yet today.")}</td></tr>`;
+            window.ProFitPager?.render($("#ciPager"), paged.page, paged.totalPages, next => {
+                ciPage = next;
+                draw();
+            });
         };
 
         const checkIn = async (overrideRaw) => {
@@ -376,8 +390,8 @@
 
         const stopQrScanner = async () => {
             if (qrScanner) {
-                try { await qrScanner.stop(); } catch (_) {}
-                try { qrScanner.clear(); } catch (_) {}
+                try { await qrScanner.stop(); } catch (_) { }
+                try { qrScanner.clear(); } catch (_) { }
                 qrScanner = null;
             }
             qrBusy = false;
@@ -408,7 +422,7 @@
                             setTimeout(() => { qrBusy = false; }, 2200);
                         }
                     },
-                    () => {}
+                    () => { }
                 );
                 setQrStatus("Point the camera at the member's Check-in QR pass.", "");
             } catch (err) {
@@ -433,6 +447,9 @@
         const planSel = $("#payPlan");
         const amount = $("#payAmount");
         let filter = "all";
+        let subPage = 1;
+        let histPage = 1;
+        const PAY_PER_PAGE = 10;
 
         const populateMembers = () => {
             if (!sel) return;
@@ -543,8 +560,13 @@
 
         const drawSubs = () => {
             const q = ($("#subSearch")?.value || "").trim().toLowerCase();
-            const all = DB.members.filter(m => filter === "all" || statusOf(m).key === filter)
-                .sort((a, b) => daysLeft(a) - daysLeft(b));
+            const isDeactivated = m => m.isActive === false;
+            const currentMembers = DB.members.filter(m => !isDeactivated(m));
+            const all = DB.members.filter(m => {
+                if (filter === "deactivated") return isDeactivated(m);
+                if (isDeactivated(m)) return false;
+                return filter === "all" || statusOf(m).key === filter;
+            }).sort((a, b) => daysLeft(a) - daysLeft(b));
             // Search narrows the same list the chips already filtered, so the two
             // controls compose instead of one overriding the other.
             const list = q
@@ -552,28 +574,41 @@
                 : all;
 
             const count = $("#subCount");
-            if (count) count.textContent = `${list.length} of ${DB.members.length} member${DB.members.length === 1 ? "" : "s"}`;
+            const baseCount = filter === "deactivated" ? all.length : currentMembers.length;
+            if (count) count.textContent = `${list.length} of ${baseCount} member${baseCount === 1 ? "" : "s"}`;
+
+            const subPaged = window.ProFitPager
+                ? window.ProFitPager.paginate(list, subPage, PAY_PER_PAGE)
+                : { page: 1, totalPages: 1, slice: list };
+            subPage = subPaged.page;
 
             const subRows = $("#subRows");
             if (subRows) {
-                subRows.innerHTML = list.length ? list.map(m => {
-                    const st = statusOf(m), dl = daysLeft(m);
+                subRows.innerHTML = subPaged.slice.length ? subPaged.slice.map(m => {
+                    const deactivated = isDeactivated(m);
+                    const st = deactivated ? { key: "inactive", label: "Deactivated" } : statusOf(m);
+                    const dl = daysLeft(m);
                     const totalDays = planDays(m.plan);
                     const pct = Math.max(0, Math.min(100, (dl / totalDays) * 100));
                     const label = dl < 0 ? `Expired ${-dl} day${dl === -1 ? "" : "s"} ago`
-                                : dl === 0 ? "Expires today"
-                                : `${dl} day${dl === 1 ? "" : "s"} left`;
+                        : dl === 0 ? "Expires today"
+                            : `${dl} day${dl === 1 ? "" : "s"} left`;
                     const tone = st.key === "active" ? "" : st.key === "expiring" ? "warning" : "expired";
+                    const stBadge = deactivated ? `<span class="badge inactive">Deactivated</span>` : badge(m);
                     return `
                     <tr>
                         <td>${memberCell(m)}</td>
                         <td>${fmtShort(m.end)}</td>
                         <td><div class="timeleft"><div class="progress ${tone}"><i style="width:${pct}%"></i></div><small>${label}</small></div></td>
-                        <td class="fn-center">${badge(m)}</td>
+                        <td class="fn-center">${stBadge}</td>
                         <td class="fn-right"><a class="fn-btn-dark fn-btn-sm" href="/payments?member=${m.id}#daily">Renew</a></td>
                     </tr>`;
                 }).join("") : `<tr><td colspan="5">${empty("fa-hourglass-half", q ? `No member matches “${esc(q)}”.` : "No members in this group.")}</td></tr>`;
             }
+            window.ProFitPager?.render($("#subPager"), subPaged.page, subPaged.totalPages, next => {
+                subPage = next;
+                drawSubs();
+            });
         };
 
         const payForm = $("#payForm");
@@ -581,7 +616,7 @@
             e.preventDefault();
             const m = DB.member(sel.value);
             if (!m) return toast("Pick a member first");
-            if (!m.serverId) return toast("This member is not on the server yet.");
+            if (!m.serverId) return toast("Syncing member record—please try again in a moment.");
             try {
                 // The server records the payment and renews the membership in one step.
                 const method = METHOD_CODE[$("#payMethod").value] || "CASH";
@@ -608,19 +643,32 @@
             })();
             return String(r || "").toUpperCase() === "CASHIER";
         };
+        const histStatusSel = $("#histStatus");
+        const histMethodSel = $("#histMethod");
         const drawHist = () => {
             const q = ($("#histSearch")?.value || "").trim().toLowerCase();
+            const stFilter = histStatusSel?.value || "all";
+            const methodFilter = histMethodSel?.value || "all";
             const all = DB.payments.slice().sort((a, b) => b.date - a.date);
-            const list = q ? all.filter(p => {
+            const list = all.filter(p => {
+                const pStatus = p.status === "voided" ? "voided" : "paid";
+                if (stFilter !== "all" && pStatus !== stFilter) return false;
+                const pMethod = String(p.methodCode || (p.method === "Cash" ? "CASH" : p.method === "GCash" ? "GCASH" : "ONLINE")).toUpperCase();
+                if (methodFilter !== "all" && pMethod !== methodFilter) return false;
+                if (!q) return true;
                 const m = DB.member(p.memberId);
                 return `${m ? m.name : ""} ${p.ref} ${p.method} ${p.status === "voided" ? "voided " + (p.voidReason || "") : ""}`.toLowerCase().includes(q);
-            }) : all;
+            });
             const histCount = $("#histCount");
             if (histCount) histCount.textContent = `${list.length} of ${all.length} payment${all.length === 1 ? "" : "s"}`;
             const cashierMode = isCashier();
+            const histPaged = window.ProFitPager
+                ? window.ProFitPager.paginate(list, histPage, PAY_PER_PAGE)
+                : { page: 1, totalPages: 1, slice: list };
+            histPage = histPaged.page;
             const histRows = $("#histRows");
             if (histRows) {
-                histRows.innerHTML = list.length ? list.map(p => {
+                histRows.innerHTML = histPaged.slice.length ? histPaged.slice.map(p => {
                     const m = DB.member(p.memberId);
                     const isVoided = p.status === "voided";
                     const action = isVoided
@@ -630,13 +678,40 @@
                             : cashierMode
                                 ? `<span class="fn-locked-pill">${svgIcon("receipt")}Recorded</span>`
                                 : `<div class="pay-actions"><button type="button" class="pay-edit-btn pay-del-btn" data-void="${esc(p.id)}" aria-label="Void payment ${esc(p.ref)}" title="Void payment">${svgIcon("ban")}</button></div>`;
-                    const refExtra = isVoided && p.voidReason ? `<small class="pay-note" style="display:block;margin-top:2px;">Voided: ${esc(p.voidReason)}</small>` : "";
-                    return `<tr${isVoided ? ' style="opacity:0.65;"' : ""}><td><span class="fn-ref">${esc(p.ref)}</span>${refExtra}</td><td>${m ? memberCell(m) : esc(p.memberId)}</td><td class="fn-center">${planPill(p.plan)}</td><td>${esc(p.method)}</td><td>${fmtShort(p.date)}</td><td class="num"><span class="fn-amt">${peso(p.amount)}</span></td><td class="fn-right">${action}</td></tr>`;
-                }).join("") : `<tr><td colspan="7">${empty("fa-receipt", q ? `No payment matches “${esc(q)}”.` : "No payments recorded yet.")}</td></tr>`;
+                    const refExtra = isVoided && p.voidReason ? `<small class="pay-note">Voided: ${esc(p.voidReason)}</small>` : "";
+                    const mobName = m ? m.name : p.memberId;
+                    const mobCard = `<td class="fn-mob-card-cell" colspan="7">
+                        <div class="fn-mob-pay-card">
+                            <div class="fn-mob-pay-top">
+                                <strong class="fn-mob-pay-name">${esc(mobName)}</strong>
+                                <span class="fn-amt fn-mob-pay-amt">${peso(p.amount)}</span>
+                            </div>
+                            <div class="fn-mob-pay-body">
+                                <div class="fn-mob-pay-info">
+                                    <div class="fn-mob-pay-meta">
+                                        <span>${esc(planLabel(p.plan))}</span><span aria-hidden="true">&middot;</span><span>${esc(p.method)}</span><span aria-hidden="true">&middot;</span><span>${fmtShort(p.date)}</span>
+                                    </div>
+                                    <div class="fn-mob-pay-ref-row">
+                                        <span class="fn-ref">${esc(p.ref)}</span>
+                                        ${refExtra}
+                                    </div>
+                                </div>
+                                <div class="fn-mob-pay-act">${action}</div>
+                            </div>
+                        </div>
+                    </td>`;
+                    return `<tr${isVoided ? ' style="opacity:0.65;"' : ""}><td><div class="fn-ref-stack"><span class="fn-ref">${esc(p.ref)}</span>${refExtra}</div></td><td>${m ? memberCell(m) : esc(p.memberId)}</td><td class="fn-center">${planPill(p.plan)}</td><td>${esc(p.method)}</td><td>${fmtShort(p.date)}</td><td class="num"><span class="fn-amt">${peso(p.amount)}</span></td><td class="fn-right">${action}</td>${mobCard}</tr>`;
+                }).join("") : `<tr><td colspan="7">${empty("fa-receipt", q || stFilter !== "all" || methodFilter !== "all" ? "No payment matches your filters." : "No payments recorded yet.")}</td></tr>`;
             }
+            window.ProFitPager?.render($("#histPager"), histPaged.page, histPaged.totalPages, next => {
+                histPage = next;
+                drawHist();
+            });
         };
         window.addEventListener("profit-auth-ready", drawHist);
-        $("#histSearch")?.addEventListener("input", drawHist);
+        $("#histSearch")?.addEventListener("input", () => { histPage = 1; drawHist(); });
+        histStatusSel?.addEventListener("change", () => { histPage = 1; drawHist(); });
+        histMethodSel?.addEventListener("change", () => { histPage = 1; drawHist(); });
 
         // ---- Void a desk payment (Owner only) ----
         const voidModal = $("#payVoidModal");
@@ -691,9 +766,9 @@
             }
         });
 
-        initChips($("#subChips"), f => { filter = f; drawSubs(); });
+        initChips($("#subChips"), f => { filter = f; subPage = 1; drawSubs(); });
         // Typing narrows as you go, same as the reports search.
-        $("#subSearch")?.addEventListener("input", drawSubs);
+        $("#subSearch")?.addEventListener("input", () => { subPage = 1; drawSubs(); });
         afterSync(() => { drawToday(); drawSubs(); drawHist(); });
         initTabs();
 
@@ -715,8 +790,13 @@
     // =====================================================
     function pageReports() {
         let method = "all";
+        let txStatus = "paid";
+        let claimRows = [];
+        let txPage = 1;
+        const TX_PER_PAGE = 10;
         const search = $("#txSearch");
         const methodSel = $("#txMethod");
+        const statusSel = $("#txStatus");
         const fromInput = $("#txFrom");
         const toInput = $("#txTo");
         const clearDatesBtn = $("#txClearDates");
@@ -730,15 +810,26 @@
             if (clearDatesBtn) clearDatesBtn.hidden = !(fromVal || toVal);
         };
 
-        const nameOf = id => (DB.member(id) || { name: id }).name;
+        const nameOf = row => row.memberName || (DB.member(row.memberId) || { name: row.memberId || "Member" }).name;
+        const statusOfTx = p => {
+            if (p.status === "voided") return { key: "voided", label: "Voided", cls: "declined" };
+            if (p.status === "pending_review") return { key: "pending_review", label: "Pending review", cls: "pending" };
+            if (p.status === "rejected") return { key: "rejected", label: "Rejected", cls: "declined" };
+            return { key: "paid", label: "Paid", cls: "paid" };
+        };
+        const allTransactions = () => {
+            const base = DB.payments.map(p => ({ ...p, status: p.status === "voided" ? "voided" : "paid" }));
+            return base.concat(claimRows);
+        };
         const filtered = () => {
             const q = search.value.trim().toLowerCase();
             const fromVal = fromInput?.value || "";
             const toVal = toInput?.value || "";
-            return DB.payments.filter(p => {
-                if (p.status === "voided") return false;
+            return allTransactions().filter(p => {
+                const st = statusOfTx(p).key;
+                if (txStatus !== "all" && st !== txStatus) return false;
                 if (method !== "all" && p.method !== method) return false;
-                if (q && !nameOf(p.memberId).toLowerCase().includes(q) && !p.ref.toLowerCase().includes(q)) return false;
+                if (q && !nameOf(p).toLowerCase().includes(q) && !String(p.ref || "").toLowerCase().includes(q)) return false;
                 if (fromVal || toVal) {
                     const day = toISO(p.date);
                     if (fromVal && day < fromVal) return false;
@@ -750,18 +841,60 @@
 
         const drawTx = () => {
             const list = filtered();
-            $("#txRows").innerHTML = list.length ? list.map(p => `
-                <tr>
+            const txPaged = window.ProFitPager
+                ? window.ProFitPager.paginate(list, txPage, TX_PER_PAGE)
+                : { page: 1, totalPages: 1, slice: list };
+            txPage = txPaged.page;
+            $("#txRows").innerHTML = txPaged.slice.length ? txPaged.slice.map(p => {
+                const st = statusOfTx(p);
+                const note = p.voidReason ? `Voided: ${p.voidReason}` : p.rejectReason ? `Rejected: ${p.rejectReason}` : "";
+                const refExtra = note ? `<small class="pay-note">${esc(note)}</small>` : "";
+                const mobCard = `<td class="fn-mob-card-cell" colspan="7">
+                    <div class="fn-mob-pay-card">
+                        <div class="fn-mob-pay-top">
+                            <strong class="fn-mob-pay-name">${esc(nameOf(p))}</strong>
+                            <span class="fn-amt fn-mob-pay-amt">${peso(p.amount)}</span>
+                        </div>
+                        <div class="fn-mob-pay-body">
+                            <div class="fn-mob-pay-info">
+                                <div class="fn-mob-pay-meta">
+                                    <span>${esc(planLabel(p.plan))}</span><span aria-hidden="true">&middot;</span><span>${esc(p.method)}</span><span aria-hidden="true">&middot;</span><span>${fmtShort(p.date)}</span>
+                                </div>
+                                <div class="fn-mob-pay-ref-row">
+                                    <span class="fn-ref">${esc(p.ref)}</span>
+                                    ${refExtra}
+                                </div>
+                            </div>
+                            <span class="badge ${st.cls}">${st.label}</span>
+                        </div>
+                    </div>
+                </td>`;
+                return `<tr${st.key !== "paid" ? ' style="opacity:0.72;"' : ""}>
                     <td>${fmtShort(p.date)}</td>
-                    <td><span class="fn-ref">${esc(p.ref)}</span></td>
-                    <td><strong class="plain">${esc(nameOf(p.memberId))}</strong></td>
+                    <td><div class="fn-ref-stack"><span class="fn-ref">${esc(p.ref)}</span>${refExtra}</div></td>
+                    <td><strong class="plain">${esc(nameOf(p))}</strong></td>
                     <td class="fn-center">${planPill(p.plan)}</td>
                     <td>${esc(p.method)}</td>
+                    <td class="fn-center"><span class="badge ${st.cls}">${st.label}</span></td>
                     <td class="num"><span class="fn-amt">${peso(p.amount)}</span></td>
-                </tr>`).join("")
-                : `<tr><td colspan="6">${empty("fa-receipt", "No transactions match your filters.")}</td></tr>`;
-            $("#txTotal").textContent = peso(list.reduce((s, p) => s + p.amount, 0));
+                    ${mobCard}
+                </tr>`;
+            }).join("")
+                : `<tr><td colspan="7">${empty("fa-receipt", "No transactions match your filters.")}</td></tr>`;
+            const settledSum = list.filter(p => statusOfTx(p).key === "paid").reduce((s, p) => s + p.amount, 0);
+            const txTotalEl = $("#txTotal");
+            if (txTotalEl) {
+                txTotalEl.textContent = txStatus === "paid"
+                    ? peso(settledSum)
+                    : txStatus === "all"
+                        ? `${peso(settledSum)} (settled only)`
+                        : `${peso(0)} (excluded from revenue)`;
+            }
             $("#txCount").textContent = `${list.length} transaction${list.length === 1 ? "" : "s"}`;
+            window.ProFitPager?.render($("#txPager"), txPaged.page, txPaged.totalPages, next => {
+                txPage = next;
+                drawTx();
+            });
         };
 
         const bars = (target, groups, total) => {
@@ -780,7 +913,7 @@
             today: "Today",
         };
         const filterBySummaryPeriod = (payments) => {
-            const settled = payments.filter(p => p.status !== "voided");
+            const settled = payments.filter(p => p.status === "paid");
             if (summaryPeriod === "all") return settled;
             const todayIso = toISO(TODAY);
             if (summaryPeriod === "today") return settled.filter(p => toISO(p.date) === todayIso);
@@ -800,7 +933,7 @@
         };
 
         const getSummaryData = () => {
-            const all = filterBySummaryPeriod(DB.payments);
+            const all = filterBySummaryPeriod(allTransactions());
             const total = all.reduce((s, p) => s + p.amount, 0);
             const avg = all.length ? Math.round(total / all.length) : 0;
             const byPlan = Object.entries(window.PLANS || {}).map(([k, p]) => [
@@ -828,22 +961,24 @@
 
         initChips($("#summaryPeriodChips"), p => { summaryPeriod = p; drawSummary(); });
 
-        search.addEventListener("input", drawTx);
-        methodSel.addEventListener("change", () => { method = methodSel.value; drawTx(); });
-        const onDateChange = () => { syncDateBounds(); drawTx(); };
+        search.addEventListener("input", () => { txPage = 1; drawTx(); });
+        methodSel.addEventListener("change", () => { method = methodSel.value; txPage = 1; drawTx(); });
+        statusSel?.addEventListener("change", () => { txStatus = statusSel.value || "paid"; txPage = 1; drawTx(); });
+        const onDateChange = () => { syncDateBounds(); txPage = 1; drawTx(); };
         fromInput?.addEventListener("change", onDateChange);
         toInput?.addEventListener("change", onDateChange);
         clearDatesBtn?.addEventListener("click", () => {
             if (fromInput) fromInput.value = "";
             if (toInput) toInput.value = "";
             syncDateBounds();
+            txPage = 1;
             drawTx();
         });
 
         $("#exportCsv").addEventListener("click", () => {
             const q = v => `"${String(v).replace(/"/g, '""')}"`;
-            const lines = [["Date", "Reference", "Member ID", "Member", "Plan", "Method", "Amount"].join(",")]
-                .concat(filtered().map(p => [toISO(p.date), p.ref, p.memberId, nameOf(p.memberId), planLabel(p.plan), p.method, p.amount].map(q).join(",")));
+            const lines = [["Date", "Reference", "Member ID", "Member", "Plan", "Method", "Status", "Amount"].join(",")]
+                .concat(filtered().map(p => [toISO(p.date), p.ref, p.memberId, nameOf(p), planLabel(p.plan), p.method, statusOfTx(p).label, p.amount].map(q).join(",")));
             const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8" });
             const a = document.createElement("a");
             a.href = URL.createObjectURL(blob);
@@ -859,7 +994,7 @@
         $("#exportPdf")?.addEventListener("click", () => {
             const rows = filtered();
             if (!rows.length) return toast("There is nothing to export yet.", true);
-            const total = rows.reduce((s, p) => s + p.amount, 0);
+            const total = rows.filter(p => statusOfTx(p).key === "paid").reduce((s, p) => s + p.amount, 0);
             const gyml = document.getElementById("gymNameTxt")?.textContent || "ProFit";
             const esc = v => String(v ?? "").replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
             const fromVal = fromInput?.value || "";
@@ -867,6 +1002,7 @@
             const rangeLabel = fromVal && toVal ? `${fromVal} to ${toVal}` : fromVal ? `From ${fromVal}` : toVal ? `Up to ${toVal}` : "";
             const scope = [
                 methodSel.options[methodSel.selectedIndex]?.text || "All methods",
+                statusSel?.options[statusSel.selectedIndex]?.text || "Paid (settled)",
                 rangeLabel,
                 search.value.trim() ? `“${esc(search.value.trim())}”` : "",
             ].filter(Boolean).join(" · ");
@@ -895,16 +1031,16 @@
                     <div class="meta scope">${scope}<br>${rows.length} transaction${rows.length === 1 ? "" : "s"}</div>
                 </header>
                 <div class="chips">
-                    <div class="chip"><b>${peso(total)}</b><span>Total collected</span></div>
+                    <div class="chip"><b>${peso(total)}</b><span>Settled collected</span></div>
                     <div class="chip"><b>${rows.length}</b><span>Transactions</span></div>
                     <div class="chip"><b>${peso(rows.length ? Math.round(total / rows.length) : 0)}</b><span>Average</span></div>
                 </div>
                 <table>
-                    <thead><tr><th>Date</th><th>Reference</th><th>Member</th><th>Plan</th><th>Method</th><th class="num">Amount</th></tr></thead>
-                    <tbody>${rows.map(p => `<tr><td>${esc(toISO(p.date))}</td><td>${esc(p.ref)}</td><td>${esc(nameOf(p.memberId))}</td><td>${esc(planLabel(p.plan))}</td><td>${esc(p.method)}</td><td class="num">${peso(p.amount)}</td></tr>`).join("")}</tbody>
-                    <tfoot><tr><td colspan="5">Total</td><td class="num">${peso(total)}</td></tr></tfoot>
+                    <thead><tr><th>Date</th><th>Reference</th><th>Member</th><th>Plan</th><th>Method</th><th>Status</th><th class="num">Amount</th></tr></thead>
+                    <tbody>${rows.map(p => `<tr><td>${esc(toISO(p.date))}</td><td>${esc(p.ref)}</td><td>${esc(nameOf(p))}</td><td>${esc(planLabel(p.plan))}</td><td>${esc(p.method)}</td><td>${esc(statusOfTx(p).label)}</td><td class="num">${peso(p.amount)}</td></tr>`).join("")}</tbody>
+                    <tfoot><tr><td colspan="6">Settled total</td><td class="num">${peso(total)}</td></tr></tfoot>
                 </table>
-                <footer>Generated by ProFit. This report reflects the transactions currently filtered in the app.</footer>
+                <footer>Generated by ProFit. Pending, rejected, and voided items are excluded from settled totals.</footer>
             </body></html>`;
 
             const frame = document.createElement("iframe");
@@ -1002,7 +1138,31 @@
             }, 350);
         });
 
+        const loadClaims = async () => {
+            if (!window.ProFitAPI || typeof window.ProFitAPI.get !== "function") return;
+            try {
+                const data = await window.ProFitAPI.get("/staff/claims/?status=all");
+                const items = Array.isArray(data?.items) ? data.items : [];
+                claimRows = items.map(c => ({
+                    ref: c.reference_number ? `GC-${c.reference_number}` : `GC-${c.id}`,
+                    memberId: c.member_id ? `M${202600 + Number(c.member_id)}` : "",
+                    memberName: c.member_name || "Member",
+                    plan: c.plan || "monthly",
+                    method: "GCash",
+                    amount: Number(c.amount_centavos || 0) / 100,
+                    date: fromISO(c.reviewed_at || c.created_at) || TODAY,
+                    status: c.status === "approved" ? "paid" : (c.status || "pending_review"),
+                    rejectReason: c.reject_reason || "",
+                }));
+                drawTx();
+                drawSummary();
+            } catch {
+                /* keep desk + online rows if claims endpoint is unreachable offline */
+            }
+        };
+
         afterSync(() => { drawTx(); drawSummary(); });
+        loadClaims();
         initTabs();
     }
 

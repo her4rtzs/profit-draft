@@ -147,30 +147,24 @@ window.PFChart = (function () {
           from: d,
           to: new Date(d.getFullYear(), d.getMonth() + 1, 1),
           label: MONTHS[d.getMonth()],
+          shortLabel: MONTHS[d.getMonth()].charAt(0),
           title: MONTH_NAMES[d.getMonth()] + " " + d.getFullYear()
         });
       }
       rangeLabel = "Jan to Dec " + year;
       stepperLabel = String(year);
     } else {
-      // Single-year view (Q1-Q4 of selected year, no 4-year range lock)
-      var quarters = [
-        { k: "Q1", m0: 0, m1: 3, name: "Q1 (Jan \u2013 Mar) " + year },
-        { k: "Q2", m0: 3, m1: 6, name: "Q2 (Apr \u2013 Jun) " + year },
-        { k: "Q3", m0: 6, m1: 9, name: "Q3 (Jul \u2013 Sep) " + year },
-        { k: "Q4", m0: 9, m1: 12, name: "Q4 (Oct \u2013 Dec) " + year }
-      ];
-      for (i = 0; i < quarters.length; i++) {
-        var q = quarters[i];
+      var startYr = year - 4;
+      for (var y = startYr; y <= year; y++) {
         out.push({
-          key: year + "-" + q.k,
-          from: new Date(year, q.m0, 1),
-          to: new Date(year, q.m1, 1),
-          label: q.k,
-          title: q.name
+          key: String(y),
+          from: new Date(y, 0, 1),
+          to: new Date(y + 1, 0, 1),
+          label: String(y),
+          title: "Year " + y
         });
       }
-      rangeLabel = "Year " + year;
+      rangeLabel = startYr + " to " + year;
       stepperLabel = String(year);
     }
 
@@ -261,9 +255,9 @@ window.PFChart = (function () {
           offset: offset,
           range_label: data.range_label || bRes.rangeLabel,
           stepper_label: bRes.stepperLabel,
-          buckets: (data.buckets && data.buckets.length === bRes.buckets.length)
+          buckets: (data.buckets && data.buckets.length)
             ? data.buckets.map(function (b, idx) {
-                return Object.assign({}, bRes.buckets[idx], b);
+                return Object.assign({}, bRes.buckets[idx] || {}, b);
               })
             : bRes.buckets,
           values: values,
@@ -282,21 +276,33 @@ window.PFChart = (function () {
       });
   }
 
+  function isNarrowChartViewport() {
+    return typeof window !== "undefined" && window.matchMedia && window.matchMedia("(max-width: 640px)").matches;
+  }
+
+  function bucketLabelText(b, narrow) {
+    return (narrow && b && b.shortLabel) ? b.shortLabel : (b ? b.label : "");
+  }
+
   /* Render or update the bars in-place without jarring DOM recreation */
   function renderBars(host, s, kind, tooltipEl, niceMax) {
     if (!host) return;
     var scaleMax = niceMax || (s.peak > 0 ? s.peak : 1);
     var targetCount = s.buckets.length;
     var existingCols = host.querySelectorAll(".bar-column");
+    var narrow = isNarrowChartViewport();
 
     // Adjust column count to match buckets
     if (existingCols.length !== targetCount) {
       var html = s.buckets.map(function (b, i) {
+        var txt = bucketLabelText(b, narrow);
+        var fullAttr = b.label || "";
+        var shortAttr = b.shortLabel || "";
         return '<div class="bar-column">' +
           '<div class="bar-track">' +
           '<div class="bar is-zero" tabindex="0" role="img" style="height:0%;--bi:' + i + ';"></div>' +
           '</div>' +
-          '<label>' + b.label + '</label>' +
+          '<label data-full="' + fullAttr + '"' + (shortAttr ? ' data-short="' + shortAttr + '"' : '') + '>' + txt + '</label>' +
           '</div>';
       }).join("");
       host.innerHTML = html;
@@ -331,7 +337,13 @@ window.PFChart = (function () {
       var pct = isZero ? 0 : Math.max(3, Math.round((v / scaleMax) * 100));
       var tipFormatted = kind === "revenue" ? pesoFull(v) : v + (v === 1 ? " check-in" : " check-ins");
 
-      if (lbl && lbl.textContent !== b.label) lbl.textContent = b.label;
+      var lblText = bucketLabelText(b, narrow);
+      if (lbl) {
+        lbl.setAttribute("data-full", b.label || "");
+        if (b.shortLabel) lbl.setAttribute("data-short", b.shortLabel);
+        else lbl.removeAttribute("data-short");
+        if (lbl.textContent !== lblText) lbl.textContent = lblText;
+      }
 
       if (bar) {
         bar.style.height = pct + "%";
@@ -706,6 +718,20 @@ window.PFChart = (function () {
         }
       });
     }
+  }
+
+  function syncResponsiveBarLabels() {
+    var narrow = isNarrowChartViewport();
+    document.querySelectorAll(".bar-column label[data-short]").forEach(function (lbl) {
+      var target = narrow ? lbl.getAttribute("data-short") : lbl.getAttribute("data-full");
+      if (target && lbl.textContent !== target) lbl.textContent = target;
+    });
+  }
+
+  if (typeof window !== "undefined" && window.matchMedia) {
+    var mq = window.matchMedia("(max-width: 640px)");
+    if (mq.addEventListener) mq.addEventListener("change", syncResponsiveBarLabels);
+    else if (mq.addListener) mq.addListener(syncResponsiveBarLabels);
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);

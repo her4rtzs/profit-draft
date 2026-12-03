@@ -19,7 +19,7 @@
   var METHOD_LABELS = {
     CASH: 'Cash (Desk)',
     GCASH: 'GCash (Desk)',
-    ONLINE: 'paymongo (old)',
+    ONLINE: 'Online (past)',
   };
 
   var RECEIPT_ICON =
@@ -544,7 +544,7 @@
     var memberObj = findMemberById(payment.member_id);
     var memberCode = payment.member_code || (payment.member_id ? 'MEM-' + String(payment.member_id).padStart(4, '0') : '—');
     var expiry = payment.expiry_date || (memberObj && memberObj.expiry_date) || 'Updated on account';
-    var recordedBy = payment.recorded_by || (payment.desk === false ? 'paymongo (old)' : state.cashierName);
+    var recordedBy = payment.recorded_by || (payment.desk === false ? 'Online checkout' : state.cashierName);
 
     var fields = {
       recRef: payment.ref || '—',

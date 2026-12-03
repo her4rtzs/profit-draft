@@ -64,24 +64,40 @@
 
   // ---- Help & Support popup modal (with Contact / FAQs / GCash & Plans tabs) ----
   const helpModal = $("stHelpModal");
-  const openHelp = () => { if (helpModal) helpModal.hidden = false; };
-  const closeHelp = () => { if (helpModal) helpModal.hidden = true; };
+  const helpBack = $("stHelpBack");
+  const helpTitleText = $("stHelpTitleText");
+  const selectHelpTab = (key) => {
+    helpModal?.querySelectorAll("[data-help-tab]").forEach(b => {
+      const on = b.dataset.helpTab === key;
+      b.classList.toggle("active", on);
+      b.setAttribute("aria-selected", String(on));
+    });
+    helpModal?.querySelectorAll("[data-help-pane]").forEach(p => {
+      p.hidden = p.dataset.helpPane !== key;
+    });
+  };
+  const resetHelpDetail = () => {
+    helpModal?.classList.remove("is-detail");
+    if (helpBack) helpBack.hidden = true;
+    if (helpTitleText) helpTitleText.textContent = "Help & Support";
+  };
+  const openHelp = () => { resetHelpDetail(); if (helpModal) helpModal.hidden = false; };
+  const closeHelp = () => { resetHelpDetail(); if (helpModal) helpModal.hidden = true; };
   $("stHelpBtn")?.addEventListener("click", openHelp);
   $("stHelpClose")?.addEventListener("click", closeHelp);
   $("stHelpDone")?.addEventListener("click", closeHelp);
+  helpBack?.addEventListener("click", resetHelpDetail);
   helpModal?.addEventListener("click", e => { if (e.target === helpModal) closeHelp(); });
   document.addEventListener("keydown", e => { if (e.key === "Escape" && helpModal && !helpModal.hidden) closeHelp(); });
   helpModal?.querySelectorAll("[data-help-tab]").forEach(btn => {
+    btn.addEventListener("click", () => selectHelpTab(btn.dataset.helpTab));
+  });
+  helpModal?.querySelectorAll("[data-help-open]").forEach(btn => {
     btn.addEventListener("click", () => {
-      const key = btn.dataset.helpTab;
-      helpModal.querySelectorAll("[data-help-tab]").forEach(b => {
-        const on = b === btn;
-        b.classList.toggle("active", on);
-        b.setAttribute("aria-selected", String(on));
-      });
-      helpModal.querySelectorAll("[data-help-pane]").forEach(p => {
-        p.hidden = p.dataset.helpPane !== key;
-      });
+      selectHelpTab(btn.dataset.helpOpen);
+      helpModal.classList.add("is-detail");
+      if (helpBack) helpBack.hidden = false;
+      if (helpTitleText) helpTitleText.textContent = btn.dataset.helpTitle || "Help & Support";
     });
   });
 
@@ -333,8 +349,8 @@
   const DEFAULT_GYM = {
     name: "Functional Fitness Gym",
     tagline: "FUNCTIONAL FITNESS",
-    phone: "0912 261 7663",
-    address: "Alfonso, Calabarzon · Luksuhin-Mangas Road",
+    phone: "0906 053 6064",
+    address: "Luksuhin - Mangas Rd, Alfonso, 4123 Cavite",
     opens: "07:00",
     closes: "21:00",
   };

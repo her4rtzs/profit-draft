@@ -13,12 +13,14 @@ body:not(.dark) .site-footer{--foot-mu:#4A5878;--foot-line:#DDE3F0;background:#F
 .site-footer .kicker{display:block;color:var(--foot-gold);font-size:12px;letter-spacing:.12em;text-transform:uppercase;font-weight:600}
 .site-footer .foot-built strong{display:block;font-size:17px;font-weight:700}
 .site-footer .foot-built small{display:block;color:var(--foot-mu);font-size:14px}
-.site-footer h3{margin:0 0 16px;font:700 13px/1 Inter,sans-serif;letter-spacing:.14em;text-transform:uppercase}
-.site-footer .foot-col{display:flex;flex-direction:column;gap:10px}
+.site-footer h3{margin:0 0 14px;font:700 12.5px/1 Inter,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--foot-gold)}
+.site-footer .foot-col{display:flex;flex-direction:column;gap:11px}
 .site-footer .foot-col p{margin:0;color:var(--foot-mu)}
+.site-footer .foot-contact-item{display:flex;align-items:flex-start;gap:12px;color:var(--foot-mu);line-height:1.45}
+.site-footer .foot-ico{width:32px;height:32px;flex:none;border-radius:9px;display:grid;place-items:center;background:rgba(245,197,24,.1);border:1px solid rgba(245,197,24,.24);color:var(--foot-gold);font-size:13px;margin-top:1px}
 .site-footer a{color:var(--foot-mu);text-decoration:none;width:fit-content;max-width:100%;overflow-wrap:anywhere;transition:color .15s}
 .site-footer a:hover,.site-footer a:focus-visible{color:var(--foot-gold);text-decoration:underline;text-underline-offset:3px}
-.site-footer .foot-bottom{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px 28px;padding-top:22px;border-top:1px solid var(--foot-line);font-size:14px;color:var(--foot-mu)}
+.site-footer .foot-bottom{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;text-align:center;gap:14px 28px;padding-top:22px;border-top:1px solid var(--foot-line);font-size:14px;color:var(--foot-mu)}
 .site-footer .legal{display:flex;flex-wrap:wrap;gap:6px 20px}
 .site-footer .foot-team{color:var(--foot-gold);font-weight:600}
 @media (max-width:860px){.site-footer .foot-top{grid-template-columns:1fr 1fr}.site-footer .foot-lead{grid-column:1/-1}}

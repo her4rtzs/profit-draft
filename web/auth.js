@@ -65,7 +65,7 @@
       if (!dlg) {
         const st = document.createElement("style");
         st.textContent = `
-          #pfLogoutConfirm{margin:auto;inset:0;padding:0;width:min(380px,92vw);border-radius:16px;border:1px solid rgba(255,255,255,.14);background:#111320;color:#f6efdc;box-shadow:0 24px 60px rgba(0,0,0,.55);font-family:Inter,system-ui,sans-serif}
+          #pfLogoutConfirm{position:fixed;inset:0;margin:auto;padding:0;width:min(380px,calc(100vw - 24px));height:fit-content;max-height:calc(100dvh - 32px);border-radius:16px;border:1px solid rgba(255,255,255,.14);background:#111320;color:#f6efdc;box-shadow:0 24px 60px rgba(0,0,0,.55);font-family:Inter,system-ui,sans-serif}
           #pfLogoutConfirm::backdrop{background:rgba(5,8,14,.65);backdrop-filter:blur(3px)}
           #pfLogoutConfirm .pf-lo-box{padding:22px;display:grid;gap:12px}
           #pfLogoutConfirm h3{margin:0;font:700 18px/1.2 "Plus Jakarta Sans",Inter,sans-serif}

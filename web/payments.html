@@ -7,14 +7,14 @@
         content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
     <script src="config.js?v=11"></script>
     <script src="api.js?v=8"></script>
-    <script src="auth.js?v=7"></script>
+    <script src="auth.js?v=8"></script>
     <title>ProFit | Payments</title>
     <link rel="icon" type="image/jpeg" href="/logo.jpg">
     <link rel="stylesheet"
         href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Figtree:wght@400;500;600;700;800;900&family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
     <link rel="stylesheet" href="dashboard.css?v=19">
-    <link rel="stylesheet" href="finance-ui.css?v=38">
+    <link rel="stylesheet" href="finance-ui.css?v=40">
     <script>(function () { try { var t = localStorage.getItem('theme'); if (t === 'light' && !localStorage.getItem('pf-staff-explicit-light')) { t = 'dark'; try { localStorage.setItem('theme', 'dark'); } catch (_) { } } var d = t !== 'light'; var h = document.documentElement; h.style.background = d ? '#070B18' : '#F7F8FC'; h.style.colorScheme = d ? 'dark' : 'light'; h.dataset.theme = d ? 'dark' : 'light'; if (d) { h.classList.add('dark'); } else { h.classList.remove('dark'); } } catch (e) { } })();</script>
     <style>
         html.dark,
@@ -37,7 +37,7 @@
     <meta name="apple-mobile-web-app-title" content="ProFit">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <link rel="stylesheet" href="pf-system.css?v=45">
-  <link rel="stylesheet" href="/mobile.css?v=4">
+  <link rel="stylesheet" href="/mobile.css?v=14">
 </head>
 
 <body class="pf-staff" data-page="payments" data-title="Payments" data-welcome="Record and track payments">
@@ -300,7 +300,7 @@
                                     <circle cx="11" cy="11" r="8" />
                                     <line x1="21" y1="21" x2="16.65" y2="16.65" />
                                 </svg>
-                                <input id="subSearch" type="search" placeholder="Search member or ID..."
+                                <input id="subSearch" type="search" placeholder="Search member..."
                                     aria-label="Search member or ID">
                             </div>
                         </div>
@@ -309,6 +309,7 @@
                             <button class="chip" type="button" data-filter="expiring">Expiring soon</button>
                             <button class="chip" type="button" data-filter="expired">Expired</button>
                             <button class="chip" type="button" data-filter="active">Active</button>
+                            <button class="chip" type="button" data-filter="deactivated">Deactivated</button>
                         </div>
                     </div>
 
@@ -326,6 +327,7 @@
                             <tbody id="subRows"></tbody>
                         </table>
                     </div>
+                    <div id="subPager" hidden></div>
                 </article>
             </section>
 
@@ -344,8 +346,8 @@
                             </span>
                             <div>
                                 <h2 class="fn-card-title">Payment history</h2>
-                                <p class="fn-card-sub">Desk payments can be corrected or removed; old online history
-                                    stays locked.</p>
+                                <p class="fn-card-sub">Recorded payments can be voided by the Owner; past online
+                                    receipts stay locked.</p>
                             </div>
                         </div>
                         <span class="fn-card-meta" id="histCount">0 payments</span>
@@ -360,9 +362,22 @@
                                     <line x1="21" y1="21" x2="16.65" y2="16.65" />
                                 </svg>
                                 <input id="histSearch" type="search"
-                                    placeholder="Search member, reference, or method..."
+                                    placeholder="Search member or ref..."
                                     aria-label="Search payment history">
                             </div>
+                            <select class="fn-input fn-toolbar-select" id="histStatus"
+                                aria-label="Filter payment history by status">
+                                <option value="all">All statuses</option>
+                                <option value="paid">Paid</option>
+                                <option value="voided">Voided</option>
+                            </select>
+                            <select class="fn-input fn-toolbar-select" id="histMethod"
+                                aria-label="Filter payment history by method">
+                                <option value="all">All methods</option>
+                                <option value="CASH">Cash</option>
+                                <option value="GCASH">GCash</option>
+                                <option value="ONLINE">Online (past)</option>
+                            </select>
                         </div>
                     </div>
 
@@ -382,6 +397,7 @@
                             <tbody id="histRows"></tbody>
                         </table>
                     </div>
+                    <div id="histPager" hidden></div>
                 </article>
             </section>
 
@@ -404,6 +420,25 @@
                         </div>
                         <span class="fn-card-meta" id="reviewCount">0 payments</span>
                     </header>
+                    <div class="fn-toolbar">
+                        <div class="fn-toolbar-left">
+                            <div class="fn-search-pill">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                                    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <circle cx="11" cy="11" r="8" />
+                                    <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                                </svg>
+                                <input id="reviewSearch" type="search" placeholder="Search member or ref..."
+                                    aria-label="Search payments for review">
+                            </div>
+                        </div>
+                        <div class="fn-filter-chips" id="reviewChips" role="group" aria-label="Filter payments for review by status">
+                            <button class="chip active" type="button" data-status="pending_review" aria-pressed="true">Pending review</button>
+                            <button class="chip" type="button" data-status="approved" aria-pressed="false">Approved</button>
+                            <button class="chip" type="button" data-status="rejected" aria-pressed="false">Rejected</button>
+                            <button class="chip" type="button" data-status="all" aria-pressed="false">All</button>
+                        </div>
+                    </div>
                     <div class="fn-table-scroll">
                         <table class="fn-table fn-table--review">
                             <thead>
@@ -420,6 +455,7 @@
                             <tbody id="reviewRows"></tbody>
                         </table>
                     </div>
+                    <div id="reviewPager" hidden></div>
                 </article>
             </section>
 
@@ -489,11 +525,11 @@
         </div>
     </div>
 
-    <script src="layout.js?v=27"></script>
+    <script src="layout.js?v=28"></script>
     <script src="sidebar.js?v=22"></script>
     <script src="data.js?v=2"></script>
-    <script src="pages.js?v=7"></script>
-    <script src="payments-review.js?v=5"></script>
+    <script src="pages.js?v=12"></script>
+    <script src="payments-review.js?v=6"></script>
     <script src="portal-fx.js?v=2"></script>
     <script src="change-password.js?v=4" defer></script>
     <script src="notifications-live.js?v=2" defer></script>

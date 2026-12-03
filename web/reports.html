@@ -7,14 +7,14 @@
         content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
     <script src="config.js?v=11"></script>
     <script src="api.js?v=7"></script>
-    <script src="auth.js?v=7"></script>
+    <script src="auth.js?v=8"></script>
     <title>ProFit | Reports</title>
     <link rel="icon" type="image/jpeg" href="/logo.jpg">
     <link rel="stylesheet"
         href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Figtree:wght@400;500;600;700;800;900&family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
     <link rel="stylesheet" href="dashboard.css?v=19">
-    <link rel="stylesheet" href="finance-ui.css?v=37">
+    <link rel="stylesheet" href="finance-ui.css?v=40">
     <script>(function () { try { var t = localStorage.getItem('theme'); if (t === 'light' && !localStorage.getItem('pf-staff-explicit-light')) { t = 'dark'; try { localStorage.setItem('theme', 'dark'); } catch (_) { } } var d = t !== 'light'; var h = document.documentElement; h.style.background = d ? '#070B18' : '#F7F8FC'; h.style.colorScheme = d ? 'dark' : 'light'; h.dataset.theme = d ? 'dark' : 'light'; if (d) { h.classList.add('dark'); } else { h.classList.remove('dark'); } } catch (e) { } })();</script>
     <style>
         html.dark,
@@ -36,8 +36,8 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-title" content="ProFit">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <link rel="stylesheet" href="pf-system.css?v=45">
-  <link rel="stylesheet" href="/mobile.css?v=4">
+    <link rel="stylesheet" href="pf-system.css?v=45">
+    <link rel="stylesheet" href="/mobile.css?v=14">
 </head>
 
 <body class="pf-staff" data-page="reports" data-title="Reports" data-welcome="Your gym at a glance">
@@ -110,10 +110,32 @@
                                 <p class="fn-card-sub">Filter, review, and export payment records.</p>
                             </div>
                         </div>
-                        <span class="fn-card-meta" id="txCount">0 transactions</span>
+                        <div class="fn-card-head-actions">
+                            <span class="fn-card-meta" id="txCount">0 transactions</span>
+                            <div class="fn-toolbar-right">
+                                <button class="fn-btn-dark" id="exportPdf" type="button">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                                        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                                        <polyline points="14 2 14 8 20 8" />
+                                        <line x1="9" y1="15" x2="15" y2="15" />
+                                    </svg>
+                                    Export PDF
+                                </button>
+                                <button class="fn-btn-dark" id="exportCsv" type="button">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                                        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                                        <polyline points="7 10 12 15 17 10" />
+                                        <line x1="12" y1="15" x2="12" y2="3" />
+                                    </svg>
+                                    Export CSV
+                                </button>
+                            </div>
+                        </div>
                     </header>
 
-                    <div class="fn-toolbar">
+                    <div class="fn-toolbar fn-toolbar--tx">
                         <div class="fn-toolbar-left">
                             <div class="fn-search-pill">
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
@@ -121,11 +143,19 @@
                                     <circle cx="11" cy="11" r="8" />
                                     <line x1="21" y1="21" x2="16.65" y2="16.65" />
                                 </svg>
-                                <input id="txSearch" type="search" placeholder="Search member or reference..."
+                                <input id="txSearch" type="search" placeholder="Search member or ref..."
                                     aria-label="Search transactions">
                             </div>
                             <select class="fn-input fn-toolbar-select" id="txMethod"
                                 aria-label="Filter by payment method"></select>
+                            <select class="fn-input fn-toolbar-select" id="txStatus"
+                                aria-label="Filter by payment status">
+                                <option value="all">All statuses</option>
+                                <option value="paid" selected>Paid (settled)</option>
+                                <option value="pending_review">Pending review</option>
+                                <option value="rejected">Rejected</option>
+                                <option value="voided">Voided</option>
+                            </select>
                             <div class="fn-date-range">
                                 <label class="fn-date-field" for="txFrom">
                                     <span>From</span>
@@ -140,26 +170,6 @@
                                 <button class="fn-date-clear" id="txClearDates" type="button" hidden>Clear</button>
                             </div>
                         </div>
-                        <div class="fn-toolbar-right">
-                            <button class="fn-btn-dark" id="exportPdf" type="button">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                                    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-                                    <polyline points="14 2 14 8 20 8" />
-                                    <line x1="9" y1="15" x2="15" y2="15" />
-                                </svg>
-                                Export PDF
-                            </button>
-                            <button class="fn-btn-dark" id="exportCsv" type="button">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                                    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                                    <polyline points="7 10 12 15 17 10" />
-                                    <line x1="12" y1="15" x2="12" y2="3" />
-                                </svg>
-                                Export CSV
-                            </button>
-                        </div>
                     </div>
 
                     <div class="fn-table-scroll">
@@ -171,12 +181,14 @@
                                     <th>Member</th>
                                     <th class="fn-center">Plan</th>
                                     <th>Method</th>
+                                    <th class="fn-center">Status</th>
                                     <th class="num">Amount</th>
                                 </tr>
                             </thead>
                             <tbody id="txRows"></tbody>
                         </table>
                     </div>
+                    <div id="txPager" hidden></div>
 
                     <div class="fn-tx-foot">
                         <span>Filtered total</span>
@@ -187,7 +199,8 @@
 
             <section class="pane" id="pane-summary" role="tabpanel" aria-labelledby="tab-summary" data-pane="summary">
                 <div class="fn-summary-toolbar">
-                    <div class="fn-filter-chips" id="summaryPeriodChips" role="group" aria-label="Filter financial summary by period">
+                    <div class="fn-filter-chips" id="summaryPeriodChips" role="group"
+                        aria-label="Filter financial summary by period">
                         <button type="button" class="chip is-active" data-filter="all">All time</button>
                         <button type="button" class="chip" data-filter="month">This month</button>
                         <button type="button" class="chip" data-filter="week">This week</button>
@@ -314,10 +327,10 @@
         </main>
     </div>
 
-    <script src="layout.js?v=27"></script>
+    <script src="layout.js?v=28"></script>
     <script src="sidebar.js?v=21"></script>
     <script src="data.js"></script>
-    <script src="pages.js"></script>
+    <script src="pages.js?v=12"></script>
     <script src="portal-fx.js?v=2"></script>
     <script src="change-password.js?v=4" defer></script>
     <script src="notifications-live.js?v=2" defer></script>

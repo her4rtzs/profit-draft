@@ -95,7 +95,7 @@ Exit check: a test sign-up and payment results in exactly one active enrollment,
 
 Goal: the Owner sees finances in the system instead of group chats.
 
-- [ ] Transaction history with filters (date, member, payment method, status). Search, member and method filters exist; there is no date range and no status filter.
+- [x] Transaction history with filters (date, member, payment method, status). Search, member, method, date range (`#txFrom`/`#txTo`), and status (`#txStatus`: Paid, Pending review, Rejected, Voided, All) filters are wired on `web/reports.html` + `web/pages.js`.
 - [ ] Financial report generation (daily/monthly totals), with PDF export stored via Supabase Storage. Monthly totals exist (`monthly_summary`, `/api/staff/reports/summary/`) and the report page can print to PDF or download CSV in the browser; nothing is generated server-side or stored in Supabase Storage.
 - [x] Owner-only access; Cashier restricted
 - [ ] Reconciliation view for paid, pending, and failed payments. Only paid payments are listed today.

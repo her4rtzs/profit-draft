@@ -15,7 +15,7 @@
   .pf-cp .pf-cp-field{position:relative}
   .pf-cp input{width:100%;box-sizing:border-box;padding:11px 44px 11px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:inherit;font:inherit}
   .pf-cp input:focus{outline:2px solid #e0b13f;outline-offset:1px}
-  .pf-cp .pf-cp-eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;background:none;color:inherit;opacity:.65;cursor:pointer;padding:6px 8px;font-size:12px;font-weight:700}
+  .pf-cp .pf-cp-eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;background:none;color:inherit;opacity:.7;cursor:pointer;padding:8px;font-size:15px;line-height:1;display:inline-flex;align-items:center;justify-content:center}
   .pf-cp .pf-cp-msg{min-height:18px;font-size:13px;font-weight:600}.pf-cp .pf-cp-msg.err{color:#ff7b7b}.pf-cp .pf-cp-msg.ok{color:#5fe39a}
   .pf-cp .pf-cp-row{display:flex;gap:10px;justify-content:flex-end}
   .pf-cp button.pf-cp-btn{border-radius:12px;border:1px solid rgba(255,255,255,.18);background:transparent;color:inherit;padding:10px 16px;font:inherit;font-weight:700;cursor:pointer}
@@ -32,9 +32,9 @@
     dialog.setAttribute("aria-labelledby", "pfCpTitle");
     dialog.innerHTML = `<form method="dialog" novalidate>
       <div><h3 id="pfCpTitle">Change password</h3><p>Use at least ${MIN} characters. Avoid common passwords.</p></div>
-      <label>Current password<span class="pf-cp-field"><input type="password" name="current" autocomplete="current-password" required><button type="button" class="pf-cp-eye" tabindex="-1">Show</button></span></label>
-      <label>New password<span class="pf-cp-field"><input type="password" name="next" autocomplete="new-password" required minlength="${MIN}"><button type="button" class="pf-cp-eye" tabindex="-1">Show</button></span></label>
-      <label>Confirm new password<span class="pf-cp-field"><input type="password" name="confirm" autocomplete="new-password" required><button type="button" class="pf-cp-eye" tabindex="-1">Show</button></span></label>
+      <label>Current password<span class="pf-cp-field"><input type="password" name="current" autocomplete="current-password" required><button type="button" class="pf-cp-eye" aria-label="Show password" tabindex="-1"><i class="fa-regular fa-eye" aria-hidden="true"></i></button></span></label>
+      <label>New password<span class="pf-cp-field"><input type="password" name="next" autocomplete="new-password" required minlength="${MIN}"><button type="button" class="pf-cp-eye" aria-label="Show password" tabindex="-1"><i class="fa-regular fa-eye" aria-hidden="true"></i></button></span></label>
+      <label>Confirm new password<span class="pf-cp-field"><input type="password" name="confirm" autocomplete="new-password" required><button type="button" class="pf-cp-eye" aria-label="Show password" tabindex="-1"><i class="fa-regular fa-eye" aria-hidden="true"></i></button></span></label>
       <div class="pf-cp-msg" role="alert" aria-live="polite"></div>
       <div class="pf-cp-row"><button type="button" class="pf-cp-btn" data-cancel>Cancel</button><button type="submit" class="pf-cp-btn pf-cp-primary">Save password</button></div>
     </form>`;
@@ -48,7 +48,10 @@
       const input = btn.previousElementSibling;
       const show = input.type === "password";
       input.type = show ? "text" : "password";
-      btn.textContent = show ? "Hide" : "Show";
+      btn.setAttribute("aria-label", show ? "Hide password" : "Show password");
+      btn.innerHTML = show
+        ? '<i class="fa-regular fa-eye-slash" aria-hidden="true"></i>'
+        : '<i class="fa-regular fa-eye" aria-hidden="true"></i>';
     }));
     dialog.querySelector("[data-cancel]").addEventListener("click", () => dialog.close());
     dialog.addEventListener("click", e => { if (e.target === dialog) dialog.close(); });
@@ -81,7 +84,10 @@
     form.reset();
     dialog.querySelector(".pf-cp-msg").textContent = "";
     dialog.querySelectorAll("input").forEach(i => { i.type = "password"; });
-    dialog.querySelectorAll(".pf-cp-eye").forEach(b => { b.textContent = "Show"; });
+    dialog.querySelectorAll(".pf-cp-eye").forEach(b => {
+      b.setAttribute("aria-label", "Show password");
+      b.innerHTML = '<i class="fa-regular fa-eye" aria-hidden="true"></i>';
+    });
     if (typeof dialog.showModal === "function") dialog.showModal(); else dialog.setAttribute("open", "");
     form.current.focus();
   }

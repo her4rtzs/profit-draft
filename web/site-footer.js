@@ -29,7 +29,7 @@
     document.querySelectorAll("[data-gym-name]").forEach(el => {
       el.textContent = customName;
     });
-  } catch (_) {}
+  } catch (_) { }
   // Register the offline shell service worker on HTTPS public pages; clean up stale SWs on local HTTP dev.
   if (typeof navigator !== "undefined" && "serviceWorker" in navigator && !window.__pfSwRegistered) {
     const isLocalHttp =
@@ -40,16 +40,16 @@
     window.__pfSwRegistered = true;
     if (isLocalHttp) {
       navigator.serviceWorker.getRegistrations().then(regs => {
-        regs.forEach(reg => reg.unregister().catch(() => {}));
-      }).catch(() => {});
+        regs.forEach(reg => reg.unregister().catch(() => { }));
+      }).catch(() => { });
       if (typeof caches !== "undefined" && caches.keys) {
         caches.keys().then(keys => {
-          keys.filter(k => k.startsWith("profit-")).forEach(k => caches.delete(k).catch(() => {}));
-        }).catch(() => {});
+          keys.filter(k => k.startsWith("profit-")).forEach(k => caches.delete(k).catch(() => { }));
+        }).catch(() => { });
       }
     } else if (location.protocol === "https:") {
       window.addEventListener("load", () => {
-        navigator.serviceWorker.register("/sw.js", { scope: "/", updateViaCache: "none" }).catch(() => {});
+        navigator.serviceWorker.register("/sw.js", { scope: "/", updateViaCache: "none" }).catch(() => { });
       }, { once: true });
     }
   }
@@ -59,11 +59,11 @@
   if (!document.querySelector('link[href^="site-footer.css"]')) {
     const link = document.createElement("link");
     link.rel = "stylesheet";
-    link.href = "site-footer.css?v=5";
+    link.href = "site-footer.css?v=8";
     document.head.appendChild(link);
   }
   const footer = document.createElement("footer");
   footer.className = "site-footer pf-injected";
-  footer.innerHTML = `<div class="foot-inner"><div class="foot-top"><div class="foot-lead"><div class="foot-brand"><img src="logo.jpg" alt="ProFit logo" width="52" height="52"><div><strong>ProFit</strong><small data-gym-name>Functional Fitness Gym</small></div></div><div class="foot-built"><img src="ausfitious-logo.png" alt="Team AusFITious logo" width="56" height="56"><div><span class="kicker">Built by</span><strong>Team AusFITious</strong><small>Gym Management System</small></div></div></div><div class="foot-col"><h3>Explore</h3><a href="/#why">Features</a><a href="/#programs">Programs</a><a href="/#plans">Membership</a><a href="/#about">About</a></div><div class="foot-col"><h3>Contact</h3><p>Alfonso, Calabarzon</p><p>Luksuhin-Mangas Road</p><a href="tel:+639122617663">0912 261 7663</a></div></div><div class="foot-bottom"><span>&copy; <span class="foot-year" id="year">${new Date().getFullYear()}</span> ProFit. All rights reserved.</span><span class="foot-team">Team AusFITious</span></div></div>`;
+  footer.innerHTML = `<div class="foot-inner"><div class="foot-top"><div class="foot-lead"><div class="foot-brand"><img src="logo.jpg" alt="ProFit logo" width="52" height="52"><div><strong>ProFit</strong><small data-gym-name>Functional Fitness Gym</small></div></div><div class="foot-built"><img src="ausfitious-logo.png" alt="Team AusFITious logo" width="56" height="56"><div><span class="kicker">Built by</span><strong>Team AusFITious</strong><small>Gym Management System</small></div></div></div><div class="foot-col"><h3>Explore</h3><a href="/#why">Features</a><a href="/#programs">Programs</a><a href="/#plans">Membership</a><a href="/#about">About</a><a href="/faq">FAQs</a></div><div class="foot-col"><h3>Contact</h3><div class="foot-contact-item"><span class="foot-ico" aria-hidden="true"><i class="fa-solid fa-location-dot"></i></span><span>Luksuhin - Mangas Rd, Alfonso, 4123 Cavite</span></div><div class="foot-contact-item"><span class="foot-ico" aria-hidden="true"><i class="fa-solid fa-phone"></i></span><a href="tel:+639060536064">0906 053 6064</a></div><div class="foot-contact-item"><span class="foot-ico" aria-hidden="true"><i class="fa-regular fa-envelope"></i></span><a href="mailto:FunctionalPerformance.2022@gmail.com">FunctionalPerformance.2022@gmail.com</a></div><div class="foot-contact-item"><span class="foot-ico" aria-hidden="true"><i class="fa-brands fa-facebook-f"></i></span><a href="https://www.facebook.com/FunctionalPerformance.2022" target="_blank" rel="noopener noreferrer">Functional Fitness Gym</a></div></div></div><div class="foot-bottom"><span>&copy; <span class="foot-year" id="year">${new Date().getFullYear()}</span> ProFit. All rights reserved.</span></div></div>`;
   document.body.appendChild(footer);
 })();

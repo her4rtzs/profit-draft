@@ -3882,905 +3882,222 @@ Move the Membership Type hover tooltip box above the donut instead of below it o
 ... [truncated for diff preview]
 
 
-## 2026-11-26 23:30 (Asia/Manila): Fix Profile Notice Auto-Dismiss, Remove Duplicate Save Bar, and Move Record Renewal Inside Member Name Card
-### What I asked for
-Make the `/profile` notification banner auto-dismiss instead of staying on screen, remove the duplicate floating Save/Discard bar at the bottom of `/profile`, and move the `Record renewal` button inside the member name banner card on `/members#detail`.
-### What the agent decided and why
-- Updated `flash()` in `web/profile.js` (`profile.html?v=20`) to auto-hide after 3.5s (6s for errors) and added a manual dismiss button so notices never linger after photo or profile updates.
-- Removed `#pfDirtyBar` markup, styles, and toggle handlers from `web/profile.html` and `web/profile.js` so the inline `Discard changes` / `Save profile` actions at the bottom of the form are the single clear save bar.
-- Moved `Record renewal` from `.md-top-acts` into `.md-id-head` on the right side of the `FULL NAME` banner card in `web/members.js` (`members.html?v=12`) and added `.md-id-head` / `.md-renew-btn` responsive styling in `web/members-ui.css` (`?v=32`).
-### Decision-log skill
-Auto-dismiss inline page notices with a manual close control so feedback never sticks permanently, avoid duplicating form save bars with fixed floating bars on short single forms, and colocate primary member actions inside the member header card.
-
-
 ... [truncated for diff preview]
 
 
-## 2026-11-26 23:46 (Asia/Manila): Light Mode Frosted Photo Banners with Reduced Image Opacity
+## 2026-12-03 17:01 (Asia/Manila): Fix Members view toggle overflow, Reports mobile badge layout, and Announcements modal clearance
 ### What I asked for
-Reduce the opacity of photo banners across the system in Light Mode because they appear too dark.
+Fix the remaining mobile UI issues shown in the 5 screenshots (`announcements` modal/sheet, `settings`, `members` Table/Cards toggle, and `reports` transaction card badge).
 ### What the agent decided and why
-- Replaced the dark-only Light Mode hero overrides in `web/pf-system.css` (`?v=30`) with shared warm-cream frosted banner tokens (`--pf-lb-bg`, `--pf-lb-scrim-h`, `--pf-lb-scrim-v`, `--pf-lb-photo-opacity: 0.22`) while keeping Dark Mode rules scoped under `.dark` unchanged.
-- Applied light frosted cream overlays, lower photo opacity (`0.16`–`0.22`), and high-contrast dark text across all 8 photo banner surfaces (Members header, Member Detail name card, Payments & Reports headers, Owner Dashboard hero, Cashier Dashboard hero, Member Portal hero/tab/bento banners, Claim hero, and Trainer Portal heroes), and bumped `pf-system.css?v=30` across the HTML pages.
+- Members (`web/mobile.css`): set `.pp-view-toggle` to `height: auto; min-height: 52px; padding: 4px;` and `.pp-view-toggle button` to `height: 44px; width: 100%;` on `<= 768px` so the `44px` tap-target buttons no longer overflow the `42px` outer tray.
+- Reports (`web/mobile.css`): hid empty `.fn-mob-pay-note:empty` and set `.fn-mob-pay-foot .badge` to `width: auto; min-width: 0; padding: 0 11px;` so the `PAID` pill sits cleanly on the left at its natural width instead of a `132px` pill floating on the far right.
+- Announcements (`web/mobile.css`, `web/announcements.html`): added bottom-nav clearance (`padding-bottom: calc(82px + var(--mob-safe-bottom))`) on `.ann-modal-backdrop`, bumped `/mobile.css?v=8` on `announcements.html`, and bumped `web/sw.js` to `profit-assets-v14`.
 ### Decision-log skill
-Style Light Mode photo banners with a soft warm cream scrim and reduced photo opacity (`0.16`–`0.22`) plus dark typography rather than locking light-mode headers to a heavy dark slate overlay.
+When `mobile.css` enforces a `44px` `min-height` on segmented toggle buttons (`.pp-view-toggle button`), also let the outer tray grow (`height: auto; min-height: 52px`) so the active pill never clips against the tray border.
 
 
-## 2026-11-26 23:52 (Asia/Manila): Remove Change Password Item from Sidebar & Account Menus
+## 2026-12-03 17:11 (Asia/Manila): Hide mobile Settings nav pills, align Settings rows, round all search boxes, and fix Reports card borders
 ### What I asked for
-Remove the Change password entry from the sidebar because Change Password is already inside Settings.
+Hide `.st-sidenav` on mobile Settings, align Settings row chevrons on one line, clean up Payment steps, add pill border-radius to all search boxes, and keep Reports/Payments transaction card info inside the card border.
 ### What the agent decided and why
-- Removed `decorate()`, `.pf-cp-item`, and the `MutationObserver` auto-injector from `web/change-password.js` (`?v=4` across 14 HTML pages) while keeping `window.PFChangePassword.open` and `window.openChangePasswordModal` so Settings and Profile buttons still open the Change Password dialog cleanly.
+- Settings (`web/mobile.css`): hid `.st-sidenav` on `<= 768px` (`display: none !important;`) and kept `a.st-row` as `flex-wrap: nowrap; align-items: center;` with `.st-row-end` pinned right so the chevron never drops below the row text.
+- Payments (`web/mobile.css`): stacked `.pf-pay-steps` vertically (`flex-direction: column; align-items: flex-start;`) on `<= 768px` so steps 1–3 align cleanly.
+- Search boxes (`web/mobile.css`): added `border-radius: 999px !important; overflow: hidden;` on `.fn-search-pill`, `.pp-search`, `.ann-search-box`, `.tw-search-box`, and `.csh-search-wrap` so `pf-system.css`'s border on the wrapper never renders as a square box.
+- Transaction cards (`web/mobile.css`): reset `min-height: 0`, `overflow: hidden`, and inner cell/card borders/margins/shadows on `.fn-mob-card-cell` and `.fn-mob-pay-card`, bumped `/mobile.css?v=9` on updated HTML pages, and bumped `web/sw.js` to `profit-assets-v15`.
 ### Decision-log skill
-Keep shared dialog scripts focused on exposing explicit modal openers instead of auto-injecting duplicate menu entries next to `[data-logout]` controls once Settings owns that action.
+When `pf-system.css` moves the border from an inner `<input>` onto its wrapper (`.fn-search-pill`, `.ann-search-box`, `.pp-search`), always give the wrapper `border-radius: 999px` and `overflow: hidden` so the search bar keeps its pill shape.
 
 
-## 2026-11-26 23:55 (Asia/Manila): System Dark Navy Shortcut Dock & Flat Yellow Banner Tabs
+## 2026-12-03 17:18 (Asia/Manila): Fix logout modal height, Activity Log pills/search, mobile step progress bar, and Settings button row chevrons
 ### What I asked for
-Change the hero shortcut dock background to system dark navy blue, and make photo banner tab hovers/active states clean editorial yellow without AI glass/glow effects.
+Fix the oversized `#pfLogoutConfirm` modal, Activity Log filter pills and square search box, replace the stacked payment steps with a mobile `Step X of Y` progress bar (matching the example), and raise the `>` chevron on Settings `<button class="st-row">` rows.
 ### What the agent decided and why
-- Updated `.pf-hero-dock` in `web/pf-system.css` (`?v=31` across 22 HTML pages) to solid system dark navy `#0f172a` (with `#17233a` hover and `#1e2d4a` active) instead of translucent grey glass.
-- Replaced `.pp-page-tab` (Members) and `.fn-tabs .tab` (Payments & Reports) glassmorphism, glow shadows, and hover lift in `web/pf-system.css` with flat editorial styling across Dark and Light modes: warm yellow hover (`#fef3c7` light / `rgba(232,185,58,0.18)` dark with `#e8b93a` border) and solid ProFit gold (`#E8B93A`) with dark ink (`#0B0F19`) active pills.
+- Logout modal (`web/mobile.css`, `web/auth.js`): removed `height: auto` overriding `height: fit-content` on `#pfLogoutConfirm` so `<dialog>` wraps its content instead of stretching full-screen.
+- Activity Log (`web/mobile.css`): added `.pf-act-search` / `.pf-act-search input` to the `border-radius: 999px` pill rule and made `.pf-act-pills` a single horizontally scrollable row on `<= 768px`.
+- Payment steps (`web/pf-controls.js`, `web/mobile.css`): added a live-synced `.pf-pay-mob` (`Step X of Y` + `Next: ...` + gold progress bar) for `.pf-pay-steps` on `<= 768px`, keeping the 3-step row on desktop.
+- Settings chevrons (`web/mobile.css`): extended `flex-wrap: nowrap; align-items: center;` to `button.st-row` and `.st-row:has(.st-row-end)` so chevrons on `Change Password`, `Google Account`, `Activity Log`, etc. stay vertically centered on the right, bumped `/mobile.css?v=10`, and bumped `web/sw.js` to `profit-assets-v16`.
 ### Decision-log skill
-Use solid system navy (`#0f172a`) for dark structural docks inside light banners, and keep banner tab interactions flat (no blur/glow/translateY) with solid gold active states and crisp yellow hover borders.
+On a `<dialog>` with `position: fixed; inset: 0;`, `height: auto` stretches the dialog to the full viewport height; use `height: fit-content` alone so the dialog sizes to its contents. And when Settings rows use both `<a class="st-row">` and `<button class="st-row">`, apply nowrap/center rules to both tags.
 
 
-## 2026-11-27 00:05 (Asia/Manila): Soft Dark Banner Borders, Settings Activity Log, and Slow Connection Reminders
+## 2026-12-03 17:24 (Asia/Manila): Simplify Trainer Schedules panel and restore horizontal table scroll on mobile
 ### What I asked for
-Add soft dark borders to Light Mode banners, add a Facebook/Instagram-style Activity Log inside Settings, and add reminders for slow connections or offline states.
+Remove the `2 sessions` count badge, remove the `Remove` (delete) action column from Trainer Schedules, and make the Trainer Schedules table scroll horizontally on mobile.
 ### What the agent decided and why
-- Updated `--pf-lb-border`, `--pf-lb-glass-border`, `--pf-lb-dashed`, inner hero cards, and idle banner tabs in `web/pf-system.css` (`?v=32`) to use subtle slate borders (`rgba(15, 23, 42, 0.14–0.16)`) in Light Mode.
-- Built `apps/accounts/activity.py` (`get_user_activity`) and `GET /api/auth/activity/` (`api/auth.py`, `api/urls.py`) aggregating existing ORM records per authenticated user without adding a new DB table; see [[2026-11-27 Aggregate Activity Log from existing ORM tables]].
-- Added `web/activity-log.js` (`?v=1`) inside `#pfActivityToggle` / `#pfActivityDrawer` across Staff (`web/settings.html`), Trainer (`web/trainer/settings.html`), and Member (`web/member-tabs.js?v=15`) Settings with All / Security / Actions / Updates filters, search, and Asia/Manila day grouping (`Today`, `Yesterday`, date).
-- Added `#pfNetBanner` inside `web/api.js` (`?v=6`) to surface slow-request (>3.5s) / weak-network (`navigator.connection`), offline, request-timeout, and back-online reminders with manual dismiss.
-- Added `apps/accounts/tests/test_activity_log.py` verifying auth checks, strict member isolation, owner actions, and newest-first ordering.
+- Removed `#trSessCountBadge` (`0 sessions`) from `web/trainers.html` and `web/trainers-staff.js`.
+- Removed the `Action` column and `Remove` delete button from `renderSessions()` in `web/trainers-staff.js` (keeping the `All trainers` filter dropdown).
+- Excluded `.tr-sched-scroll` and `.tr-sched-table` from the stacked-card table rules in `web/mobile.css` and gave `.tr-sched-scroll` `overflow-x: auto` with `min-width: 560px` on `.tr-sched-table` so the table scrolls horizontally on mobile, bumped `/mobile.css?v=10` and `trainers-staff.js?v=23` in `web/trainers.html`, and bumped `web/sw.js` to `profit-assets-v17`.
 ### Decision-log skill
-Reuse `web/api.js` for cross-portal connection awareness (slow fetch threshold + `offline`/`online`/`navigator.connection`) and compose user-scoped activity timelines from existing domain models before inventing a separate audit table.
+When a monitoring table should remain a horizontally scrollable table on mobile rather than stacking into vertical cards, exclude it from the shared stacked-card selectors in `web/mobile.css` and apply `overflow-x: auto; touch-action: pan-x;` on its scroll wrapper.
 
 
-## 2026-11-27 00:19 (Asia/Manila): Flat 60/30/10 Enroll Form, Gold Switch, Solid Banner Tabs, and Aligned QR Payment Form
+## 2026-12-03 17:29 (Asia/Manila): Fix notification badge clipping, full-screen mobile Activity Log, and hero dock corners
 ### What I asked for
-Remove gradients on Enroll & Payments, apply 60/30/10 plan card hover, align and color-match the Enroll payment toggle switch, make Light Mode banner active tabs solid gold like Browse Members, and align the QR card height cleanly with the Payment form.
+Fix the clipped red notification badge on the bell button, make Activity Log full-screen on phones, and round the bottom corners of the hero shortcut dock.
 ### What the agent decided and why
-- Removed gradients and hover lift across `web/members-ui.css` (`?v=33`) and `web/finance-ui.css` (`?v=33`), replacing `.pp-plan-card` hover/selection with clean 60/30/10 fills and replacing the Enroll green toggle with the right-aligned `.pp-switch-ctrl` gold `#e8b93a` switch in `web/members.html`.
-- Added page-scoped specificity (`[data-page="payments"]`, `[data-page="reports"]`, `[data-page="cashier"]`) in `web/pf-system.css` (`?v=33`) so `.fn-tabs .tab.active` renders solid `#E8B93A` gold with dark `#0B0F19` ink/SVG icons identically to `.pp-page-tab.active` on Members.
-- Set `.pf-gcash-pay-layout` to `align-items: stretch` with `.pf-gcash-qr-panel` (`background: #0070f3`, `height: 100%`) and `.fn-form` flex column (`margin-top: auto` on `.pf-pay-submit-row`) in `web/finance-ui.css` so the QR panel and Record Payment form align flush top and bottom.
+- Notification badge (`web/mobile.css`): set `overflow: visible !important` on `.notification-wrap`, `.notification`, and `#notificationToggle`, with `z-index: 3 !important` on `.notification-badge` so the red count badge is never clipped by the circular bell button.
+- Activity Log (`web/mobile.css`): made `.pf-act-view-overlay` (`padding: 0; z-index: 9800`) and `.pf-act-view-panel` (`100vw × 100dvh`, `border-radius: 0`, safe-area padding) full-screen on `<= 640px`.
+- Hero dock (`web/mobile.css`): added `overflow: hidden` on `.has-hero-dock` and `border-radius: 0 0 18px 18px; overflow: hidden;` on `.has-hero-dock > .pf-hero-dock`, bumped `/mobile.css?v=11` on `web/index.html` and `web/settings.html`, and bumped `web/sw.js` to `profit-assets-v18`.
 ### Decision-log skill
-Keep `flex-direction: column` with `margin-top: auto` on the submit row inside an `align-items: stretch` CSS grid alongside a full-height media panel so left and right columns align flush regardless of responsive field wrapping.
+Circular icon buttons that host an overlapping corner badge (`.notification` + `.notification-badge`) must keep `overflow: visible` so the badge is never clipped inside the circle.
 
 
-## 2026-11-26 23:23 (Asia/Manila): SEO-1 crawl control and canonical pages
+## 2026-12-03 17:33 (Asia/Manila): Compact 1-border transaction cards with right-aligned badge and tighter Activity Log pills
 ### What I asked for
-Add robots.txt and sitemap.xml, make noindex the default for private pages, redirect /welcome to /, add canonical and social tags to public pages, remove orphan HTML pages, and report public-page metadata issues.
+Apply the second picture's suggestion: 1-border mobile transaction cards with padding and the `PAID` badge on the right, plus polish Activity Log pills.
 ### What the agent decided and why
-- Kept robots.txt permissive and used X-Robots-Tag noindex for private pages so crawlers can see the noindex signal; see [[Use noindex instead of robots.txt Disallow]].
-- Raw .html URLs already pass through Django via ProtectedWhiteNoiseMiddleware, so no WhiteNoise header hook was added.
-- Deleted claim.html and member-portal.html after confirming no live links, and updated the tests that referenced them.
-- Added canonical, Open Graph and Twitter tags plus HealthClub structured data to the five public pages, and a 301 from /welcome to /.
+- Updated `drawTx()` and `drawHist()` in `web/pages.js` (`pages.js?v=12`) to render `.fn-mob-pay-body` with plan/method/date + reference on the left and the compact `PAID` badge (or action) on the right, removing the extra dashed footer row.
+- Styled `.fn-mob-pay-body`, `.fn-mob-pay-info`, `.fn-mob-pay-ref-row`, and `.fn-mob-pay-body .badge` in `web/mobile.css` (`mobile.css?v=12`) with `border: 0` on table/tbody so each row has a single clean `14px`-rounded border.
+- Tightened `.pf-act-pill` horizontal padding (`0 10px`) on mobile so all 4 Activity Log pills fit comfortably, and bumped `web/sw.js` to `profit-assets-v19`.
 ### Decision-log skill
-Use noindex headers, not robots.txt Disallow, when you want crawlers to see and honor the signal.
+Putting the status badge or action on the right of `.fn-mob-pay-body` beside the 2-line metadata + reference block eliminates the empty dashed footer row and cuts mobile card height by ~25%.
 
-## 2026-11-26 23:50 (Asia/Manila): Local search clarity on public pages
-### What I asked for
-Target local search terms with a Google Business Profile plus on-page clarity, keeping the hero headline and one H1, adding local FAQ answers and extending HealthClub structured data without hours, rating, price or FAQPage markup.
-### What the agent decided and why
-- Updated the homepage title, meta description, eyebrow line and About sentence to use "Alfonso, Cavite" and "functional gym"; see [[Target local search terms with Google Business Profile plus on-page clarity]].
-- Extended HealthClub JSON-LD with the address, international phone, image and Facebook link already shown on the page; omitted geo, opening hours, rating, price and FAQPage.
-- Added three short local FAQs and gave the lightbox image a fallback alt; updated SEO tests and ran the checks.
-### Decision-log skill
-Use on-page wording and structured data to reinforce local identity, but let the owner confirm public brand names and resolve conflicting contact details before changing them.
-
-
-## 2026-11-27 00:35 (Asia/Manila): Settings nav/install redesign and auth/landing polish
-### What I asked for
-Fix Settings jumping straight to General on load and improve scroll/click behavior; redesign the Install the app card in Settings to match the system; remove moving background photo on landing/login/signup; remove idle underlines on Forgot password, Sign up, and related links until hovered.
-### What the agent decided and why
-- Replaced the `-25%..-60%` `IntersectionObserver` in `web/settings.js` (and upgraded `web/trainer/settings.html` and `web/member-tabs.js`) with a deterministic `requestAnimationFrame`-throttled scroll-position spy, a 700ms smooth-scroll click lock, `scroll-margin-top`, and immediate `Account` activation on load so `/settings` never jumps to `General`.
-- Replaced the plain bulleted text in the Settings `#install` / `#mbStInstall` cards with a `.pf-install-*` component in `web/pf-system.css` (`?v=34`) featuring a status bar and two-column iPhone/Android step cards while preserving `#installHelpStatus` and `[data-install-steps]` for `static/js/install-help.js`.
-- Removed the pointer parallax layer and script from `web/login.html` and `background-attachment: fixed` from `web/welcome.html` so background photos stay completely still.
-- Changed idle link rules in `web/login.html` (`.lg-forgot::after`, `.lg-join-row a::after`), `web/join.html`, and `web/forgot.html` so underlines only show on hover or keyboard focus.
-### Decision-log skill
-Never initialize scroll-spy with asymmetric negative `IntersectionObserver` root margins on short settings cards near the top of the viewport; use explicit scroll position thresholds (`scrollY <= 24` -> first section) plus a short click-scroll lock.
-
-
-## 2026-11-27 00:41 (Asia/Manila): Landing page scroll-to-top button
-### What I asked for
-Add a button on the bottom-right of the landing page when scrolling down to shortcut back to the top.
-### What the agent decided and why
-- Added a fixed bottom-right `.wl-scroll-top` button in `web/welcome.html` styled with ProFit gold/dark tokens and mobile safe-area offsets, revealed smoothly via `requestAnimationFrame` scroll listener when `scrollY > 360`.
-### Decision-log skill
-Keep floating landing shortcuts hidden until past the hero fold (`scrollY > 360`) and honor `prefers-reduced-motion` on scroll.
-
-
-## 2026-11-27 00:46 (Asia/Manila): Landing page post-loader zoom-out and number count-ups
-### What I asked for
-Add animations on the landing page so text/info containers zoom out smoothly after loading finishes, numbers count up, and scroll-down effects animate smoothly one time only.
-### What the agent decided and why
-- Dispatched a `pf:splash-done` event in `web/splash.js` (`?v=7` on `web/welcome.html`) to trigger a one-time `.hero.is-ready` zoom-out settle (`scale(1.06)` to `scale(1)`) when loading completes, with a safety fallback if no loader is shown.
-- Fixed missing CSS `transition` rules on `.anim-features>*`, `.anim-programs>*`, `.anim-gallery>*`, `.anim-plans>*`, and `.anim-visit>*` in `web/welcome.html` and gave all scroll-reveal containers a smooth one-time zoom-out entrance via `IntersectionObserver` (`unobserve` after first intersection).
-- Added a `requestAnimationFrame` cubic-eased `data-countup` counter (`tabular-nums`) for hero trial days (`7`), ticker count (`4`), feature numbers (`01`-`04`), plan durations (`30`, `90`, `365`), and plan prices (`₱80`, `₱800`, `₱2,100`, `₱7,500`) synced with live `/api/plans/` updates.
-### Decision-log skill
-Verify both CSS `transition` properties and `IntersectionObserver` triggers exist together; staggered `transition-delay` rules alone snap instantly without a base `transition`.
-
-
-## 2026-11-27 00:49 (Asia/Manila): Daily plan card & live price sync on landing page
-### What I asked for
-Add the Daily plan card to the landing page Membership section and keep landing prices updated when the Owner changes plan prices in Settings.
-### What the agent decided and why
-- Switched `#plans` in `web/welcome.html` from a 3-column grid (`.grid3`) to a 4-column responsive grid (`.grid4`: 4 cols desktop, 2 cols tablet, 1 col mobile) and added the **Daily** card alongside Monthly, Quarterly, and Annual.
-- Expanded the live pricing script in `web/welcome.html` to update both `[data-plan-price]` and `[data-plan-days]` from `/api/plans/` (`cache: "no-store"`) on load, tab focus (`visibilitychange`), `pageshow`, and cross-tab `storage` events for `"profit-plan-prices-v1"`.
-### Decision-log skill
-Sync public landing prices with both `/api/plans/` (`no-store` on load/focus) and `storage` events so owner edits propagate immediately across tabs without stale cached prices.
-
-
-## 2026-11-27 01:01 (Asia/Manila): Fix member portal /dashboard reload loop and signup phone cursor jump
-### What I asked for
-Fix the member portal reload loop and the issue shown in the attached clip.
-### What the agent decided and why
-- Fixed the root cause of the Member `/dashboard` infinite reload loop: `web/member-home.html` lacked `data-page="member-home"` on `<body>`, causing `web/auth.js` (`?v=7`) on `/dashboard` to misclassify it as Owner-only and repeatedly run `location.replace("/dashboard")`. Added `data-page="member-home"`, added a `.member-home` class check plus a same-path `redirectHomeSafely()` loop guard in `web/auth.js`, and prevented `403` errors in `web/member-home.html` `load()` from bouncing back to `/login`.
-- Fixed mid-input cursor jumping on the `+63` Mobile number field in `web/join.html` (shown in the uploaded clip) by preserving the caret position by digit count across `formatPHPhone()` updates.
-### Decision-log skill
-Guard every client-side `location.replace(dest)` against redirecting to `location.pathname` so a missing page attribute can never trigger an infinite browser reload loop.
-
-
-## 2026-11-27 01:54 (Asia/Manila): Deep Midnight Navy Dark Mode & Soft Warm-Ivory Light Mode
-### What I asked for
-Eliminate glaring Light Mode surfaces and pure black / neutral grey Dark Mode by updating CSS and Tailwind/DaisyUI theme variables to Deep Midnight Navy & Gold with soft warm-ivory Light Mode cards and strong contrast.
-### What the agent decided and why
-- Standardized Dark Mode surfaces across `web/pf-system.css` (`?v=35`), `web/trainer/trainer.css` (`?v=31`), `web/member-shell.css` (`?v=40`), `web/members-ui.css` (`?v=34`), `web/finance-ui.css` (`?v=34`), `web/spotify.css` (`?v=15`), and public auth/landing pages on tinted Deep Midnight Navy (`#0D1526` canvas, `#142038` cards, `#1A2947` headers, `#0A1120` inputs, `#263B63` navy borders, `#F4F7FC` / `#9EB1D1` text) paired with `#E8B93A` gold; see [[2026-11-27 Tinted Midnight Navy dark mode and soft warm-ivory light mode]].
-- Replaced glaring `#FFFFFF` Light Mode card/table/input surfaces with low-glare warm ivory (`#FAF7F0` cards, `#EFE9DC` parchment canvas, `#F2ECE0` insets, `#DCD2BF` borders, `#231E16` ink).
-- Updated `static/src/tailwind.config.js` (`profitLight` and `profitDark` DaisyUI themes plus `profit.*` color tokens), `static/src/input.css`, and `templates/` theme tokens and pre-paint background colors.
-### Decision-log skill
-Keep Section 6 (Light Mode) and Section 6B (Dark Mode) symmetrical in `web/pf-system.css` alongside matching `:root` CSS variables and Tailwind/DaisyUI theme tokens so legacy stylesheets (`dashboard.css`, `global.css`) never leak neutral grey or glaring `#FFFFFF`.
-
-
-## 2026-11-27 02:03 (Asia/Manila): Light Navy Blue & Dark Midnight Navy Theme Pair
-### What I asked for
-Align Light Mode to calming Light Navy Blue paired with Dark Midnight Navy in Dark Mode across CSS variables, Tailwind/DaisyUI theme tokens, and portal pages.
-### What the agent decided and why
-- Replaced Light Mode warm-ivory/white hexes across `web/pf-system.css` (`?v=36`), `web/trainer/trainer.css` (`?v=32`), `web/finance-ui.css` (`?v=35`), `web/member-shell.css`, `web/members-ui.css`, `web/attendance-ui.css`, `web/spotify.css`, `web/settings.html`, `web/login.html`, `web/join.html`, `web/forgot.html`, `static/src/tailwind.config.js` (`profitLight` + `light-navy-*`), `static/src/input.css`, and `templates/errors/portal_error.html` with `#E3EAF5` canvas, `#F1F5FB` cards, `#DCE5F2` inputs/headers, `#BCCAE0` borders, and `#0F1B33` / `#3D5275` text; see [[2026-11-27 Pair Light Navy Blue with Dark Midnight Navy]].
-- Updated pre-paint `<head>` background scripts across all `web/` HTML pages from `#EFE9DC` to `#E3EAF5` and bumped stylesheet query versions while keeping `<meta name="theme-color" content="#0a0e17">` intact for PWA manifest checks.
-### Decision-log skill
-Check both CSS fallback variables across page stylesheets (`attendance-ui.css`, `members-ui.css`, `finance-ui.css`, `spotify.css`) and `<head>` pre-paint JS + cache-buster query strings whenever switching palette tones so hard-refreshing never flashes the prior theme color.
-
-
-## 2026-11-27 02:12 (Asia/Manila): Refine Light Navy Blue to Airy Ice-Navy Balance
-### What I asked for
-Inspect a light-green-to-dark-green reference clip and soften ProFit's Light Navy Blue palette to the same airy, eye-friendly light-to-dark balance.
-### What the agent decided and why
-- Refined Light Mode surfaces across `web/pf-system.css` (`?v=37`), `web/trainer/trainer.css` (`?v=33`), `web/finance-ui.css` (`?v=36`), `web/member-shell.css`, `web/members-ui.css`, `web/attendance-ui.css`, `web/spotify.css`, `web/**/*.html` pre-paint scripts, `static/src/tailwind.config.js`, `static/src/input.css`, and `templates/errors/portal_error.html` to `#F4F7FB` canvas, `#FCFDFE` cards, `#E8F0FA` insets/active tints, `#DCE4F0` borders, and `#101D35` / `#4B5E7E` text while keeping Dark Midnight Navy (`#0D1526` / `#142038` / `#263B63`) unchanged; see [[2026-11-27 Pair Light Navy Blue with Dark Midnight Navy]].
-### Decision-log skill
-Keep tinted Light Mode canvases around ~96% lightness (`#F4F7FB`) with elevated soft-white cards (`#FCFDFE`) and reserve saturated pastel tint (`#E8F0FA`) for active/inset states so tinted light mode matches airy reference palettes instead of feeling washed or heavy.
-
-
-## 2026-11-27 02:27 (Asia/Manila): Classic Navy Light Sidebar & Visible Banner Photos
-### What I asked for
-Make the Light Mode sidebar noticeably lighter than Dark Mode (matching the Classic Navy + gold reference) and make sure hero/banner background photos remain clearly visible in Light Mode.
-### What the agent decided and why
-- Lightened the Light Mode sidebar across `web/pf-system.css` (`?v=38`), `web/member-shell.css`, `web/trainer/trainer.css` (`?v=34`), and `web/spotify.css` to a Classic Navy gradient (`#213C6B -> #1B3158`, border `#2D4D82`, `#DCE7F8` inactive links, `#FFFFFF` brand title) and set `.pf-hero-dock` to `#1D355E` in Light Mode vs `#142038` in Dark Mode, clearly lighter than Dark Mode's `#131F36 -> #0B1222` sidebar.
-- Opened up Section 14 Light Mode banner scrims in `web/pf-system.css` (`--pf-lb-photo-opacity: 0.58`, `.mb-tab-banner::before` `0.48`, lighter frosted scrim `--pf-lb-scrim-h` fading from `0.86` behind headings to `0.18` over the photo, and updated `.tw-page-hero`/`.tw-dash-hero` to use `var(--pf-lb-scrim-h)`) so gym photos remain crisp and visible in Light Mode.
-### Decision-log skill
-Keep Light Mode navigation chrome distinctly lighter in luminance (`#213C6B`) than Dark Mode (`#0B1222`) and fade photo scrims horizontally (`0.86 -> 0.18`) so headings retain contrast without washing out hero photography.
-
-
-## 2026-11-27 02:34 (Asia/Manila): Exact Owner Navy + Yellow Palette Applied
-### What I asked for
-Apply the uploaded Navy + Yellow color palette (`#070B18`/`#0F1A33`/`#1F2F55`/`#F5C518`/`#F4F6FB`/`#9FB0D6` in Dark Mode and `#F7F8FC`/`#FFFFFF`/`#DDE3F0`/`#F5C518`/`#8A6A00`/`#0B1530`/`#4A5878` in Light Mode) across the system.
-### What the agent decided and why
-- Updated all portal stylesheets (`web/pf-system.css` `?v=39`, `web/trainer/trainer.css` `?v=35`, `web/finance-ui.css` `?v=37`, `web/member-shell.css`, `web/members-ui.css`, `web/attendance-ui.css`, `web/spotify.css`), Tailwind/DaisyUI config (`static/src/tailwind.config.js`, `static/src/input.css`), Django templates (`portal_error.html`, `onboarding_otp.html`, `onboarding_consent.html`), and `web/**/*.html` pages to the owner's exact palette hexes; see [[2026-11-27 Pair Light Navy Blue with Dark Midnight Navy]].
-- Kept `#8A6A00` for gold text/icons on `#F7F8FC`/`#FFFFFF` light surfaces and `#243866 -> #1F2F55` for the Light Mode sidebar/dock while leaving `<meta name="theme-color" content="#0a0e17">` intact for PWA manifest tests.
-### Decision-log skill
-Map yellow accent tokens separately by background luminance (`#F5C518` for solid fills/dark-surface highlights, `#8A6A00` for text/icons on white/ice-navy backgrounds) and bump cache-buster versions consistently whenever re-theming static CSS.
-
-
-## 2026-11-27 02:44 (Asia/Manila): Landing Page Seamless Navy Base & Loading Skip Button
-### What I asked for
-Improve the landing page to remove section seams so everything sits on one navy base with lighter navy cards and add a Skip button to the loading screen.
-### What the agent decided and why
-- Added a top-right `Skip ->` button (plus `Escape` key support) with an idempotent `dismiss()` handler in `web/splash.js` (`?v=8`) so visitors can skip the loading overlay immediately while still firing `pf:splash-done` for hero reveal and count-ups, and updated `#pf-loader` colors to `#070B18` / `#0F1A33` / `#F5C518` / `#F4F6FB` / `#9FB0D6`.
-- Unified `web/welcome.html` section backgrounds (`html`, `.strip`, `.plans`, `#about`, `.story .pic`, `.visit-card`, `.diff-card`, `header.top`) onto the single `#070B18` navy base and `#0F1A33` cards with `#1F2F55` borders, removed the border/background seam between Pricing and Our Story, and fixed mojibake peso/punctuation symbols.
-### Decision-log skill
-Make landing splash dismiss handlers idempotent and dispatch the post-splash reveal event even on Skip so hero zoom-out and count-ups never stay stuck hidden.
-
-
-## 2026-11-27 02:49 (Asia/Manila): Restore Splash Loader, Tighten Landing Gaps, & Phone Header Sign In
-### What I asked for
-Restore the splash loading screen (with the Skip button working), remove oversized gaps between landing page sections, and show "Sign in" in the header on phones.
-### What the agent decided and why
-- Fixed a duplicate `let raf, stepIdx` declaration in `web/splash.js` (`?v=9`) that had thrown a JS `SyntaxError` and suppressed `#pf-loader`; the animated ProFit loader now runs cleanly with a working `Skip ->` button and `Escape` key shortcut.
-- Eliminated doubled section gaps in `web/welcome.html` by tightening `.s` (`48px` vertical, `36px` on mobile), adding `.s + .s { padding-top: 16px }` (`12px` on mobile), and reducing `.gal-grid` top margin to `16px`.
-- Updated the `<= 560px` header media rule in `web/welcome.html` so **Sign in** stays visible in the phone header while moving **Join now** into the hamburger menu (`Join now` also remains the primary hero CTA right below).
-### Decision-log skill
-When refactoring a standalone IIFE script, check for outer `let` bindings (`raf`, `stepIdx`) before re-declaring them inside setup blocks—one `SyntaxError` silently kills the entire script before execution.
-
-
-## 2026-11-27 02:56 (Asia/Manila): Bottom Splash Skip, Navy Reference Hero Banners, & Cross-Portal Palette Audit
-### What I asked for
-Move the loading Skip button to the bottom, match hero banners in Light Mode to the uploaded ProFit reference (rich navy-to-photo scrim with visible gym crew), apply the Navy + Yellow palette uniformly across all portals, and audit them for parity.
-### What the agent decided and why
-- Repositioned `#pf-loader .pf-skip` in `web/splash.js` (`?v=10`) to bottom-center (`bottom: max(28px, env(safe-area-inset-bottom))`).
-- Updated Section 14 (`--pf-lb-*`) in `web/pf-system.css` (`?v=40`) so Light Mode hero banners across Owner, Cashier, Member, and Trainer use the `#0F1A33` navy-to-photo scrim (`photo-opacity: 0.72`), `#F4F6FB` / `#F5C518` headings, and dark-navy frosted status cards (`rgba(15, 26, 51, 0.86)` with `#293D6B` borders), matching the reference screenshots.
-- Audited all live portals and cleared remaining off-palette hexes from `web/member-shell.css` (`?v=41`, `#fbf6ee -> #F7F8FC`), `web/announcements.css` (`?v=12`, `#e8b93a -> #F5C518`, `#131C2E -> #0F1A33`), `web/trainer/trainer.css` (`?v=36`, `#F7F4EE -> #EEF2FA`), `web/site-footer.css` (`?v=6`), `web/legal.css`, and `<head>` pre-paint scripts across `web/` HTML pages.
-### Decision-log skill
-Run a repo-wide hex audit across every portal-specific stylesheet and `<head>` pre-paint snippet (not just the primary tokens file) so secondary pages like Member Home, Trainer Attendance, Announcements, and Footer stay visually identical.
-
-
-## 2026-11-27 03:09 (Asia/Manila): Root-Cause Repair of UTF-8 Mojibake & Cashiers Placeholder Fix
-### What I asked for
-Find and fix the broken `Cashiers Ã‚Â· ProFit` and `Ã¢â‚¬â€` character/loading bug visible in the browser, verify across all pages, and test it.
-### What the agent decided and why
-- Root cause: earlier PowerShell `[System.IO.File]::ReadAllText(...)` calls without explicit UTF-8 encoding / PowerShell 5.1 Windows-1252 decoding corrupted multi-byte UTF-8 punctuation (`·`, `—`, `₱`, `─`) into mojibake across 19 `web/**/*.html` files (`cashier.html`, `cashiers.html`, `forgot.html`, `join.html`, `login.html`, `member-home.html`, `payments.html`, `reports.html`, `settings.html`, `trainers.html`, `welcome.html`, and all 8 `web/trainer/*.html` pages).
-- Restored clean UTF-8 across all 19 affected HTML files using Python (`encoding="utf-8"`), replaced `#kpiActiveCashiers` and `#kpiPendingInvites` initial values in `web/cashiers.html` with `0` (and `<title>Cashiers &middot; ProFit</title>`), and verified 0 remaining mojibake matches across `web/` and `templates/`.
-- Added `HeadTagTests.test_no_utf8_mojibake_in_static_pages` in `profit/tests/test_installable.py` so any future mojibake regression fails automated tests.
-### Decision-log skill
-Never rewrite HTML/CSS files in Windows PowerShell without explicit `[System.Text.UTF8Encoding]::new($false)` on **both** reads (`ReadAllText(path, encoding)`) and writes—or better yet, use Python with `encoding="utf-8"` for bulk text updates.
-
-
-## 2026-11-27 03:15 (Asia/Manila): Navy FAQ Page Redesign & Calm Banner Tab Hovers
-### What I asked for
-Redesign the FAQs page (`web/faq.html`) to match the Navy + Yellow palette mockup, and soften the bright yellow hover on banner tabs across all portals.
-### What the agent decided and why
-- Redesigned `web/faq.html` onto the exact `#070B18` / `#0F1A33` / `#1F2F55` / `#F5C518` / `#F4F6FB` / `#9FB0D6` palette: added the header banner card (`?` badge, title/subtitle, `FAQ` / `Terms of Service` / `Privacy Policy` pills), an accessible live search filter (`#faqSearch`), category badges (`Account`, `Membership`, `Payments`, `Attendance`, `Trainers`, `Gym info`, `Security`), clean `#182747` dividers, and the `Still need help?` + `Contact the gym` card footer.
-- Updated banner tab hovers in `web/pf-system.css` (`?v=41` via Python explicit UTF-8) so inactive banner tabs hover with `#162547` / `#293D6B` in Dark Mode and `#EEF2FA` / `#9FB0D6` in Light Mode instead of bright yellow, and active tab hover softens to `#E6B812`.
-### Decision-log skill
-Use calm elevated surface colors (`#162547` in Dark Mode, `#EEF2FA` in Light Mode) on unselected banner tab hovers and reserve bright yellow (`#F5C518` -> `#E6B812`) strictly for selected tabs and primary CTAs.
-
-
-## 2026-11-27 03:22 (Asia/Manila): Line-Art FAQ Icon & Privacy Policy Law Highlights
-### What I asked for
-Replace the generic yellow `?` square icon on the FAQ page with a cleaner line-art icon and highlight statutory privacy laws and rights in the Privacy Policy tab.
-### What the agent decided and why
-- Styled `.faq-banner-ico` in `web/faq.html` as a framed `#0A1124` / `#293D6B` tile with `#F5C518` line-art SVG icons that swap per active tab (Q&A speech bubbles for FAQ, lined document for Terms of Service, shield-check for Privacy Policy).
-- Added a Philippine Data Privacy Act compliance callout (`.legal-callout`), inline `.legal-hl` highlights for `Data Privacy Act of 2012 (Republic Act No. 10173)`, `National Privacy Commission`, `Functional Performance`, `Supabase`/`Vercel`/`Resend`, `HTTPS`, `secure hashes`, `10 minutes`, and `72 hours`, plus a two-column scannable `.legal-rights-grid` inside Section 8.
-### Decision-log skill
-Use framed line-art SVGs instead of filled single-character boxes for header icon tiles, and break dense statutory clauses into scannable callout + pill grids using existing semantic tokens.
-
-
-## 2026-11-27 03:27 (Asia/Manila): Privacy Law Icon Cards, Doc Indentation, & Member Detail Card Polish
-### What I asked for
-Replace the literal inline highlights on Privacy Policy with icon cards, fix left-edge bullets/paragraphs indentation in legal sections, and replace the duplicate dark photo banner on the Member Detail FULL NAME card with a clean card matching the palette.
-### What the agent decided and why
-- Replaced the inline `.legal-hl` highlighter boxes and single callout in `web/faq.html` with a 2x2 `.legal-law-grid` of `#0A1124` / `#1F2F55` cards with `#F5C518` framed icon tiles (`Data Privacy Act of 2012 (RA 10173)`, `Data Controller`, `HTTPS & Hashed Credentials`, `Expiring Verification Codes`), indented `.legal-sec` paragraphs and lists (`40px` left offset on desktop, `0` on mobile) with `#182747` dividers, and switched highlighted terms to bold `<strong>`.
-- Removed the duplicate hero photo from `.md-id-card` on Member Detail (`web/pf-system.css` `?v=42` Light Mode & `web/members-ui.css` `?v=35` Dark Mode): Light Mode now uses `#FFFFFF` with `#DDE3F0` borders, a `4px` `#F5C518` left accent stripe, and `#0B1530` / `#4A5878` text; Dark Mode uses `#0F1A33` with `#1F2F55` borders and `#F5C518` left accent stripe.
-### Decision-log skill
-Avoid placing two dark hero-photo banners stacked on the same detail screen; make secondary identity cards clean flat cards with a crisp gold left accent bar while keeping the page header as the single photo banner.
-
-
-## 2026-11-27 03:32 (Asia/Manila): Landing Page PWA Install App Button & Guide Modal
-### What I asked for
-Add an Install app button on the landing page.
-### What the agent decided and why
-- Added an **Install app** button (`#wlInstallBtn`) inside the hero CTA row in `web/welcome.html` using the Navy + Yellow palette (`#0F1A33` / `#1F2F55` / `#F5C518` icon / `#162547` calm navy hover).
-- Wired `beforeinstallprompt` + `appinstalled` with a `try/catch/finally` guard so Chrome/Edge/Brave open the native one-tap install dialog when ready, auto-hide the button once installed or running in `standalone` mode, and open a Navy + Yellow `#wlInstallModal` fallback guide with iPhone Safari & Android/Desktop instructions when the native prompt isn't supported.
-### Decision-log skill
-Wrap native `beforeinstallprompt.prompt()` flows in `try/catch/finally` with an accessible step-by-step install guide modal fallback so iOS Safari visitors still get a working install path from the same button.
-
-
-## 2026-11-27 04:08 (Asia/Manila): Cashier Dashboard Shift Graphs
-### What I asked for
-Remove the duplicated payment-terminal tabs and form from the Cashier Dashboard and replace them with graphs.
-### What the agent decided and why
-- Removed the duplicated **Process Payment / Transaction history / Member lookup & renewals** tabs, form, and unused modals from `web/cashier.html` and routed the hero/dock **Record payment** links straight to `/payments`.
-- Added three live SVG/responsive **Cashier Shift Graphs** in `web/cashier.html` and `web/cashier.js` (`?v=7`) using existing `/api/staff/cashier/overview/` and `/api/staff/members/` data: **7-Day Desk Collections** (`#cshDailyChart` bar chart), **Payment Method Mix** (`#cshMethodChart` donut chart with a Today/Recent toggle), and **Membership & Renewal Health** (`#cshMemberChart` stacked + metric bars) styled in the Navy + Yellow palette.
-### Decision-log skill
-Reuse existing role-authorized overview endpoints (`GET /api/staff/cashier/overview/` and `GET /api/staff/members/`) to drive role-appropriate operational charts on the Cashier Dashboard instead of duplicating Owner-only finance endpoints or repeating the full Payments form.
-
-## 2026-11-27 04:18 (Asia/Manila): Cashier Shift Graphs Animations
-### What I asked for
-Add animations to the newly added Cashier Shift Graphs on the Cashier Dashboard.
-### What the agent decided and why
-- Added staggered entrance (`cshCardIn`), upward bar reveal (`cshBarGrow` with `--bar-delay`), horizontal stacked/progress bar slide (`cshBarSlide` with `--seg-delay`), and `@media (prefers-reduced-motion: reduce)` fallbacks in `web/cashier.html`, bumping `cashier.js?v=8`.
-- Updated `renderDailyBarChart`, `renderMethodDonutChart` (double-rAF SVG `stroke-dasharray` sweep per segment + staggered legend), and `renderMemberHealthChart` (480ms cubic-eased count-up numbers + staggered bars) in `web/cashier.js`.
-### Decision-log skill
-Animate multi-segment SVG donut rings by keeping each segment's `stroke-dashoffset` anchored and transitioning `stroke-dasharray` from `0 circ` to `len circ` across a double `requestAnimationFrame` so every slice expands cleanly in place while honoring `prefers-reduced-motion`.
-
-
-## 2026-11-27 04:31 (Asia/Manila): Multi-device staff UI audit and responsive fixes (Owner, Cashier, Trainer)
-### What I asked for
-Test the UI of all staff roles (Owner, Cashier, Personal Trainer) across all device sizes and fix responsive, layout, and usability issues.
-### What the agent decided and why
-- Audited all 26 Owner, Cashier, and Personal Trainer pages across 6 viewports (`360px`, `390px`, `768px`, `820px`, `1024px`, `1440px`) plus Light Mode and mobile More-sheet interactions against an isolated SQLite database via Playwright.
-- Unified the Owner/Cashier sidebar and bottom-tab breakpoint at `980px` in `web/pf-system.css` (using `#sidebar` specificity to clear the `80px` rail margin at `769px`–`980px`) so portrait tablets never render both navs or leave a ghost margin; see [[2026-11-27 Unify staff tablet navigation at 980px]].
-- Fixed `web/auth.js` (`pageIsOwnerOnly = !pageIsTrainer && ...`) so Personal Trainers can open `/trainer/announcements` instead of being redirected to `/dashboard`.
-- Fixed Members toolbar on narrow phones (`<= 440px`) in `web/pf-system.css` by stacking filter/sort buttons full-width (no clipping/truncation) and stripping the nested box inside `.pp-search input` while keeping icon padding on `.fn-search-pill`, `.ann-search-box`, and `.tw-search-box`.
-- Adjusted `.tw-att-summary` in `web/trainer/trainer.css` (`<= 480px`) to a 2+1 grid so summary cards no longer squish to `98px`; enlarged `.pf-ava-badge` to `36px` in `web/profile.html` for touch comfort.
-- Removed nonexistent `auth-guard.js` 404 script tags from `web/payments.html` and `web/reports.html`, guarded Cashier Settings in `web/settings.js` from calling Owner-only `/api/staff/plans/`, and fixed a stray closing brace inside `@media (max-width: 768px)` in `web/global.css`.
-### Decision-log skill
-Always test the `769px`–`980px` tablet band in addition to phone (`360px`/`390px`) and desktop (`1024px`/`1440px`), verify `location.pathname` after page load to catch silent client-side redirects, and visually inspect screenshots so CSS specificity or icon-padding regressions never slip past automated checks.
-
-## 2026-11-27 04:35 (Asia/Manila): Cashier Graph Hover Animations & Trainer Portal Parity
-### What I asked for
-Add cursor-hover animations to the Cashier Shift Graphs, then fix the Trainer Portal so its palette, sidebar, topbar, mobile bottom nav, and hero banner match the Cashier/Owner portal.
-### What the agent decided and why
-- Added pointer-only (`@media (hover: hover) and (pointer: fine)`) hover animations on Cashier graph cards, bars (adjacent column dimming + highlight), stacked health bar/cards, and bidirectional donut slice ↔ legend highlights in `web/cashier.html` and `web/cashier.js` (`cashier.js?v=9`), respecting `prefers-reduced-motion`.
-- Aligned `web/pf-system.css` (`?v=43`) and `web/trainer/trainer.css` (`?v=37`) so Trainer uses `#070B18`/`#0F1A33`/`#1F2F55`/`#F5C518` in dark mode, warm cream `#FAF6EE`/`#FFFFFF`/`#EADFC8`/`#2A2418` in light mode, Deep Midnight Navy desktop sidebar with solid gold active pill in both modes, Cashier-matched `.bottom-nav` mobile pill styling, and title-case `Floor is open.` hero banner in `web/trainer/index.html`.
-### Decision-log skill
-Check stylesheet cascade order (`pf-system.css` loads after portal stylesheets): conflicting `body[data-portal="trainer"]` rules in `pf-system.css` must be updated alongside `trainer.css` or light-mode overrides will silently revert to `#F7F8FC` and light-blue sidebars.
-
-
-## 2026-11-27 04:39 (Asia/Manila): Fix iPhone header circles, Today's payments avatars, centered profile avatar, search icon, and Settings rows
-### What I asked for
-Fix the issues shown in the 10 iPhone 16 screenshots: oval header icons, old initials avatars in Today's payments, left-aligned profile avatar on phone, overlapping search icon on Members/Reports, wrapped chevrons/toggles in Settings, and truncated hero dock labels.
-### What the agent decided and why
-- Locked topbar icon buttons (`.theme-toggle`, `.notification`, `.topbar-avatar`, Trainer `.icon-btn`/`.t-ava`) in `web/pf-system.css` to equal width/height + `min-height`/`max-height` + `aspect-ratio: 1 / 1` so coarse-pointer `min-height: 44px` never stretches them into ovals.
-- Updated `drawToday()` in `web/pages.js` and review cards in `web/payments-review.js` to render members' resolved avatars (`ProFitAvatar.resolve`) instead of text initials, with `.mini-avatar img` clipped cleanly to circles in `web/pf-system.css`.
-- Centered the profile hero avatar and header text on phones (`<= 780px`) in `web/profile.html` and `web/pf-system.css` (covering Owner, Cashier, and Trainer profiles).
-- Switched `.pp-search > i` to `position: static` inside the flex `.pp-search` pill in `web/pf-system.css` so the magnifying-glass icon never overlaps placeholder text.
-- Changed mobile `.st-row` / `.tr-st-row` in `web/settings.html` and `web/pf-system.css` from `flex-wrap: wrap` to `flex-wrap: nowrap` with `flex: 1 1 auto; min-width: 0` on text columns so chevrons and switches stay pinned on the right.
-- Tightened 2x2 `.pf-hero-dock` padding/type at `<= 440px` so all 4 labels fit without truncation, and bumped `pf-system.css?v=44`, `pages.js?v=6`, and `payments-review.js?v=5` across portal pages to prevent stale browser cache.
-### Decision-log skill
-When `@media (pointer: coarse)` enforces `min-height: 44px` on `button`, every circular icon button must also declare explicit `min-height`/`max-height`/`aspect-ratio: 1/1` so it stays a true circle on touch devices; and never put `flex-wrap: wrap` on two-column settings rows where a right-aligned chevron or toggle belongs on the same line.
-
-## 2026-11-27 04:42 (Asia/Manila): Interactive Circular Donut Graph Animations
-### What I asked for
-Apply the same interactive circular graph animation as the Owner Dashboard's Membership Type chart (expanding active slice, dimming sibling slices, inline percentage labels, floating gold-bordered tooltip, dynamic center count/label, and synchronized glowing legend cards) to the Cashier and Trainer circular donut graphs.
-### What the agent decided and why
-- Upgraded Cashier's Payment Method Mix donut in `web/cashier.html` and `web/cashier.js` (`cashier.js?v=10`) with inline SVG slice percentages (`>= 8%`), expanding stroke (`24` -> `29`), dimming inactive slices (`0.4`), floating `#070B18` + gold-bordered tooltip, dynamic center readout, glowing legend rows with rounded `%` pills, keyboard focus support, and click navigation to `/payments`.
-- Upgraded Trainer's Membership overview donut in `web/trainer/index.html` and `web/trainer/trainer.css` (`trainer.css?v=38`) with counter-rotated upright inline percentage labels (`#donutLabels`), floating `#twDonutTooltip`, `stroke-width: 24 -> 30` slice expansion, sibling dimming, dynamic `#donutTotal` / `#donutCenterLbl`, interactive status rows, and click navigation to `/trainer/members`.
-### Decision-log skill
-When placing upright SVG `<text>` percentage labels inside an SVG element that uses CSS `transform: rotate(-90deg)` (`.tw-donut-svg`), wrap the label `<g>` in `transform="rotate(90 120 120)"` so screen-coordinate angles match the arcs and text remains horizontal.
-
-
-## 2026-11-27 04:54 (Asia/Manila): Safe Offline Read Mode, Auto-Refresh & Logout Wipe Across All Portals
-### What I asked for
-Allow all users across ProFit to continue using the site even when there is no internet connection, with data updating automatically once internet returns.
-### What the agent decided and why
-- Created `web/sw.js` (served at `/sw.js` via `ProtectedWhiteNoiseMiddleware`) using Stale-While-Revalidate for static assets/fonts/icons (`profit-assets-v1`) and Network-First for visited HTML pages (`profit-pages-v1`) with a branded ProFit offline fallback page, strictly excluding `/api/*`, `/admin/`, and `/accounts/` from SW caching and supporting `CLEAR_PRIVATE_CACHES` on logout (see [[2026-11-27 Safe offline read mode with auto-refresh and logout wipe]]).
-- Updated `web/api.js` (`?v=6`) and `web/site-footer.js` (`?v=8`) to register `/sw.js` across every portal and public page, added per-user `GET` snapshot caching (`pf-api-cache:v1:<userKey>:`) with automatic quota pruning, blocked offline writes (`POST`/`PATCH`/`DELETE`) with a clear reconnect message, and added automatic live refresh when `window` `online` fires (offering a `Refresh now` button instead of reloading if a form input or modal is open).
-- Updated `web/auth.js` (`?v=7`) and `web/assets/js/staff.js` (`?v=20`) to persist a lightweight `profit-offline-user` snapshot for offline PWA re-opens and immediately call `ProFitAPI.clearOfflineData()` (wiping all cached API snapshots and `profit-pages-v1`) on logout or `401`/`403` session expiry; bumped `?v=` cache strings across 28 `web/**/*.html` files.
-- Superseded `[[2026-11-16 Installable web app, no service worker]]`, updated `ROADMAP.md` Phase 4.5 and `profit/tests/test_installable.py` (`OfflineSupportTests`), and verified `python manage.py check` (0 errors), `makemigrations --check --dry-run` (no changes), and `python manage.py test profit.tests` (35/35 OK; `ruff` not installed in active Python 3.13 environment).
-### Decision-log skill
-Keep `/api/*` out of the Service Worker cache and store offline `GET` snapshots per signed-in user ID in the shared API client instead, with a mandatory wipe hook triggered on both `POST /auth/logout` and `401`/`403` session checks so shared devices never leak cached private records.
-
-
-## 2026-11-27 05:04 (Asia/Manila): Remove Automatic Scroll to Appearance on Settings Open
-### What I asked for
-Remove the automatic scroll in Settings when opening it because it scrolls straight to Appearance even when the user isn't doing anything.
-### What the agent decided and why
-- Updated the three Settings navigation links in `web/layout.js` (desktop sidebar account menu, Cashier mobile More sheet, and Owner mobile More sheet) from `/settings#appearance` to `/settings` so opening Settings no longer appends `#appearance` or triggers native browser anchor scrolling.
-- Removed the automatic `hashTarget.scrollIntoView(...)` on initial page load in `web/settings.js` (keeping smooth scrolling only when clicking a section in `#stSideNav`, and resetting scroll to top if `#appearance` is present from an old bookmark/history entry).
-- Bumped `layout.js?v=27` and `settings.js?v=21` across the portal HTML pages so cached scripts refresh immediately.
-### Decision-log skill
-Check both the target page's JS hash-scroll logic and the shell navigation (`layout.js`) for hardcoded `#section` anchors when a page opens scrolled past its top card.
-
-
-## 2026-11-27 05:17 (Asia/Manila): Mobile Layout Fixes Across Dashboard, Attendance, Members, Trainers & Cashiers
-### What I asked for
-Fix seven phone-screen UI issues reported from screenshots: put Dashboard's "View all" button beside the "Recent registrations" title and remove the trailing "Expiring" badge after the 3-dots action button; fix the Daily Attendance period tabs and empty-state stepper spacing; center the Browse Members top tab cards; fix Member Detail buttons and tab bar alignment; keep Members "Table" view as a horizontally swipeable table on phones instead of converting it to cards; fix Trainers toolbar alignment and grid/list toggle sizing; and remove the large header gap and bottom row clipping on Cashiers.
-### What the agent decided and why
-- Updated `web/dashboard.css` (`?v=19`) and `web/attendance-ui.css` (`?v=15`) mobile media queries to keep `.registrations-panel .panel-header` on one horizontal row with a compact `.view-all` button (`height: 32px; min-height: 32px`), hide `td:nth-child(4)` on mobile registration rows, reset `height: auto; min-height: 0` on mobile `tr`/`td` (beating the global `td { height: 60px !important }` rule), allow `#revenuePeriods`/`#attendancePeriods` `.chip-row` to grow automatically (`height: auto`) with `min-height: 34px` on `.chip` pills and `28px` stepper arrows (preventing `@media (pointer: coarse)` `44px` buttons from overflowing the pill track onto the chart Y-axis), align full-width `.tr-spec-btn` dropdowns and pair the `40px` `.tr-view-toggle` cleanly beside `#openAddTrainer`, collapse empty `.ann-msg:empty` status paragraphs under the Cashiers header, and give mobile Cashier rows clean 2-column grid layout with `padding-bottom: calc(124px + env(safe-area-inset-bottom, 0px))`.
-- Updated `web/members-ui.css` (`?v=36`) and `web/pf-system.css` (`?v=45`) mobile rules so `.pp-page-tabs` stays a centered 3-column grid spanning 100% width, `.md-top-bar` and `.pp-subtabs` (`height: auto; min-height: 44px` with `36px` equal grid buttons) align cleanly without active pill overflow, and `.pp-members-table` stays a `min-width: 680px` horizontal table inside an `overflow-x: auto; touch-action: pan-x` wrapper on phones when Table view is active.
-- Bumped `?v=` CSS versions across portal HTML pages and verified CSS brace balance and `python manage.py check` + `python manage.py test profit.tests`.
-### Decision-log skill
-Remember that `@media (pointer: coarse)` `min-height: 44px; min-width: 44px` on bare `button` beats any explicit `height: 32px !important` in CSS unless `min-height`/`min-width` is also explicitly overridden on compact pill/segmented controls inside toolbars and chart headers.
-
-
-## 2026-11-27 05:24 (Asia/Manila): Browse Members View-Mode Visibility & Horizontal Line Alignment
-### What I asked for
-Align the horizontal divider lines in Browse Members Table view and make sure phone displays only Table when Table is selected and only Cards when Cards is selected.
-### What the agent decided and why
-- Scoped `.pp-members-wrap` mobile display rule in `web/members-ui.css` (`?v=37` in `web/members.html`) with `:not([hidden])` and explicit `[hidden] { display: none !important; }` guards for `.pp-members-wrap` and `.pp-member-grid` so `Table` mode and `Cards` mode never appear simultaneously when switching views on mobile.
-- Matched `.pp-members-table` mobile `min-width` to the full 5-column grid minimum (`784px`) with `width: 100%; min-width: 100%` on `thead`, `tbody`, and `tr`, and reset `.pp-members-table tbody td` `height: 100%; border-bottom: 0` so the single row divider line aligns cleanly end-to-end across all columns.
-### Decision-log skill
-Never apply `display: block !important` (or `flex`/`grid !important`) without `:not([hidden])` on containers whose visibility is toggled via the HTML `hidden` attribute.
-
-## 2026-11-27 05:32 (Asia/Manila): Trainer Portal Icon Visibility, Select Parity & Subpage Alignment
-### What I asked for
-Fix the Trainer portal and subpages so all icons are clearly visible in both Light and Dark mode, and fix alignment across info blocks, inputs, and buttons.
-### What the agent decided and why
-- Added missing `bolt` and `layers` icons to `web/assets/js/staff-icons.js` (`?v=6`) so `attendance.html` (`bolt`/`zap`) and `schedule.html` (`layers`) no longer fall back to the `(i)` icon.
-- Added the Font Awesome stylesheet to the 5 Trainer subpages (`announcements.html`, `attendance.html`, `members.html`, `notifications.html`, `schedule.html`) that lacked it, restoring icons inside shared `.pfc-trigger` select boxes and carets.
-- Updated `web/pf-system.css` (`?v=46`) and `web/trainer/trainer.css` (`?v=39`) so `.pfc-wrap`, `.pf-act-*`, and `.pf-install-*` match Trainer's Warm Cream light mode, `.tw-page-hero .tw-date-stepper` renders cleanly as dark glass with visible white date text and calendar picker icon in both modes, native date/time pickers match theme `color-scheme`, topbar/button/badge/chart-nav icons maintain high contrast in both modes, and `.tw-checkin-panel` keeps the select and action buttons aligned on one row on desktop.
-### Decision-log skill
-Shared JS widgets (`.pfc-wrap` custom selects, Activity Log) inject Font Awesome `<i>` classes rather than inline `PF.icon()` SVGs, so every portal subpage that loads `pf-system.css` / `pf-system.js` must include Font Awesome CSS as well as `staff-icons.js`.
-
-
-## 2026-11-27 05:33 (Asia/Manila): Move My Trainer Card to Member Plan Tab
-### What I asked for
-Move the "My trainer" card out of "My Profile" in the Member portal and place it under the Member Plan ("My Membership") section instead.
-### What the agent decided and why
-- Moved `<section class="panel member-panel"><div id="trainerCard"></div></section>` in `web/member-home.html` from `[data-panel="profile"]` into `[data-panel="membership"]` (right below the Current Plan & Payment History sections), keeping `trainer-member.js` (`#trainerCard` + `closest("section")`) working unchanged without cluttering My Profile.
-### Decision-log skill
-Check `closest("section")` visibility toggles in widget scripts (`trainer-member.js`) when relocating widget containers across tab panels so parent panel `hidden` state stays controlled solely by the tab switcher.
-
-
-## 2026-11-27 05:41 (Asia/Manila): Installed App Welcome, Sign Up & Login Flow (No Marketing Landing Page)
-### What I asked for
-In the installed app, remove the marketing landing page and match the uploaded mobile app flow (Splash -> Welcome -> Sign Up / Login) using ProFit's existing color palette and real gym information.
-### What the agent decided and why
-- Added standalone-app detection (`display-mode: standalone` / `navigator.standalone`) in `web/welcome.html`, `web/login.html`, and `web/join.html` using `html.pf-standalone` before first paint so the normal browser website remains untouched while the installed PWA hides the marketing landing page, navbar, marketing copy, and footer.
-- In `web/welcome.html`, added `#pf-app-welcome` (rendered after `splash.js` when standalone and not already signed in, or redirecting straight to `/dashboard` when a session/offline snapshot exists) featuring a ProFit navy/gold curved top wave, ProFit logo, `Welcome!` heading, Functional Fitness Gym (Alfonso, Cavite · 7-day free trial · Cash & GCash) details, and full-width `Sign Up` (`/join`) and `Login` (`/login`) pill buttons.
-- In `web/login.html` and `web/join.html`, added matching ProFit curved wave headers with a `<` back button to `/` and clean centered single-column app forms preserving all existing fields, validation, and Google Sign-In.
-### Decision-log skill
-Keep `manifest.webmanifest` `start_url` at `/` and toggle `html.pf-standalone` synchronously in `<head>` so installed PWA users bypass the marketing landing page without breaking normal web visitors or manifest contract tests.
-
-
-## 2026-11-27 06:40 (Asia/Manila): Curved Arch & Circular Badge Design for Installed App Welcome, Sign In & Sign Up
-### What I asked for
-Update the installed app's splash -> welcome -> login / sign up screens to match the uploaded curved-arch + overlapping circular badge reference while keeping ProFit's colors and real information.
-### What the agent decided and why
-- Updated `html.pf-standalone` styles and markup across `web/welcome.html`, `web/login.html`, and `web/join.html` to pair a clean light top section (`#F7F8FC` with subtle navy/gold ring accents and ProFit emblem) with a deep navy curved arch (`#0F1A33` to `#070B18`) and an overlapping gold-rimmed circular badge (`PROFIT`, `SIGN IN`, `SIGN UP`) centered on the crest.
-- Kept all existing form inputs, validation, Google Sign-In, forgot password, and legal agreement flows intact inside pill-styled inputs and gold/white pill CTAs (`Sign in`, `Sign up`), with `<` back buttons returning to `/` on Sign In and Sign Up.
-### Decision-log skill
-Style the `html.pf-standalone` shell with `border-top-left-radius / border-top-right-radius: 52% 50px` + `margin-top: -34px` and an absolutely centered circular crest badge so the curved arch and overlapping emblem stay responsive across phone widths.
-
-## 2026-11-27 06:51 (Asia/Manila): Member portal UI polish
-### What I asked for
-Fix Member Portal UI: settings topbar overlap on mobile, toggle switches rendering as full circles, profile centering on mobile, Book a Class calendar day circles & header design, and notification red dot clipping.
-### What the agent decided and why
-Updated `web/member-shell.css` (and bumped `member-shell.css?v=42` in `web/member-home.html`) to lock toggle switch dimensions (`46x26px`), make `.pp-cal-day` a `38x38px` circle with tinted `.pp-cal-head`, set `overflow: visible` on `.member-top` icon buttons, add mobile top padding above `.mb-st-pills`, and center `.mb-prof-*` elements below `780px`.
-### Decision-log skill
-Lock `min-height`/`max-height` and `max-width` on custom `appearance: none` toggle checkboxes so mobile `@media (pointer: coarse)` tap-target rules do not turn them into `44x44` circles.
-
-
-## 2026-11-27 06:52 (Asia/Manila): Keep Public Landing, Login & Sign Up Pages Available Offline
-### What I asked for
-Ensure the landing/welcome, login, and sign up pages remain allowed and accessible offline (instead of showing "This page isn't saved offline yet" after logout or before visiting them).
-### What the agent decided and why
-- Separated `PUBLIC_PAGES_CACHE` (`profit-public-pages-v1`) from `PAGES_CACHE` (`profit-pages-v1`) in `web/sw.js` (`ASSETS_CACHE` bumped to `profit-assets-v2`), pre-cached `/`, `/login`, `/join`, and `/forgot` plus `/logo.jpg` and `/splash.js` during Service Worker install, and kept `CLEAR_PRIVATE_CACHES` wiping only `PAGES_CACHE` on logout so public pages stay available offline while private portal pages are still wiped.
-### Decision-log skill
-Keep public unauthenticated HTML routes (`/`, `/login`, `/join`, `/forgot`, `/faq`) in a separate SW cache from authenticated portal pages so logout privacy wipes never delete the sign-in or welcome screens.
-
-
-## 2026-11-27 06:58 (Asia/Manila): Fix Trainer Portal Cross-Device UI, Avatars, and Mobile Alignment
-### What I asked for
-Test the Trainer portal across different devices, fix UI and responsive issues, and fix the alignment of containers, buttons, and search on Trainer mobile.
-### What the agent decided and why
-- Updated `web/assets/js/staff.js` (`PF.avatar`), `apps/trainers/services.py`, `api/trainers.py`, and Trainer subpages (`web/trainer/index.html`, `attendance.html`, `members.html`, `schedule.html`) so all member rows, detail modals, headers, and sidebars pass `photo`/`member_photo` and fall back to deterministic `ProFitAvatar` images instead of raw initials (see [[2026-11-27 Align Trainer mobile UI and resolve cartoon avatars]]).
-- Fixed responsive bugs in `web/trainer/trainer.css` and `web/pf-system.css`: locked `.tr-st-toggle-row input[type="checkbox"]` (`46px × 26px`) against `@media (pointer: coarse)` `44px` expansion, fixed horizontal scrolling pill tabs (`.tr-st-sidenav button { flex: 0 0 auto; }`), stacked `.tr-prof-hero` cleanly at `<= 780px` (matching tablet/mobile centering), and fixed `360px` attendance Quick Check-In right-edge overflow.
-- Applied a mobile alignment pass (`<= 640px`) across all 8 Trainer pages: 2-column hero button grids (`minmax(0, 1fr)`), inline `[date stepper | Today]` row on Attendance, 2×2 `.tw-filter-pills` grids, full-width centered-icon `.tw-search-box`, balanced `Saturday` span in `.tw-dow-strip`, and right-aligned notification card actions; bumped `?v=` cache strings (`trainer.css?v=41`, `pf-system.css?v=48`, `staff.js?v=21`).
-- Verified with Playwright across 6 viewports (`360px`–`1440px`), Light & Dark mode, and interactive sheets/modals (`67/67` checks passed, 0 issues), `python manage.py check` (0 errors; pre-existing `staticfiles.W004` warning), `python manage.py test apps.trainers profit.tests` (`58/58` passed; pre-existing `apps.billing` failure on `cashier.html` GCash QR check unchanged), and confirmed `ruff` is unavailable in this Python 3.13 environment.
-### Decision-log skill
-When mobile touch rules (`@media (pointer: coarse) { button, input { min-height: 44px; min-width: 44px; } }`) live in a shared stylesheet, custom toggle switches must explicitly lock `min-height`, `max-height`, and `max-width` alongside `width`/`height`, and mobile hero/filter action strips should use explicit 2-column CSS grids rather than wrapping inline flex rows so buttons and search boxes never leave trailing gaps or orphan pills.
-
-
-## 2026-11-27 07:12 (Asia/Manila): Fix Overlapping Member Notification Popover Items on Phone
-### What I asked for
-Fix the overlapping text in the Member portal Notifications dropdown (`notif in memebers`) shown in the mobile screenshot.
-### What the agent decided and why
-- Scoped the `@media (max-width: 440px)` `width: 36px !important; height: 36px !important;` rule in `web/member-shell.css` (`?v=43` in `web/member-home.html`) strictly to direct topbar action controls (`.member-top-actions > button`, `.member-top-actions > .notification-wrap > button.notification`, `.member-top-actions > a`) instead of all descendant `<button>` and `<a>` elements, which had forced every `#notificationList .notification-item`, `#markAllRead`, and `#allNotificationsLink` inside `#notificationPanel` down to `36px` tall.
-- Added explicit `height: auto !important`, wrapping `.notif-copy`, natural `#markAllRead` sizing, and `min-height: 44px` footer rules for `body.member-home .notification-panel.np`.
-- Verified via Playwright across Light & Dark Mode on `360×800`, `393×852`, and `1440×900` (`0` failures) and visually confirmed crisp non-overlapping rows in both themes.
-### Decision-log skill
-Never write descendant element selectors like `.topbar-actions button` or `.topbar-actions a` when a notification popover or dropdown menu is nested inside that container; target only direct children (`>`) or explicit button classes so dropdown rows are never clamped to icon button height.
-
-
-## 2026-11-27 07:22 (Asia/Manila): Fix Localhost Viewing Blocked by Service Worker Offline Mode
-### What I asked for
-Fix localhost viewing (`127.0.0.1:8000`) where pages could not be opened and showed the ProFit `Offline Mode — This page isn't saved offline yet` screen.
-### What the agent decided and why
-- Restricted Service Worker registration in `web/api.js` (`?v=7`, removing the duplicate registration block) and `web/site-footer.js` (`?v=9`) to `https:` only, and added automatic unregistration + `profit-*` cache cleanup on local HTTP (`localhost`, `127.0.0.1`, `[::1]`) (see [[2026-11-27 Disable service worker on localhost HTTP]]).
-- Updated `web/sw.js` so local HTTP hosts bypass `fetch` interception completely, delete cached `profit-*` entries, and call `self.registration.unregister()` on activate so browsers already stuck on an older worker self-heal on refresh; also added Chromium's `request.cache === 'only-if-cached' && request.mode !== 'same-origin'` guard so DevTools/reloads never throw into the offline fallback page in production.
-- Updated `ProtectedWhiteNoiseMiddleware` in `profit/middleware.py` to serve `/sw.js` with `Cache-Control: no-cache, must-revalidate`, bumped `api.js?v=7` and `site-footer.js?v=9` across 29 `web/**/*.html` files, and added regression assertions in `profit/tests/test_installable.py`.
-- Verified JS syntax via Node `--check`, `python manage.py check` (0 errors; pre-existing `staticfiles.W004`), and `python manage.py test profit.tests` (36/36 OK against SQLite; `ruff` unavailable in environment).
-### Decision-log skill
-Never register a caching/offline-fallback Service Worker on plain HTTP `localhost` / `127.0.0.1` — keep it HTTPS-only, make `sw.js` self-unregister on local HTTP so already-infected dev browsers recover automatically, always guard `request.cache === 'only-if-cached' && request.mode !== 'same-origin'` in SW `fetch` listeners, and serve `/sw.js` with `Cache-Control: no-cache, must-revalidate`.
-
-
-## 2026-11-27 07:28 (Asia/Manila): Installed Shortcut Splash, Circular Logo Crest, Container Fixes & Auth Animations
-### What I asked for
-Improve the installed-shortcut splash, Welcome, Sign In, and Sign Up screens; inspect and fix collapsing/clipped containers and UI/UX; put the gym logo inside the gold-rimmed circle (removing `PROFIT`, `SIGN IN`, `SIGN UP`, `RESET` badge text) and add smooth animations.
-### What the agent decided and why
-- Updated `web/splash.js` (`?v=11` on `welcome.html`, `index.html`, `cashier.html`, `member-home.html`) to use a flex safe-area `100dvh` layout that never overlaps `Skip` in landscape, bring forward tagline/ECG/status animation delays so progress is visible during a snappier ~1.7s launch, use `/logo.jpg`, gate `:hover` behind `@media (hover: hover) and (pointer: fine)`, and play once per installed-app launch via `sessionStorage` so Back navigation opens Welcome immediately (see [[2026-11-27 Circular logo crest and standalone auth UX]]).
-- Fixed collapsing/clipped containers across `web/welcome.html`, `web/login.html`, `web/join.html`, and added matching standalone styling to `web/forgot.html`: set `overflow: visible` on `.lg-shell`/`.jn-shell`/`.fp-shell`, disabled `.lg-shell::before`/`::after` and `.jn-shell::before` so the desktop hero photo no longer bleeds through Sign In, unified `.jn-phone-wrap` + `.jn-prefix` + `#phone` into a single `48px` pill container with synced invalid borders, removed `max-width: 480px` sidebars on wide/tablet viewports, locked checkbox dimensions, added 16px inputs + mobile keyboard hints + 44x44 back buttons, and replaced critical auth icons (`<` back, eye toggles, checklist icons, welcome pills) with inline SVGs.
-- Moved `/logo.jpg` inside the single gold-rimmed circular crest badge across Welcome, Sign In, Sign Up, and Reset Password, removed the duplicate square logo and circle text labels, added GPU-composited floating ring, curved-sheet rise, circular badge pop/glow/sheen, and staggered form entrance animations (synced to `pf:splash-done` on Welcome, disabled under `prefers-reduced-motion: reduce`), and bumped SW caches in `web/sw.js` (`profit-assets-v3`, `profit-public-pages-v2`).
-- Verified via Playwright across 6 mobile/landscape/tablet viewports (`320x568`–`768x1024`) + 4 desktop pages (`TOTAL_ISSUES=0`), `python manage.py check` (0 errors; pre-existing `staticfiles.W004`), `python manage.py test profit.tests.test_installable` (12/12 OK), and full `python manage.py test` on SQLite (326/327 passed; 1 pre-existing unrelated failure on `cashier.html` GCash QR markup).
-### Decision-log skill
-Never leave `overflow: hidden` or desktop hero `::before`/`::after` overlays active on standalone curved-arch containers that host an overlapping negative-top crest badge, and build prefixed pill inputs (like `+63` mobile numbers) as a single bordered flex wrapper using `:focus-within` rather than styling the prefix and `<input>` as separate bordered boxes.
-
-
-## 2026-11-27 08:03 (Asia/Manila): Update Standalone Welcome Screen in web/welcome.html From Reference
-### What I asked for
-Apply the supplied animated Functional Fitness Gym welcome screen design directly into the existing code without creating any new files.
-### What the agent decided and why
-- Updated `#pf-app-welcome` directly inside `web/welcome.html` (no new files created), scoping all styles under `html.pf-standalone` / `#pf-app-welcome` with `.pf-w-*` classes so the normal desktop landing page stays untouched.
-- Adopted the supplied design and motion choreography: light sky-to-white backdrop with drifting rings, rising curved dark navy arch (`border-radius: 50% 50% 0 0 / 90px 90px 0 0`), cross-fading gym photos with gradient scrim, floating gold sparks, animated circular SVG emblem (`FUNCTIONAL FITNESS GYM` / `WE LIFT AND UPLIFT` with spinning orbital dots and lifting kettlebell), staggered 3-word heading with expanding gold bar, `7-day free trial` calendar-check chip, `Cash & GCash` badge chip, and full-width gold/white pill CTAs with `pointerdown` ripple and light sweep.
-- Reused existing local photos (`img/hero.jpg` and `img/hero-side.jpg` with descriptive `alt` text inside an `aria-hidden="true"` wrapper to pass `SEOTests`) instead of embedding base64 JPEGs, replaced demo toast buttons with real `<a href="/login">` and `<a href="/join">` links, kept full-bleed `100dvh` responsive layout with `env(safe-area-inset-*)`, landscape (`<= 540px`) and compact-phone (`<= 720px`) breakpoints, gated `:hover` behind `@media (hover: hover) and (pointer: fine)`, and respected `prefers-reduced-motion`.
-- Verified `python manage.py check` (0 errors; pre-existing `staticfiles.W004`) and `python manage.py test profit.tests` (36/36 OK against SQLite; `ruff` unavailable in environment).
-### Decision-log skill
-When adapting a standalone mobile prototype into an existing page (`web/welcome.html`), scope every class under the standalone root (`#pf-app-welcome .pf-w-*`), replace embedded base64 photos and demo click handlers with existing local assets (with non-empty `alt` text for SEO tests) and real links, and swap fixed `max-width: 430px` / `height: 100%` framing for full-bleed `100dvh` + `env(safe-area-inset-*)` + landscape breakpoints.
-
-
-## 2026-11-27 08:13 (Asia/Manila): Add Animated Headband Gym Mascot Lifting Barbell on Standalone Welcome Screen
-### What I asked for
-Match the uploaded standalone welcome mockup showing the yellow headband gym buddy mascot peeking over the circular Functional Fitness Gym emblem and lifting a purple cartoon barbell.
-### What the agent decided and why
-- Added a two-layer inline SVG rig directly inside `#pf-app-welcome` in `web/welcome.html` (no new files created), matching the existing ProFit mascot palette (`#FFE65E`, `#1E2235`, `#F9A8B8`, `#7D72CF`) from `web/img/empty-mascot.svg`: a back layer (`z-index: 1`) for the tilted purple-and-grey cartoon barbell and peeking yellow headband mascot (head, hair sprouts, headband, eyes, cheeks, smile, sweat drops), and a front layer (`z-index: 3`) for the flexed arms and gripping paws resting over the upper gold rim of `.pf-w-badge` (`z-index: 2`).
-- Locked both SVG layers to the exact circular badge center (`--pf-w-arch-top` + `calc(var(--pf-w-badge-size) * 2.375)` on `viewBox="0 0 380 230"`) and raised `--pf-w-arch-top` to `max(29%, calc(146px + env(safe-area-inset-top, 0px)))` with responsive scaling down to compact (`<= 720px`) and landscape (`<= 540px`) heights so the mascot and barbell stay aligned and unclipped across screens.
-- Added entrance and looping CSS animations (`pfWBarIn`, `pfWMascotIn`, `pfWBarLift`, `pfWMascotLift`, `pfWPawsLift`, `pfWSweat`, `pfWBlink`) gated by `.pf-anim-ready` and paused cleanly under `prefers-reduced-motion: reduce`.
-- Verified CSS braces, all 7 inline JS blocks via Node `--check`, `python manage.py check` (0 errors; pre-existing `staticfiles.W004`), and `python manage.py test profit.tests` (36/36 OK against SQLite; `ruff` unavailable in environment).
-### Decision-log skill
-When layering a mascot that both sits behind a circular badge (barbell + head) and grips the front edge of the badge (arms + paws), split the artwork into two SVGs sharing the identical `viewBox`, anchor point, and proportional CSS width (`calc(var(--badge-size) * ratio)`) so front and back layers stay pixel-locked at every viewport size.
-
-
-## 2026-11-27 08:31 (Asia/Manila): Apply Unified Standalone Mascot, Royal-Blue Barbell & Dark Dotted Auth Cards
-### What I asked for
-Apply the updated standalone mobile prototype (Welcome with royal-blue barbell and hugging yellow headband mascot, plus Sign In and Create Account dark dotted sheets with the peeking mascot and speech bubble) directly into the existing files without creating any new files.
-### What the agent decided and why
-- Updated `#pf-app-welcome` in `web/welcome.html` directly (no new files created): switched standalone font to `Outfit`, updated the top sky gradient (`#9FB0D6` to `#F4F6FB`) and chip/navy tokens (`#0F1A33`, `#070B18`, `#1F2F55`), and replaced the previous barbell/mascot rig with the exact royal-blue barbell (`pf-w-bb` rocking `-2deg` to `2deg`) and two-layer hugging yellow headband mascot (`pf-w-hg b` behind and `pf-w-hg f` gripping the front of `.pf-w-badge`) scaled proportionally to `--pf-w-badge-size` so alignment holds across phone sizes.
-- Restyled standalone (`html.pf-standalone`) Sign In (`web/login.html`), Create Account (`web/join.html`), and Reset Password (`web/forgot.html`) to the unified dark dotted navy backdrop (`#070B18` with `#101c38` dots), 3 twinkling gold stars (`.pf-tw`), circular `<` back button (`.pf-app-back`), peeking animated yellow headband mascot with spring-pop speech bubble (`"Ready to lift?"`, `"First week is free!"`, `"Let's reset it!"`), and `#0F1A33` rounded card (`border: 1.5px solid #1F2F55; border-radius: 26px`) with `54px` dark `#070B18` inputs (`14px` radius, `16px` font) and `58px` gold pill CTAs.
-- Kept all normal desktop web pages, real routes (`/login`, `/join`, `/forgot`, `/terms`, `/privacy`), real forms/IDs, password strength checklist, Google Sign-In buttons, and `web/splash.js` intact instead of copying the prototype's demo sheets, demo portal, or fake handlers; gated `:hover` behind `@media (hover: hover) and (pointer: fine)` and honored `prefers-reduced-motion: reduce`.
-- Verified balanced CSS braces, Node `--check` on all inline scripts, single `<h1>` and image `alt` contracts across all 4 files, `python manage.py check` (0 errors; pre-existing `staticfiles.W004`), `python manage.py test profit.tests` (37/37 OK against SQLite; `ruff` unavailable in environment), and `git status --short` confirming zero new files.
-### Decision-log skill
-When migrating a multi-screen single-file HTML prototype into real multi-page standalone PWA routes, translate its demo overlays (`#sIn`, `#sUp`) into scoped `html.pf-standalone` styles on each real page (`/login`, `/join`, `/forgot`) and drop demo state/toasts so desktop pages, backend auth, CSRF, and real routes keep working unchanged.
-
-## 2026-11-30 20:55 (Asia/Manila): Audit and Fix Mobile Responsiveness via Unified web/mobile.css
-### What I asked for
-Audit every portal page at 360, 390, 768, and 1024px for horizontal scroll, clipped modals, overflowing tables, tap targets under 44px, fixed elements covering content, and inputs under 16px (iOS zoom), then centralize all shared and per-page responsive fixes into one new file `web/mobile.css` loaded last on every page.
-### What the agent decided and why
-- Audited all 29 active `web/` pages plus hidden tabs and modals in headless Edge at 360, 390, 768, and 1024px before editing, identifying overflowing tables on `member-home.html` and `trainer/*`, inputs under 16px across member tabs, payments, reports, trainer pages, modals, and FAQ, tap targets under 44px on topbar/modal/toolbar/chart buttons, modal height clipping on `cashiers.html`/`trainers.html`, and missing bottom-bar clearance at 768px on trainer pages.
-- Created a single unified override stylesheet `web/mobile.css` (with `:root` design tokens) and loaded `<link rel="stylesheet" href="/mobile.css?v=1">` as the final `<head>` stylesheet across all 30 `web/**/*.html` files and `templates/base.html` (see [[2026-11-30 Centralize mobile fixes in web mobile.css]]).
-- Implemented shared responsive guards (`html, body { overflow-x: hidden; }`, stacked-card tables under 640px with column labels for member, finance, cashier, attendance, and trainer tables, full-width `max-height: 90dvh; overflow: auto` modals/drawers, `16px` mobile inputs, `44px` minimum buttons/icon targets, and `env(safe-area-inset-bottom)` padding + content clearance for fixed bottom bars) plus per-page fixes in priority order (`member-home.html`, `payments.html`, `cashier.html`, `members.html`, `settings.html`, `trainer/*`, `login.html`/`join.html`, and remaining portal/public pages).
-- Added regression test `profit/tests/test_mobile_css.py`, recorded the audit and real-phone checklist in `docs/PROGRESS.md`, and re-verified all 29 pages + hidden tabs/modals in headless Edge (0 overflowing tables, 0 mobile inputs under 16px, 0 clipped modals, 0 non-calendar tap targets under 44px). Note: `ruff` and third-party Python packages (`django-environ`) are not installed in the global Python environment, so `ruff check .` / `manage.py check` / `manage.py test` could not run here and were verified via static syntax, brace-balance, UTF-8/mojibake, and head-order checks plus live headless Edge emulation.
-### Decision-log skill
-When an app already has multiple layered legacy stylesheets plus inline `<style>` blocks inside `<body>`, keep all responsive fixes in a single final `mobile.css` file using tokenized `:root` values, and verify fixes with a live multi-viewport browser audit that also clicks hidden tabs and opens modals so off-tab tables and modal inputs are never missed.
-
-
-## 2026-12-01 00:09 (Asia/Manila): Allow Connected Staff & Owners to Sign In With Google
-### What I asked for
-Allow staff and owners to log in using their Gmail accounts if their Google account is already connected.
-### What the agent decided and why
-- Updated `authenticate_google_login` in `apps/accounts/google_auth.py` so `_apply_first_login_gate_flags` only applies to `Role.MEMBER`, preventing `FirstLoginOnboardingGateMiddleware` from blocking connected `OWNER`, `CASHIER`, and `TRAINER` accounts when they sign in via Google without member first-login OTP/ToS timestamps.
-- Updated comments in `apps/accounts/google_auth.py` and `web/google-auth.js`, and expanded `apps/accounts/tests/test_google_auth.py` to verify connected `OWNER`, `CASHIER`, and `TRAINER` Google Sign-In succeeds directly to `/dashboard` while unconnected staff/owners remain blocked (`403 not_linked`).
-### Decision-log skill
-Keep member-only onboarding gate flags (`_apply_first_login_gate_flags`) scoped strictly to `Role.MEMBER` inside `authenticate_google_login` so connected `OWNER`, `CASHIER`, and `TRAINER` accounts can use Google Sign-In without being forced into the member onboarding gate.
-
-## 2026-12-01 22:38 (Asia/Manila): Replace Desk Payment Edit/Delete with Owner Void
-### What I asked for
-Replace the Owner desk payment edit (`PATCH`) and permanent delete (`DELETE`) flow with non-destructive `void` so the implementation matches the Golden Rule and Architecture ("a mistake is fixed by `voided` plus a reason and a new record").
-### What the agent decided and why
-- Added `status` (`paid`/`voided`), `void_reason`, `voided_by`, and `voided_at` to `ManualPayment` (migration `finance/0005`), updated `unique_desk_gcash_reference` and `reference_in_use` so voided GCash references can be reused, and added `void_desk_payment` in `apps/finance/services.py` (see [[2026-12-01 Replace payment edit and delete with Owner void]]).
-- Removed `PATCH` and `DELETE` from `StaffPaymentDetailView` (now `405 Method Not Allowed`), added Owner-only `POST /api/staff/payments/<id>/void/` (`StaffPaymentVoidView`), and excluded `voided` rows from `monthly_summary`, `revenue_analytics`, `StaffCashierOverviewView`, and client-side revenue helpers (`web/pages.js`, `web/chart-periods.js`, `web/sidebar.js`).
-- Replaced `#payEditModal` and `#payDelModal` in `web/payments.html` and `web/pages.js` with `#payVoidModal` requiring a reason, displaying a `Voided` badge and reason in Payment History, and updated `apps/finance/tests/test_payment_edit.py`.
-### Decision-log skill
-Keep financial records append-only: never expose `PATCH` or `DELETE` on payment models; instead transition `status` to `voided` with `void_reason`, `voided_by`, and `voided_at`, scope unique reference constraints to active `paid` rows, and filter `status="paid"` across every server and client revenue aggregation.
-
-## 2026-12-01 23:16 (Asia/Manila): Add Date-Range Filter to Reports Transaction History
-### What I asked for
-Review ProFit's documentation requirements (account deletion, data retention/backup, FR/NFR alignment) and add a date-range filter to the Reports transaction history so FR-5 matches the live UI.
-### What the agent decided and why
-- Added `From` (`#txFrom`) and `To` (`#txTo`) `<input type="date">` controls with matching `<label for>` elements and a `#txClearDates` reset button inside `.fn-toolbar-left` in `web/reports.html`, styled with existing CSS variables in `web/finance-ui.css`.
-- Updated `pageReports()` in `web/pages.js` to filter `DB.payments` inclusively by `toISO(p.date)` against `#txFrom` / `#txTo`, synchronize `min`/`max` bounds, show/hide the Clear button, and include the selected date range in the printed/PDF report header scope (CSV export automatically uses `filtered()`).
-- Verified with `python manage.py check` (passed with existing `static/dist` warning) and `DATABASE_URL="sqlite:///:memory:" python manage.py test` (330/331 passed; 1 pre-existing unrelated failure in `apps.accounts.tests.test_google_onboarding_and_invites` expecting `/accounts/onboarding/` instead of `/dashboard`). `ruff` is not installed in this environment.
-### Decision-log skill
-Always verify documentation FR claims directly against the live HTML/JS/API code before signing off, and when adding filter inputs to a report table, wire them into the shared `filtered()` helper so on-screen totals, CSV export, and print/PDF headers all stay in sync.
 
-## 2026-12-01 23:17 (Asia/Manila): Allow Owners to Change the GCash Payment QR Photo
+## 2026-12-03 17:40 (Asia/Manila): Fix desktop transaction cell leak, Activity Log header, Help full-screen menu, and Change Password eye icon
 ### What I asked for
-Allow owners to change the GCash QR photo shown across the portal.
+Fix the mobile card row leaking on desktop Reports, remove `Back to Settings` in Activity Log, make Help & Support full-screen with vertical choices opening in a new tab on phones, and use an eye icon instead of `Show` in Change Password.
 ### What the agent decided and why
-- Added `GcashQrSetting` in `apps/finance/models.py` (migration `finance/0006`) plus `get_gcash_qr_data` and `update_gcash_qr` in `apps/finance/services.py` to store PNG/JPG/WebP data URLs under ~900 KB in the database instead of local disk (see [[2026-12-01 Owner-editable GCash QR photo in DB]]).
-- Added `PublicGcashQrView` (`GET /api/gcash-qr/`, `IsAuthenticated`) and `StaffGcashQrView` (`GET`/`PATCH`/`DELETE /api/staff/gcash-qr/`, `IsActiveOwner`) in `api/plans.py` and `api/urls.py`.
-- Added the Owner-only **GCash Payment QR** drawer (`#stQrToggle`, `#gcashQrDrawer`) in `web/settings.html` and `web/settings.js`, wired `web/api.js` to swap in the live QR image and download link on `web/member-home.html` and `web/payments.html`, and added `apps/finance/tests/test_gcash_qr.py`.
+- Desktop table (`web/mobile.css`): added `!important` to `.fn-mob-card-cell { display: none !important; }` so mobile card cells never render on desktop (`> 768px`).
+- Activity Log (`web/activity-log.js`): removed the redundant `Back to Settings` button so the header has the title on the left and `×` close button on the right.
+- Help & Support (`web/settings.html`, `web/mobile.css`): made `#stHelpModal` full-screen on `<= 640px` and added `.st-help-ig-menu` with vertical Instagram-settings-style rows (FAQs, Terms, Privacy opening in a new tab via `target="_blank" rel="noopener noreferrer"`, plus Call, Email, Address).
+- Change Password (`web/change-password.js`): replaced `Show`/`Hide` text buttons with Font Awesome eye / eye-slash icons and `aria-label`, bumped `/mobile.css?v=13`, and bumped `web/sw.js` to `profit-assets-v20`.
 ### Decision-log skill
-Store Owner-configurable media (such as the GCash QR photo) as size-bounded `data:image/...;base64,...` strings in PostgreSQL with a bundled static fallback (`img/gcash-qr.jpg`) so updates persist across Vercel serverless instances without local filesystem writes.
+Hidden mobile-only table cells (`.fn-mob-card-cell`) must use `display: none !important` at the base level so table-cell or flex rules in desktop stylesheets never un-hide them.
 
-## 2026-12-01 23:23 (Asia/Manila): Show Full Payment Statuses & Reasons to Members
-### What I asked for
-Show members the status of their payments in the member portal.
-### What the agent decided and why
-- Updated `MemberMeView` in `api/member.py` to include desk payments (`ManualPayment` with `Paid`/`Voided` status and `void_reason`), include `rejection_reason` on rejected `PaymentClaim` rows, and derive `membership.paymentStatus` from the member's newest payment across claims, desk payments, and online history instead of only retired online `Payment` rows.
-- Updated `web/member-home.html` so `VOIDED` renders with the red status badge and rejection/void reasons appear under the payment status in Payment History, and added `test_payment_history_includes_desk_payments_and_statuses` in `api/tests_member_portal.py`.
-### Decision-log skill
-When building a member's payment summary (`paymentStatus` and `payments`), aggregate across all active payment sources (`PaymentClaim`, `ManualPayment`, and legacy `Payment`) and include staff review/void reasons so members always see why a payment is Pending, Confirmed, Paid, Rejected, or Voided.
-
-## 2026-12-01 23:26 (Asia/Manila): Style GCash QR File Picker & Reset Button in Settings
-### What I asked for
-Add design to the Choose File button in the Owner GCash Payment QR settings drawer.
-### What the agent decided and why
-- Added `.st-file-input` (`::file-selector-button` styled with the Midnight Navy + Gold palette in both dark and light mode, dashed border, and 12px radius) and `.st-ghost-btn` for `#resetQrBtn` in `web/settings.html` so `#stQrFile` and `#resetQrBtn` match the rest of Settings.
-### Decision-log skill
-Style native `<input type="file">` controls with `::file-selector-button` and theme tokens so `<label for>` accessibility and keyboard focus remain intact without hiding the input.
-
-## 2026-12-01 23:27 (Asia/Manila): Fix GCash QR Settings Container Layout
-### What I asked for
-Fix the container layout of the GCash Payment QR upload section in Settings.
-### What the agent decided and why
-- Switched `#gcashQrForm` in `web/settings.html` from `.st-field-grid` to a single-column flex stack with `min-width:0` on the upload `.st-field`, `box-sizing:border-box; max-width:100%` on `.st-file-input`, and side-by-side wrapping action buttons.
-### Decision-log skill
-Avoid reusing multi-column `.st-field-grid` on custom flex rows inside Settings drawers; use a single-column flex container with `min-width: 0` and `box-sizing: border-box` on file inputs so nothing overflows or misaligns.
-
-## 2026-12-01 23:39 (Asia/Manila): Fix Prod 500 Before finance/0005 and finance/0006 Migrations
-### What I asked for
-Fix the `Request failed (500)` error on the live site (`https://functionalfitnessgym.site/dashboard`) caused by deploying `finance/0005` (`ManualPayment` void columns) and `finance/0006` (`GcashQrSetting`) before migrating the Prod database.
-### What the agent decided and why
-- Added `has_manual_payment_void_columns()` and `manual_payments_qs()` in `apps/finance/services.py` (matching the existing `apps/trainers/services.py` column-introspection pattern) and fixed `get_gcash_qr_data()` / `update_gcash_qr()` to catch `DatabaseError` instead of unimported `OperationalError`/`ProgrammingError`.
-- Routed all `ManualPayment` read queries across `api/member.py` (including `_current_plan_key`), `api/staff.py`, `api/serializers.py`, and `apps/finance/services.py` through `manual_payments_qs()` so Member Dashboard, My Membership, Payments, Cashier, Members, and Reports stay `200 OK` even while `finance/0005` is pending on Prod, while `POST .../void/` returns a clear `400` instead of `500`.
-- Added `test_pre_migration_fallback_avoids_500` in `apps/finance/tests/test_payment_edit.py` and verified all tests pass.
-### Decision-log skill
-Whenever a migration adds new columns to a heavily queried model (`ManualPayment`) on a Vercel serverless app that does not run `migrate` at build time, guard read queries with a cached column-introspection helper (`defer(...)` when missing) so pushing code never breaks Prod with `500` before the owner runs `manage.py migrate`.
-
-## 2026-12-01 23:46 (Asia/Manila): Fix Choose File Vertical Alignment & Spacing in Settings
-### What I asked for
-Fix the Choose File input container in Settings where the button overlapped the top edge and needed more spacing from the label.
-### What the agent decided and why
-- Moved `.st-file-input` after `.st-field input` in `web/settings.html` as `.st-field input.st-file-input` with `height: auto; min-height: 54px; padding: 10px 14px;` (overriding `.st-field input`'s fixed `height: 40px; padding: 0 12px;`) and added `.st-field.st-qr-upload-field { gap: 10px; }` for clean vertical spacing below the label.
-### Decision-log skill
-When styling `<input type="file">` inside a `.st-field` container, match or exceed `.st-field input` specificity and reset `height: auto` + vertical padding so `::file-selector-button` stays vertically centered and never clips against the top edge.
-
-## 2026-12-01 23:52 (Asia/Manila): Fix Broken Mouse-Wheel Scrolling Across All Portals
-### What I asked for
-Investigate and fix why mouse-wheel scrolling stopped working in the Member portal and other portals (forcing users to drag the scrollbar manually).
-### What the agent decided and why
-- Identified the root cause in `web/mobile.css` (loaded last on every page): `html, body { overflow-x: hidden; }` forces Chromium to compute `body { overflow-y: auto; }`, creating a nested scroll container that swallows mouse-wheel events while leaving only the viewport scrollbar draggable (see [[2026-12-01 Use overflow-x clip on html and body to preserve wheel scroll]]).
-- Replaced `overflow-x: hidden` with `overflow-x: clip !important` on `html`, `body`, `.main-content`, and `.member-main` in `web/mobile.css` (plus `web/member-shell.css` and `web/trainer/trainer.css`), kept `html { overflow-y: auto; }` with `body { overflow-y: visible; }`, bumped `/mobile.css?v=2` across all HTML pages, and updated `profit/tests/test_mobile_css.py` to prevent regression.
-### Decision-log skill
-Never set `overflow-x: hidden` on both `html` and `body`; always use `overflow-x: clip` on root and page-wrapper elements so horizontal overflow stays blocked without creating nested vertical scroll containers that break mouse-wheel scrolling and `position: sticky`.
-
-## 2026-12-01 23:59 (Asia/Manila): Reorganize Health Tab with Fixed-Height Scrollable Weight History
-### What I asked for
-Reorganize the Health tab (`Body profile and goal` + `Body check`) so logging new weights does not keep stretching the `Body check` card, matching the two-card top row + full-width `Weight history` card with a fixed-height scrollable list.
-### What the agent decided and why
-- Moved the `Health notes · visible to gym staff only` textarea (`#bcHealthNotes`) into the `Body profile and goal` card below `Save profile` in `web/member-home.html`, keeping `#bodyCheckCard` focused on the BMI gauge and `Log today's weight` input so its height stays fixed.
-- Combined `#weightChart` and `#weightList` into a two-column `Weight history` card (`web/member-home.html`, `web/member-shell.css`, `web/member-tabs.js?v=17`) with a fixed-height scrollable list (`max-height: 236px; overflow-y: auto;`), entry count badge, per-entry delta (`-0.4` / `+0.2`), and responsive single-column stacking below `860px`.
-### Decision-log skill
-Keep unbounded user logs (like weight history) in a dedicated fixed-height scrollable container (`max-height` + `overflow-y: auto; overscroll-behavior: contain`) paired beside their trend chart rather than inside a side-by-side form card so adding entries never stretches adjacent cards.
 
-## 2026-12-02 00:02 (Asia/Manila): Make Today's Payments Feed Fixed-Height Scrollable
+## 2026-12-03 17:43 (Asia/Manila): Remove .fn-table-wrap double border and fix cashier search input box-sizing
 ### What I asked for
-Prevent the Today's payments card (and the adjacent Collected today card) on the Payments page from growing endlessly as new payments are recorded.
+Remove the outer double border around the mobile Reports list and fix the Cashier search input clipping.
 ### What the agent decided and why
-- Added `max-height: 280px; overflow-y: auto; overscroll-behavior: contain; padding-right: 4px;` to `.fn-daily-right #todayFeed` in `web/finance-ui.css` and bumped `finance-ui.css?v=38` in `web/payments.html` so both cards stay at a balanced fixed height while Today's payments scrolls internally.
+- Added `.fn-table-wrap` to the mobile wrapper reset in `web/mobile.css` (`border: 0; background: transparent; padding: 0; border-radius: 0;`) so `.fn-table-wrap` no longer draws an outer box around the stacked transaction cards.
+- Added `box-sizing: border-box !important; width: 100% !important; border-radius: 999px !important;` on `.csh-search-wrap input` (and sibling search inputs) so padding + border stay inside `.csh-search-wrap` without clipping on the right, bumped `/mobile.css?v=14` on `reports.html`, `payments.html`, and `cashiers.html`, and bumped `web/sw.js` to `profit-assets-v21`.
 ### Decision-log skill
-Cap live daily activity feeds (`#todayFeed`) with a fixed `max-height` and `overflow-y: auto; overscroll-behavior: contain` when placed beside a KPI card in an `align-items: stretch` grid so the KPI card never gets stretched out of proportion.
+Any `<input style="width: 100%; padding: ...">` inside an `overflow: hidden; border-radius: 999px` wrapper must have `box-sizing: border-box`, otherwise its padding overflows and gets clipped on the right edge.
 
-## 2026-12-02 00:05 (Asia/Manila): Remove Excess Pill Behind Collapsed Member Sidebar Avatar
-### What I asked for
-Remove the excess vertical pill container sticking out behind the circular avatar in the collapsed Member sidebar.
-### What the agent decided and why
-- Extended the collapsed `.side-user` cleanup in `web/member-shell.css` (`member-shell.css?v=45`) to cover `@media (min-width: 981px) { body.member-home .member-sidebar:not(:hover):not(:focus-within) .side-user }` (previously it only matched `.member-side-collapsed`), removing the extra padding, border, and background so only the clean circle shows.
-### Decision-log skill
-On desktop (`>= 981px`), the Member sidebar collapses via `:not(:hover):not(:focus-within)` rather than `.member-side-collapsed`, so collapsed-state visual rules must target both selectors.
-
-## 2026-12-02 00:09 (Asia/Manila): Unify Member and Trainer Sidebars to Match Owner Sidebar
-### What I asked for
-Copy the Owner sidebar design (icon rail, grouped pill capsules, active gold square, and bottom rounded-square profile tile) to the Member and Trainer portals.
-### What the agent decided and why
-- Updated desktop (`>= 981px`) sidebar rules in `web/member-shell.css` (`member-shell.css?v=46`) and `web/trainer/trainer.css` (`trainer.css?v=42`) to match the Owner sidebar rail (`76px` collapsed / `256px` hover-expanded, `0 20px 20px 0` radius, navy gradient, top logo divider, `.nav-group` rounded `16px` icon capsules with `rgba(255,255,255,0.04)` fill, `44px × 42px` centered icon tiles, and `48px × 48px` rounded-square `14px` bottom `.side-user` avatar tile).
-### Decision-log skill
-Keep all three desktop portals (Owner/Cashier, Member, Trainer) aligned on the same `76px`/`256px` hover-expand rail dimensions, `16px` `.nav-group` pill capsules, and `48px` rounded-square `.side-user` footer tile so portal navigation feels like one unified app.
-
-## 2026-12-02 00:11 (Asia/Manila): Center Collapsed Sidebar Avatar Tile Inside Rail
-### What I asked for
-Fix the collapsed sidebar bottom avatar tile shifting slightly off-center / outside the rail.
-### What the agent decided and why
-- Zeroed horizontal padding on `.side-foot` (`padding: 10px 0 0 !important; display: flex !important; justify-content: center !important;`) and set the collapsed `.side-user` tile to `46px × 46px; box-sizing: border-box; flex: none;` in `web/member-shell.css` (`member-shell.css?v=47`) and `web/trainer/trainer.css` so the avatar tile sits dead-center inside the `76px` rail.
-### Decision-log skill
-Always clear left/right padding on `.side-foot` when the desktop sidebar is collapsed (`76px` rail with `10px` side padding = `56px` inner width) so the `46px` avatar tile centers cleanly without overflowing.
 
-## 2026-12-02 00:14 (Asia/Manila): Fix Light Mode Settings Toggle Switches
+## 2026-12-03 17:45 (Asia/Manila): Fix Help & Support full-screen modal stacking and pinned header on mobile
 ### What I asked for
-Fix the Settings on/off toggle buttons in light mode so ON switches clearly stand out from OFF switches.
+Fix the Help & Support popup on phones so the header doesn't scroll off and the modal covers the screen cleanly.
 ### What the agent decided and why
-- Scoped the light-mode unchecked rule in `web/member-shell.css` (`member-shell.css?v=48`) to `:not(:checked)` with `#CBD5E1` and added an explicit `body.member-home:not(.dark) .mb-st-toggle-row input[type="checkbox"]:checked { background: #F5C518 !important; }` (previously the light-mode rule overrode `:checked` with `#dcd3c1`).
-- Updated `web/settings.html` light-mode `.st-switch` to `#CBD5E1` (OFF) and explicit `#F5C518` (ON) to match Member and Trainer portals.
+- Moved `#stHelpModal` out of `.main-content` to be a direct child of `<body>` in `web/settings.html` so `z-index: 9800` sits cleanly above `#pfMobTabs`.
+- Set `overflow: hidden !important; display: flex !important; flex-direction: column !important;` on `#stHelpModal .st-modal`, pinned `.st-modal-head` (`flex: 0 0 auto`) at the top, and made `.st-help-ig-menu` (`flex: 1 1 auto; min-height: 0; overflow-y: auto;`) the scrollable region.
+- Bumped `/mobile.css?v=15`, `change-password.js?v=5`, `activity-log.js?v=3` in `web/settings.html`, and `web/sw.js` to `profit-assets-v22`.
 ### Decision-log skill
-Always qualify light-mode toggle background overrides with `:not(:checked)` so higher-specificity `body:not(.dark)` rules never overwrite the checked `#F5C518` gold track.
+Modals placed inside `.main-content` inherit its stacking context below fixed bottom navigation bars; place full-screen modals directly under `<body>` and pin `.st-modal-head` with `flex: 0 0 auto` above the scrollable list.
 
-## 2026-12-02 00:26 (Asia/Manila): Fix Unclosed CSS Brace, Root Scroll Rule, and Service Worker Cache
-### What I asked for
-Find why the mouse-wheel scrolling fix and Member sidebar updates did not apply after pushing.
-### What the agent decided and why
-- Found an unclosed `{` at line 4329 of `web/member-shell.css` (`834` `{` vs `833` `}`), which caused browsers to ignore every rule from line 4329 to the end of the file (including the Owner-matched Member sidebar, light-mode toggle fix, and `.member-main` scroll rules). Removed the stray unclosed block (`833 == 833` balanced) and removed the duplicate `member-shell.css?v=47` link in `web/member-home.html` (now `member-shell.css?v=49`).
-- Removed `html { overflow-y: auto; }` from `web/mobile.css` (bumping `/mobile.css?v=3` across all 31 HTML files) and set `body` + `.main-content`/`.member-main` to `overflow-y: visible !important; overflow-x: clip !important;` so the viewport scrolls naturally with the mouse wheel.
-- Bumped `ASSETS_CACHE` (`profit-assets-v4`), `PAGES_CACHE` (`profit-pages-v2`), and `PUBLIC_PAGES_CACHE` (`profit-public-pages-v3`) in `web/sw.js` so HTTPS deployments (`functionalfitnessgym.site`) immediately clear stale cached CSS/HTML.
-### Decision-log skill
-Always verify CSS brace balance (`{` == `}`) after editing large stylesheets and bump `web/sw.js` cache versions whenever shipping CSS/JS fixes to HTTPS production, since the Service Worker caches static assets on live HTTPS even when local HTTP dev bypasses it.
 
-## 2026-12-02 00:28 (Asia/Manila): Add GCash Reference Field to Members Record Renewal Modal
+## 2026-12-03 17:48 (Asia/Manila): Keep Help & Support FAQs, Terms, and Privacy inside the in-app modal
 ### What I asked for
-Fix the Record renewal modal on `/members` where choosing GCash failed with "A GCash reference number is required." because there was no GCash reference input field.
+Open FAQs, Terms of Service, and Privacy Policy inside the Help & Support modal on phones instead of leaving the app.
 ### What the agent decided and why
-- Added `#rGcashWrap` (`<label for="rRef">GCash reference number</label>` + `<input id="rRef">`) to `renewalDialog` in `web/members.js` (bumped to `members.js?v=13` in `web/members.html`), automatically shown when `GCash` is selected and hidden for `Cash`, and passed `reference_number` to `POST /api/staff/payments/` inside `renewMember()`.
+- Converted the FAQs, Terms of Service, and Privacy Policy rows in `.st-help-ig-menu` (`web/settings.html`) from external links into in-app buttons (`data-help-open="faqs|terms|privacy"`).
+- Wired `data-help-open` and `#stHelpBack` in `web/settings.js` (`settings.js?v=23`) + `is-detail` rules in `web/mobile.css` (`mobile.css?v=16`) so tapping a choice shows that section inside the full-screen modal with a `←` back button to return to the menu, and bumped `web/sw.js` to `profit-assets-v23`.
 ### Decision-log skill
-Every staff payment/renewal modal that allows selecting `GCASH` must conditionally show a `<label for>` GCash reference input and send `reference_number` in the `/api/staff/payments/` payload so staff can actually complete GCash renewals.
+In an installable PWA, Help/Legal items inside Settings should open in-app detail views with a back button rather than navigating away to standalone public pages.
 
-## 2026-12-02 00:33 (Asia/Manila): Fix Record Renewal Modal Layout on /members
-### What I asked for
-Fix the Record renewal modal layout where the intro text, Plan, and Payment Method were squeezed onto one line and truncated.
-### What the agent decided and why
-- Wrapped the `renewalDialog` body in `web/members.js` (`members.js?v=14`) in a full-width single-column flex stack (`gap: 14px`) with a dedicated 2-column grid for Plan and Payment Method, full-width conditional GCash reference input, and single-line New end date row.
-### Decision-log skill
-Wrap multi-row modal bodies inside a single full-width `flex-direction: column` container so parent modal grid/flex rules never place intro text beside form fields.
 
-## 2026-12-02 00:35 (Asia/Manila): Add GCash Reference Field to New Member Enrollment Form
+## 2026-12-03 17:52 (Asia/Manila): Fix Members Table view duplicate labels and restore Trainer Schedules Remove action
 ### What I asked for
-Add a GCash reference number field to the Enroll a new member form on `/members` when GCash is selected.
+Fix the Members Table/Cards view on mobile and restore the Remove (delete) action column in Trainer Schedules.
 ### What the agent decided and why
-- Added conditional `#eGcashWrap` (`<label for="eRef">` + `<input id="eRef">` + `#eRef-err`) in `web/members.html` (`members.js?v=15`) and wired `syncEnrollMethod()`, client-side validation before creating the member, and `reference_number` forwarding to `POST /api/staff/payments/` inside `createMember()` in `web/members.js`.
+- Removed `.pp-members-table tbody td...::before` stacked-card labels from `web/mobile.css` (`mobile.css?v=17`) because `.pp-members-table` is already a horizontally scrollable table on mobile (`members-ui.css`), so the injected `Plan`/`Status` labels were duplicating the table headers.
+- Restored the `Action` column and `Remove` button in `renderSessions()` (`web/trainers-staff.js?v=24`) and set `.tr-sched-table` `min-width: 640px` on mobile so all 5 columns scroll horizontally, and bumped `web/sw.js` to `profit-assets-v24`.
 ### Decision-log skill
-Validate required GCash reference numbers before calling `POST /staff/members/` in two-step enrollment + payment flows so a missing reference never leaves behind a member account without its initial payment.
+Tables that keep a horizontal table layout on mobile (like `.pp-members-table`) must not have `td::before` card labels applied, or those labels will render inside table cells alongside `<thead>`.
 
-## 2026-12-02 00:46 (Asia/Manila): Equal-Height Collected Today & Today's Payments Cards
-### What I asked for
-Make the "Collected today" and "Today's payments" cards on the Payments page match the uploaded equal-height layout (with Cash/GCash breakdown bars and a fixed-height scrollable payment feed).
-### What the agent decided and why
-- Updated `web/payments.html` to add live Cash and GCash breakdown rows (`#todayCashAmt`, `#todayCashBar`, `#todayGcashAmt`, `#todayGcashBar`) inside the "Collected today" card and wrapped `#todayFeed` inside a bordered `.fn-today-scroll-box` container.
-- Updated `web/finance-ui.css` so both cards in `.fn-daily-right` share a fixed `360px` equal height on desktop (`> 960px`) while collapsing cleanly on mobile (`<= 960px`), with green Cash and sky-blue GCash bars and method pills.
-- Updated `drawToday()` in `web/pages.js` to calculate Cash vs GCash totals and bar widths dynamically from non-voided today payments and render colored method pills (`Cash` / `GCash`) per row.
-- Verified with `python manage.py check` (passed) and `DATABASE_URL="sqlite:///:memory:" python manage.py test profit.tests apps.finance` (69/69 passed). `ruff` is not installed in this environment.
-### Decision-log skill
-To keep side-by-side summary and feed cards visually equal-height regardless of list length, give both grid cards a shared desktop height (`height: 360px`) and make the inner feed container `flex: 1; min-height: 0; overflow-y: auto` so extra rows scroll inside the card instead of stretching the page.
 
-## 2026-12-02 00:48 (Asia/Manila): Polish Payments for Review Buttons & Center Table Empty States
+## 2026-12-03 18:01 (Asia/Manila): Replace landing Visit section with Contact modal and unify contact details everywhere
 ### What I asked for
-Improve the Open proof / Confirm / Reject action buttons in Payments for review and center the empty state in the Reports transactions table when no results match.
+Replace the redundant landing page Visit/Contact section with a Contact popup modal and match all contact details, FAQs, Terms, and Privacy info across the landing page, footer, public pages, and portals.
 ### What the agent decided and why
-- Updated `web/payments-review.js` and `web/finance-ui.css` to wrap Confirm/Reject in `.fn-review-actions` and replace mismatched default buttons with unified `34px`-tall semantic action buttons (`.fn-btn-proof` sky-blue with external-link icon, `.fn-btn-confirm` emerald with check icon, `.fn-btn-reject` rose with X icon) in both Dark and Light modes and mobile cards.
-- Fixed left-aligned table empty states in `web/finance-ui.css` by making `.fn-table tbody tr:has(.empty-state) td` and `.fn-table tbody tr.fn-review-empty td` full-width centered (`display: block; width: 100%; text-align: center`) since the parent `tr` uses `display: block`.
-- Verified with `python manage.py check` (passed) and `DATABASE_URL="sqlite:///:memory:" python manage.py test profit.tests.test_mobile_css` (4/4 passed). `ruff` is not installed in this environment.
+- Removed `#visit` from `web/welcome.html` and added `#wlContactModal` triggered by `[data-wl-contact]` / `#visit` links, using the confirmed official details (`0906 053 6064`, `FunctionalPerformance.2022@gmail.com`, `Luksuhin - Mangas Rd., Saray, Mangas 1, Alfonso, Cavite, Philippines`, and Facebook link).
+- Unified the contact details across `web/welcome.html` (JSON-LD + modal), `web/site-footer.js`, `web/faq.html`, `web/terms.html`, `web/privacy.html`, `web/settings.html` (phone placeholder), and `web/settings.js` (default gym profile), replacing all stale `0912 261 7663` / `/#visit` references, and bumped `web/sw.js` to `profit-assets-v25`.
 ### Decision-log skill
-When a table's empty-state `<tr>` is set to `display: block`, always set its child `<td>` to `display: block; width: 100%` as well—otherwise `table-cell` shrinks to content width and pins the empty state to the left edge.
+Keep a single canonical set of gym contact details (`0906 053 6064`, `FunctionalPerformance.2022@gmail.com`, `Luksuhin - Mangas Rd., Saray, Mangas 1, Alfonso, Cavite, Philippines`) across public pages, footers, JSON-LD, and portal Help & Support modals.
 
-## 2026-12-02 00:52 (Asia/Manila): Add Financial Summary Exports & Dedicated Activity Log View
-### What I asked for
-Add Export PDF and Export CSV buttons to the Financial Summary tab on Reports, and change Settings -> Activity Log from an inline dropdown to a dedicated view/panel when clicked.
-### What the agent decided and why
-- Added `.fn-summary-toolbar` with `#exportSummaryPdf` and `#exportSummaryCsv` in `web/reports.html`, reusing the existing PDF/CSV button styles in `web/finance-ui.css`, and wired both in `web/pages.js` to export total collected, transaction count, average payment, revenue by plan, and revenue by payment method (excluding voided rows).
-- Updated `web/activity-log.js` and `web/pf-system.css` so clicking `#pfActivityToggle` in Staff, Trainer, or Member Settings opens a dedicated full-panel Activity Log view (`.pf-act-view-overlay` / `.pf-act-view-panel`) with a "Back to Settings" header, category tabs, search, refresh, and full-height timeline instead of an inline dropdown.
-- Verified with `python manage.py check` (passed) and `DATABASE_URL="sqlite:///:memory:" python manage.py test profit.tests.test_mobile_css` (4/4 passed). `ruff` is not installed in this environment.
-### Decision-log skill
-Upgrading a shared component inside `web/activity-log.js` rather than duplicating markup across `settings.html`, `trainer/settings.html`, and `member-tabs.js` updates Staff, Trainer, and Member portals consistently in one place.
 
-## 2026-12-02 00:54 (Asia/Manila): Fix Clipped Empty-State Text & Replace Redundant Summary Heading with Period Filters
+## 2026-12-03 18:05 (Asia/Manila): Move Contact and FAQs into the About section on the landing page
 ### What I asked for
-Fix the clipped empty-state text in the Reports transactions table and replace the redundant "Financial summary" heading above the Summary KPI cards with something useful.
+Move Contact and FAQs inside the About section on the landing page.
 ### What the agent decided and why
-- Updated `.fn-table tbody tr:has(.empty-state)` and its `td` in `web/finance-ui.css` with `height: auto !important; min-height: 0 !important; overflow: visible !important; white-space: normal !important;` so the fixed `66px` table-row height no longer clips the empty-state message below the mascot.
-- Replaced the redundant "Financial summary" title block in `web/reports.html` with interactive period filter chips (`All time`, `This month`, `This week`, `Today`) and wired them in `web/pages.js` so the KPI cards, plan/method breakdowns, and PDF/CSV exports all filter by the selected period.
-- Verified with `python manage.py check` (passed) and `DATABASE_URL="sqlite:///:memory:" python manage.py test profit.tests.test_mobile_css` (4/4 passed). `ruff` is not installed in this environment.
+- Added **Contact us** (opens `#wlContactModal`) and **FAQs** (`/faq`) buttons inside `#about` in `web/welcome.html`, updated the stale "paid online" bullet to "cash at desk or GCash", streamlined the top nav to `Home · Features · Difference · Programs · Membership · About`, and bumped `web/sw.js` to `profit-assets-v26`.
 ### Decision-log skill
-When overriding fixed-height `.fn-table tbody tr` rows (`height: 66px`) for empty states, set `height: auto !important` and `overflow: visible !important` on both the `<tr>` and `<td>` so multi-line empty states and mascots are never clipped.
+Grouping Contact and FAQs inside the About section keeps the landing page top navigation compact while preserving one-tap access to both the Contact popup and FAQs.
 
-## 2026-12-02 01:04 (Asia/Manila): Roll Out Dedicated Activity Log View Across All Portals
-### What I asked for
-Make sure the dedicated Activity Log view (non-dropdown) works consistently across all portals (Owner, Cashier, Trainer, Member).
-### What the agent decided and why
-- Bumped `activity-log.js?v=2` and `pf-system.css?v=49` across `web/settings.html` (Owner & Cashier), `web/trainer/settings.html` (Trainer), and `web/member-home.html` (Member) so browsers load the new dedicated panel view instead of cached dropdown assets.
-- Made the `#pfActivityViewOverlay` click, input, and `Escape` listeners idempotent in `web/activity-log.js` via `overlay._pfActCtrl` so re-mounting Settings in the Member portal never duplicates handlers.
-- Verified with `python manage.py check` (passed) and `DATABASE_URL="sqlite:///:memory:" python manage.py test profit.tests.test_mobile_css` (4/4 passed). `ruff` is not installed in this environment.
-### Decision-log skill
-Whenever a shared static JS/CSS file is updated across multiple portals, bump its `?v=` query parameter in every portal HTML entry point and keep overlay event listeners idempotent for portals that dynamically re-render tabs.
 
-## 2026-12-02 01:32 (Asia/Manila): Notify Owner & Members on Trainer Sessions and Fix Member Notification Clicks
+## 2026-12-03 18:08 (Asia/Manila): Add About dropdown, move mobile hamburger to far right, and standardize FAQs label
 ### What I asked for
-Notify the Owner (authorized staff) when a Personal Trainer creates a training session or sends a schedule update, and make notifications clickable in the Member Portal so they navigate to the relevant tab.
+Add an About dropdown (Our Story, Contact, FAQs) in the landing page nav, put the hamburger menu at the far right on phones, and ensure the label says `FAQs` rather than `FAQ`.
 ### What the agent decided and why
-- Updated `TrainerSessionListCreateView.post()` and `TrainerScheduleView.post()` in `api/trainers.py` to notify all active `OWNER` accounts (linking to `/trainers`) and the trainer's active assigned members (linking to `/member-home#schedule`) whenever a trainer creates a session or posts a schedule update.
-- Updated `web/notifications-live.js` (and bumped `notifications-live.js?v=3` in `web/member-home.html`) with `followNotificationLink()` so clicking a notification or "All notifications" inside the Member Portal closes the bell dropdown and switches directly to the target tab (from the link's `#hash` or inferred from `item.kind`: `TRAINER -> #schedule`, `PAYMENT/MEMBERSHIP -> #membership`, `ATTENDANCE -> #attendance`, `ANNOUNCEMENT -> #announcements`).
-- Verified with `python manage.py check` (passed) and `DATABASE_URL="sqlite:///:memory:" python manage.py test apps.trainers` (23/23 passed). `ruff` is not installed in this environment.
+- Replaced the `About` link in `web/welcome.html` with `.wl-nav-dd` dropdown containing **Our Story**, **Contact** (`#wlContactModal`), and **FAQs** (`/faq`).
+- Reordered the mobile header in `web/welcome.html` (`<= 1060px`) with `.top .cta { order: 2; margin-left: auto; }` and `.menu-btn { order: 3; margin-left: 6px; }` so the hamburger icon sits at the far right.
+- Updated `FAQ` tab and page titles in `web/faq.html` to `FAQs`, and bumped `web/sw.js` to `profit-assets-v27`.
 ### Decision-log skill
-In single-page tabbed portals like `member-home.html`, notification click handlers should close the dropdown and trigger the matching tab button directly (with a `kind`-based fallback when a notification link has no `#hash`), rather than relying solely on `window.location.href` which leaves same-page hash popovers open.
+In flex headers where `.menu-btn` precedes `.cta` in DOM order, set `order: 2; margin-left: auto;` on `.cta` and `order: 3` on `.menu-btn` at the mobile breakpoint so the hamburger menu stays pinned to the far right.
 
-## 2026-12-02 01:47 (Asia/Manila): Member Trainer Schedule, Owner Trainer Schedules Panel & Safe Owner Notification Links
-### What I asked for
-Show the member's assigned trainer and their trainer's real weekly sessions on the Member calendar/schedule, add a Trainer Schedules monitoring section on the Owner's Trainers page, and fix the 404 when an Owner clicks a trainer notification pointing to `/trainer/schedule`.
-### What the agent decided and why
-- Extended `MemberTrainerView.get()` in `api/trainers.py` to return `"sessions"` (all active `TrainerSession` rows for the member's assigned trainer) and updated Owner notification links to `/trainers#schedules`.
-- Updated `web/member-tabs.js` (bumped to `member-tabs.js?v=18` in `web/member-home.html`) to fetch `/api/trainer/me/`, display an **Assigned Trainer** card at the top of the Schedule tab, mark trainer session days on the calendar, and list them with a `Your Coach` badge.
-- Added a **Trainer Schedules** supervision panel (`#trSchedulesSection`) in `web/trainers.html` and `web/trainers-staff.js` (bumped to `trainers-staff.js?v=21`) backed by `GET /api/trainer/schedule/sessions/` with a trainer filter and Owner remove action.
-- Added a role-safe redirect in `web/notifications-live.js` so any staff/Owner notification linking to `/trainer/*` (including older database rows) routes cleanly to `/trainers#schedules` instead of 404.
-- Verified with `python manage.py check` (passed) and `DATABASE_URL="sqlite:///:memory:" python manage.py test apps.trainers` (23/23 passed). `ruff` is not installed in this environment.
-### Decision-log skill
-Keep role-specific portal routes isolated in notification links: Owner notifications should target `/trainers#schedules`, and `notifications-live.js` should safely rewrite any legacy `/trainer/*` link on staff pages so older database notifications never 404.
 
-## 2026-12-02 01:53 (Asia/Manila): Polish Owner Trainer Schedules Panel with Avatars, Scroll Box & Pagination
+## 2026-12-03 18:10 (Asia/Manila): Add embedded Google Map in Contact modal and standardize address
 ### What I asked for
-Improve the Trainer Schedules panel on the Owner's Trainers page with trainer avatars, a fixed-height scrollable container + pagination so it doesn't stretch the page, and cleaner header controls.
+Update the gym address to `Luksuhin - Mangas Rd, Alfonso, 4123 Cavite` with the exact Google Maps pin and show an interactive map right inside the Contact popup when clicking the address.
 ### What the agent decided and why
-- Updated `web/trainers.html`, `web/trainers-staff.js` (bumped to `?v=22`), and `web/pf-system.css` (bumped to `?v=50`) to align the `All trainers` filter and session count badge on one line, place the table inside a `max-height: 310px` scrollable box with a sticky header, and paginate at 6 sessions per page (`Prev / Next`).
-- Added circular trainer avatars (via `ProFitAvatar.resolve`) alongside trainer name and specialty, sky-blue day/time pills, and rose/red `Remove` buttons in both Dark and Light modes.
-- Verified with `python manage.py check` (passed) and `DATABASE_URL="sqlite:///:memory:" python manage.py test profit.tests.test_mobile_css` (4/4 passed). `ruff` is not installed in this environment.
+- Replaced the external address link in `#wlContactModal` (`web/welcome.html`) with a clickable **Address** card (`#wlMapToggle`) that lazily loads and toggles an embedded Google Maps iframe pinned to `14.1166754, 120.8668605`, plus an **Open in Google Maps** link.
+- Updated the address text to `Luksuhin - Mangas Rd, Alfonso, 4123 Cavite` across `web/welcome.html` (JSON-LD + modal), `web/site-footer.js`, `web/faq.html`, `web/terms.html`, `web/privacy.html`, `web/settings.html`, and `web/settings.js`, and bumped `web/sw.js` to `profit-assets-v28`.
 ### Decision-log skill
-Combining a fixed-height scrollable table container (`max-height: 310px; overflow-y: auto` with sticky `<thead>`) and 6-per-page `Prev / Next` controls keeps supervision tables scannable and prevents long lists from stretching dashboard pages.
+Lazy-load embedded map iframes via `data-src` only when the user expands the Address card so the landing page incurs zero extra network requests on initial load.
 
-## 2026-12-02 01:56 (Asia/Manila): Equal-Height Member Dashboard Bento & Scrollable Latest from the Gym
-### What I asked for
-Align the Member Dashboard overview cards to match the uploaded Dashboard overview reference (equal-height bottom cards with a scrollable "Latest from the gym" announcement list).
-### What the agent decided and why
-- Updated `web/member-shell.css` (bumped to `member-shell.css?v=50` in `web/member-home.html`) so `.mb-bento-bottom > .mb-bento-card` (Calendar, Challenges, and Latest from the gym) share an equal `430px` desktop height, `.mb-bento-upnext` pins its gold CTA cleanly to the bottom to match Weekly goal, and `#annPreview.mb-ann-compact` scrolls internally (`flex: 1; overflow-y: auto`) with bordered announcement cards in both Dark and Light modes.
-- Verified with `python manage.py check` (passed) and `DATABASE_URL="sqlite:///:memory:" python manage.py test profit.tests.test_mobile_css` (4/4 passed). `ruff` is not installed in this environment.
-### Decision-log skill
-Apply matching desktop card heights (`430px`) and `flex: 1; min-height: 0; overflow-y: auto` on dynamic feed lists inside multi-column bento rows so announcement feeds never stretch neighboring calendar or challenge cards.
 
-## 2026-12-02 01:59 (Asia/Manila): Add Member Account Deactivation Request Flow
+## 2026-12-03 18:14 (Asia/Manila): Make Contact modal fit one screen with 2-column map and in-site full-view toggle
 ### What I asked for
-Allow members to request account deactivation (instead of permanent deletion) from Member Settings.
+Fit the Contact modal + map into a single screen view without overflowing, and add an in-site full-view mode for the map.
 ### What the agent decided and why
-- Added `MemberDeactivationRequestView` (`POST /api/member/deactivation-request/`, `TrialAllowedMemberAccess`, member-only) in `api/member.py` and `api/urls.py` using `apps.notifications.services` (`notify_many` to active Owners linking to `members?q=M...` + confirmation `notify` to the member), requiring zero new DB tables or migrations (see [[2026-12-02 Member account deactivation request via Owner notification]]).
-- Added **Request account deactivation** (`#mbRequestDeactivateBtn`) and confirmation modal with optional reason (`#mbDeactivateReason`) under **Settings → My Data** in `web/member-tabs.js` (`member-tabs.js?v=18` in `web/member-home.html`) and added `test_member_can_request_account_deactivation` in `api/tests_member_portal.py`.
+- Updated `#wlContactModal` in `web/welcome.html` to expand into a 2-column grid (`.is-map-open`: contact cards on the left, interactive Google Map on the right) capped at `max-height: 90dvh` so everything fits in one screen.
+- Added **Full view** / **Back to contact** (`.is-map-full`) inside `#wlMapBox` so users can expand the map full-screen right inside the modal (`1100px × 88dvh` on desktop, `100vw × 100dvh` on mobile) without leaving the site, and bumped `web/sw.js` to `profit-assets-v29`.
 ### Decision-log skill
-Honor Golden Rule 10 (never delete users/members) by exposing a non-destructive deactivation request workflow routed through existing Owner notifications so payment and attendance history stay intact without extra schema overhead.
+When a modal pairs a list of contact cards with an optional embedded map, switch to a 2-column grid when the map opens and offer an in-modal full-view toggle so nothing overflows vertically off-screen.
 
-## 2026-12-02 01:59 (Asia/Manila): Style Member Challenges as Inner Cards with Icons
-### What I asked for
-Add card styling to the 4 Challenges rows on the Member Dashboard so there are no awkward empty gaps between them.
-### What the agent decided and why
-- Updated the 4 challenge items in `web/member-home.html` with colored Font Awesome icon badges (`fa-fire`, `fa-bolt`, `fa-calendar-check`, `fa-medal`) and styled each `.mb-ch-item` in `web/member-shell.css` (bumped to `?v=51`) as a full-width `flex: 1` bordered card (`border-radius: 13px`) in Dark and Light modes.
-- Increased `.mb-bento-bottom > .mb-bento-card` height from `430px` to `460px` so the Calendar day summary row stays unclipped alongside Challenges and Latest from the gym.
-- Verified with `python manage.py check` (passed) and `DATABASE_URL="sqlite:///:memory:" python manage.py test profit.tests.test_mobile_css` (4/4 passed). `ruff` is not installed in this environment.
-### Decision-log skill
-Inside a fixed-height card, style stacked progress items as `flex: 1` inner bordered cards with icons rather than bare text rows spaced apart with `justify-content: space-between` so vertical space looks intentional and balanced.
 
-## 2026-12-02 02:02 (Asia/Manila): Build Full Member Notifications Center Inside Announcements & Notifications Tab
+## 2026-12-03 18:16 (Asia/Manila): Remove duplicate Close button in Contact modal and fix Join now hover state
 ### What I asked for
-Improve the Member Portal's Announcements & Notifications tab so members see all their notifications (Announcements, Trainers, Payments, Membership, Attendance, Account & Updates) with filters, not just gym announcements.
+Remove the duplicate Close button in the Contact popup (keep only the `×` button) and fix the `Join now` button hover contrast in the Ready to start? band.
 ### What the agent decided and why
-- Added `#memberNotifCenter` above Gym Announcements in `web/member-home.html` (`data-panel="announcements"`), with category filter pills (`All`, `Unread`, `Announcements`, `Trainers`, `Payments`, `Membership`, `Attendance`, `Account & Updates`), search input, Mark all read, and Refresh buttons.
-- Wired `paintCenter()` and click/delete/read-all handlers directly inside `web/notifications-live.js` (bumped to `?v=4`) so the bell dropdown and the full Notifications Center share one live `/api/notifications/` store and stay synchronized.
-- Styled `.mb-notif-center` and its scrollable list (`max-height: 420px`) in `web/member-shell.css` (bumped to `?v=52`) for both Dark and Light modes.
-- Verified with `python manage.py check` (passed) and `DATABASE_URL="sqlite:///:memory:" python manage.py test profit.tests.test_mobile_css` (4/4 passed). `ruff` is not installed in this environment.
+- Removed `.wl-install-foot` (`#wlContactDone` Close button) from `#wlContactModal` in `web/welcome.html` so only the top-right `×` close button remains.
+- Added `!important` to `.cta-band .btn:hover` (`background: #FAD03C !important; border-color: #FAD03C !important; color: #0B1530 !important;`) in `web/welcome.html` so `Join now` stays bright gold with dark navy text on hover, and bumped `web/sw.js` to `profit-assets-v30`.
 ### Decision-log skill
-Sharing one live notification store between the header bell dropdown and the full-page Notifications tab in `notifications-live.js` ensures unread badges, read state, and deletions stay instantly in sync without duplicate API calls.
+Keep one clear close control (`×`) per modal header when there is no secondary action, and guard CTA button hover states against base `.btn:hover` overrides.
 
-## 2026-12-02 02:06 (Asia/Manila): Add Owner-Only Deactivate & Reactivate Member Actions
-### What I asked for
-Add an Owner-only action on `/members` to deactivate (and reactivate) a member account after receiving a deactivation request.
-### What the agent decided and why
-- Exposed `is_active` on `StaffMemberSerializer` (`api/serializers.py`) and added Owner-only (`IsActiveOwner`) `POST /api/staff/members/<id>/deactivate/` and `/reactivate/` actions on `StaffMemberViewSet` (`api/staff.py`) that toggle `user.is_active` without deleting the member or any payment/attendance history.
-- Updated `web/data.js` (`data.js?v=4`) and `web/members.js` (`members.js?v=16`) so Owners see **Deactivate account** / **Reactivate account** in the row actions menu, deactivated members display a `Deactivated` badge, bumped `web/sw.js` to `profit-assets-v5`, and added `test_only_owner_can_deactivate_and_reactivate_member` in `api/tests_member_portal.py`.
-### Decision-log skill
-Pair member deactivation requests with an Owner-only server-enforced `is_active` toggle on `StaffMemberViewSet` so Owners can complete the workflow in one click from the notification link (`/members?q=M...`) while keeping all historical records intact.
 
-## 2026-12-02 02:27 (Asia/Manila): Tighten Member Dashboard Calendar Spacing to Prevent Bottom Clipping
+## 2026-12-03 18:21 (Asia/Manila): Upgrade shared footer design to match reference
 ### What I asked for
-Fix the Member Dashboard Calendar card so the bottom day summary (`Dec 2, 2026 · Checked in`) is no longer clipped.
+Improve the shared footer design to match the reference (pill `Built by Team AusFITious` badge, gold `EXPLORE`/`CONTACT` headings, icon-badged contact rows, and bottom-right icon buttons).
 ### What the agent decided and why
-- Tightened `.pp-cal-head`, `.pp-cal-day` (`36px`), `.pp-cal-stats`, and `.pp-cal-summary` (`max-height: 58px; overflow-y: auto`) inside `.mb-bento-cal` in `web/member-shell.css` (bumped to `?v=53` in `web/member-home.html`) so all calendar rows, stats, and day summary pills fit cleanly inside the `460px` card without clipping.
-- Verified with `python manage.py check` (passed) and `DATABASE_URL="sqlite:///:memory:" python manage.py test profit.tests.test_mobile_css` (4/4 passed). `ruff` is not installed in this environment.
+- Styled `.foot-built` as a compact pill badge, turned `h3` (`EXPLORE`, `CONTACT`) gold, added `.foot-contact-item` + `.foot-ico` gold-tinted icon boxes, and added `.foot-socials` icon buttons (Facebook, Terms, Privacy) in `web/site-footer.css` (`?v=6`) and `web/site-footer.js` (`?v=11`), bumping `web/sw.js` to `profit-assets-v31`.
 ### Decision-log skill
-Keep fixed-height calendar cards comfortably inside their container height by tuning day cell height (`36px`) and giving the bottom summary strip an internal `max-height` with vertical scroll for days with multiple sessions.
+Putting shared footer styling and markup in `web/site-footer.css` and `web/site-footer.js` updates the landing page and public pages consistently from one place.
 
-## 2026-12-02 02:35 (Asia/Manila): Polish Member Calendar Widget Consistency & Day Summary Height
-### What I asked for
-Fix the Member portal calendar widget so the header bar, selected day indicator, and bottom day summary match the Navy + Gold palette and stop clipping booked session pills.
-### What the agent decided and why
-- Updated `.mb-bento-cal` in `web/member-shell.css` (`member-shell.css?v=50`): aligned `.pp-cal-head` and `.pp-cal-summary` to the Midnight Navy (`rgba(7,11,24,0.55)` + `#1F2F55` border) / Light (`#F7F8FC` + `#DDE3F0` border) palette, removed the muddy yellow glow on selected/today circles with high-contrast dark dots (`#0B1530`), and raised `.pp-cal-summary` `max-height` from `58px` to `132px` with flex column spacing so booked trainer sessions display cleanly without being sliced off.
-### Decision-log skill
-Never cap a multi-line day-detail summary box (`.pp-cal-summary`) at `58px` when it renders both a status row and booked session pills; give it `132px` with `scrollbar-width: thin` and match its surface/border tokens to the surrounding card.
 
-## 2026-12-02 02:36 (Asia/Manila): Rename Trainer Attendance Chart Label to Active Days
+## 2026-12-03 18:25 (Asia/Manila): Restore Team AusFITious logo in footer and remove bottom-right icon buttons
 ### What I asked for
-Rename the confusing "Scheduled visits" label on the Trainer Dashboard Daily attendance chart so it clearly reflects active enrollment days.
+Restore the full Team AusFITious logo (`56x56` + `Gym Management System`) in the footer and remove the unused Terms/Privacy/social icon buttons from the bottom-right.
 ### What the agent decided and why
-- Renamed `"Scheduled visits"` to `"Active days"` and updated the empty-state copy to `"No active member-days in this range"` in `web/trainer/index.html` while keeping the backend JSON key (`scheduled`) unchanged for API compatibility.
-- Verified with `python manage.py check` (passed) and `DATABASE_URL="sqlite:///:memory:" python manage.py test profit.tests.test_mobile_css` (4/4 passed). `ruff` is not installed in this environment.
+- Restored `.foot-built` (`56x56` `ausfitious-logo.png`, `Built by`, `Team AusFITious`, `Gym Management System`) in `web/site-footer.css` (`?v=7`) and `web/site-footer.js` (`?v=12`), kept the gold `EXPLORE`/`CONTACT` headings and icon-badged contact rows, replaced the bottom-right icon buttons with `Team AusFITious`, and bumped `web/sw.js` to `profit-assets-v33`.
 ### Decision-log skill
-Keep UI metric labels aligned with what the denominator actually counts (`Active days` instead of `Scheduled visits` when counting active membership days) so users and panelists immediately understand the attendance rate formula.
+Keep the footer's bottom row minimal (`© Year ProFit` + `Team AusFITious`) and preserve the full `Team AusFITious` badge so it matches the approved branding.
 
-## 2026-12-02 02:46 (Asia/Manila): Show Assigned Trainer Contact Info & Bio to Members
-### What I asked for
-Show members their assigned trainer's full info (contact number, email, availability, bio, and avatar) so they can reach their trainer quickly in case of emergencies.
-### What the agent decided and why
-- Included `photo` (`user.avatar_data`) in `_trainer_json()` (`api/trainers.py`, alongside existing `phone`, `email`, `specialization`, `bio`, `availability`, and `on_leave`).
-- Updated `web/trainer-member.js` (`trainer-member.js?v=3` in `web/member-home.html`) to display the assigned trainer's avatar, specialization, status badge, bio, and one-tap clickable **Contact number** (`tel:`), **Email** (`mailto:`), and **Availability** cards.
-### Decision-log skill
-Surface already-available trainer contact fields (`phone`, `email`, `availability`, `bio`) in the member portal with clickable `tel:`/`mailto:` links so members can reach their assigned coach in one tap on mobile.
 
-## 2026-12-02 02:52 (Asia/Manila): Fix Trainer Notification Link & Redesign My Trainer Card
+## 2026-12-03 18:29 (Asia/Manila): Center footer copyright, add Facebook to footer, update gym name to Functional Fitness Gym, and polish phone full-view map
 ### What I asked for
-Fix the member trainer-assigned notification link so it opens My Membership instead of My Profile, and redesign the My Trainer card to match the hero + contact + schedule + footer layout.
+Remove the bottom-right Team AusFITious text and center `© 2026 ProFit. All rights reserved.`, add Facebook to the footer, use `Functional Fitness Gym` in the Contact modal, and ensure full-view map works edge-to-edge on phones.
 ### What the agent decided and why
-- Updated member trainer notifications (`Trainer assignment updated`, `Trainer removed`, `Trainer request declined`) in `apps/trainers/services.py` to link to `/dashboard#membership`.
-- Redesigned `web/trainer-member.js` (`trainer-member.js?v=4`) and added `.mt-*` styles in `web/member-shell.css` featuring the 3-column trainer hero (gold-ring avatar + check badge, solid gold Assigned pill, Contact Number / Email / Availability / Gym columns with clickable `tel:`/`mailto:` links), live Training Schedule strip with View Full Schedule jump button, and Need to reach your trainer footer bar with collapsible Request a change drawer.
+- Centered `.foot-bottom` (`justify-content: center; text-align: center;`) in `web/site-footer.css` (`?v=8`), removed the bottom-right `Team AusFITious` span, and added the **Facebook** (`Functional Fitness Gym`) row to the footer Contact column in `web/site-footer.js` (`?v=13`) plus `faq.html`, `terms.html`, and `privacy.html`.
+- Updated `#wlContactModal` title and Facebook label to `Functional Fitness Gym` and set `#wlContactModal.is-map-full { padding: 0; }` on `<= 680px` in `web/welcome.html` so the map fills the phone screen edge-to-edge, bumping `web/sw.js` to `profit-assets-v34`.
 ### Decision-log skill
-Keep trainer-related member notification links pointed at `/dashboard#membership` where the My Trainer card lives, and collapse secondary actions ("Request a change") behind a toggle button so the trainer's contact details and schedule stay clean and scannable.
+Check both `site-footer.js` and the static `<footer class="site-footer">` copies on `faq.html`/`terms.html`/`privacy.html` whenever updating footer columns or bottom-row layout.
 
-## 2026-12-02 03:09 (Asia/Manila): Fix Calendar Counting Diary Entries as Gym Check-Ins
-### What I asked for
-Fix the Member portal calendar showing "Checked in" (and 1 Visit) on a day when the member never checked in at the gym.
-### What the agent decided and why
-- Removed `state.diary.map(x => x.date)` from `checkinDays()` in `web/member-tabs.js` (`member-tabs.js?v=20` in `web/member-home.html`) so only real server attendance records (`window.__pfAttendanceDays`) mark a day as Checked in or count toward Visits/Best streak. Diary entries still display their own diary pill in the day summary.
-### Decision-log skill
-Keep attendance (`window.__pfAttendanceDays`) strictly separate from local diary entries (`state.diary`) so writing a workout diary note never fabricates a gym check-in.
 
-## 2026-12-02 03:21 (Asia/Manila): Fix Member Portal Mobile Containers, Settings Jump-Nav Overlap, Schedule Calendar & Notifications Layout
+## 2026-12-03 18:30 (Asia/Manila): Fix Google Maps embed query to load place info card
 ### What I asked for
-Fix container and layout issues across Member Portal mobile and desktop screens (Settings jump-nav overlap, Schedule calendar consistency, Notifications chips/refresh/search, My Membership & My Trainer mobile buttons and spacing).
+Fix the `Place info couldn't load` card inside the embedded Google Map.
 ### What the agent decided and why
-- Fixed mobile Settings jump-nav overlap in `web/member-shell.css` (`member-shell.css?v=58`) and `web/mobile.css` (`/mobile.css?v=4`) by adding `flex: 0 0 auto !important; width: auto !important; min-width: max-content !important; white-space: nowrap !important;` to `.mb-st-sidenav button`, `.st-sidenav a/button`, and `.tr-st-sidenav button` so pills scroll horizontally instead of shrinking and colliding.
-- Applied consistent Midnight Navy/Light calendar header (`.pp-cal-head`), perfect `36px × 36px` circular day cells (`.pp-cal-day`), and no yellow glow globally across `body.member-home .pp-cal` (fixing both Overview and Schedule calendars).
-- Polished Member Notifications mobile layout (`<= 640px`): left-aligned Refresh button, single-row horizontally scrollable `.mb-notif-pills` filter strip, and full-width `.mb-notif-search`.
-- Polished My Membership & My Trainer mobile buttons: full-width `Extend membership` and `View full schedule`, even 2-column grid for `Request change` + `Call trainer`, tightened Payment History card spacing, and bumped `web/sw.js` to `profit-assets-v6`.
+- Updated the iframe `data-src` in `web/welcome.html` from raw coordinates (`q=14.1166754,120.8668605`) to `q=Functional+Fitness+Gym,+Luksuhin+-+Mangas+Rd,+Alfonso,+Cavite&ll=14.1166754,120.8668605&z=17&output=embed` so Google Maps resolves the place info card cleanly, and bumped `web/sw.js` to `profit-assets-v35`.
 ### Decision-log skill
-Every horizontally scrollable pill strip (`.mb-st-sidenav`, `.mb-notif-pills`) must set `flex: 0 0 auto` and `white-space: nowrap` on its child buttons so Flexbox never shrinks buttons below their text width and causes overlapping labels.
+Google Maps `output=embed` requires a named place query (`q=Place+Name,+City`) alongside `ll=` coordinates to populate the place info card instead of `Place info couldn't load`.

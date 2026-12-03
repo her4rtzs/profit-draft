@@ -128,3 +128,5 @@ One note per decision, oldest first; entries with an `Unknown` date are listed l
 - [[2026-12-01 Owner-editable GCash QR photo in DB]]: Added Owner-only GCash Payment QR upload/reset in Settings stored as a base64 data URL in `finance.GcashQrSetting` with `GET /api/gcash-qr/` portal sync.
 - [[2026-12-01 Use overflow-x clip on html and body to preserve wheel scroll]]: Replaced `overflow-x: hidden` with `overflow-x: clip` on `html`/`body`/main containers so mouse-wheel scrolling works across all portals.
 - [[2026-12-02 Member account deactivation request via Owner notification]]: Added Member Settings deactivation request modal and `POST /api/member/deactivation-request/` notifying active Owners without hard-deleting accounts.
+
+- [[2026-12-03 Add archive and status filters across portals]]: Hide deactivated/voided/rejected records behind explicit status filters across Members, Cashiers, Payments, and Reports while keeping all rows intact and settled-only revenue totals.
