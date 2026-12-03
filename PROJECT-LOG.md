@@ -4119,3 +4119,12 @@ Fix the Vercel `uv pip install` error where `psycopg[binary]==3.2.10` has no `cp
 - Changed `psycopg[binary]==3.2.10` to `psycopg[binary]>=3.2.10` in `requirements.txt` and `pyproject.toml` (and `requires-python = ">=3.12"`) so Vercel's `uv` resolver can pick a `3.3.x` release that ships `cp315` wheels while staying compatible with local Python 3.13.
 ### Decision-log skill
 Exact-pinning `psycopg[binary]==3.2.10` breaks when a host upgrades to a newer CPython ABI (3.15); use `>=3.2.10` so newer wheels can resolve.
+
+
+## 2026-12-03 18:44 (Asia/Manila): Bump site-footer.css?v=8 in welcome.html
+### What I asked for
+Fix the footer where contact icons had no gap and copyright was still left-aligned.
+### What the agent decided and why
+- Bumped `site-footer.css?v=6` to `site-footer.css?v=8` in `web/welcome.html` (which had a direct `<link>` in `<head>` overriding `site-footer.js`'s injected version) and bumped `web/sw.js` to `profit-assets-v36`.
+### Decision-log skill
+When a page loads a shared stylesheet directly in `<head>`, bump its `?v=` query string there as well as in the injector script.
