@@ -211,6 +211,36 @@ def renew_member(member, plan, created_by, start_date=None):
     return enroll_member(member, start, end, created_by=created_by)
 
 
+def rollback_membership_days(member, plan):
+    """Subtract ``plan``'s days from ``member.expiry_date`` when a payment is voided.
+
+    Runs inside the caller's atomic transaction (or its own). Updates
+    ``expiry_date`` by subtracting ``PLAN_DAYS[plan]`` days, and if the member
+    was ACTIVE and the new expiry is today or earlier (0 days left), marks the
+    membership EXPIRED.
+    """
+    days = PLAN_DAYS.get(str(plan or "").lower(), 0)
+    if days <= 0:
+        return member
+
+    with transaction.atomic():
+        profile = MemberProfile.objects.select_for_update().get(pk=member.pk)
+        if not profile.expiry_date:
+            return profile
+        today = timezone.localdate()
+        new_expiry = profile.expiry_date - timedelta(days=days)
+        profile.expiry_date = new_expiry
+        update_fields = ["expiry_date"]
+        if (
+            profile.membership_status == MemberProfile.MembershipStatus.ACTIVE
+            and new_expiry <= today
+        ):
+            profile.membership_status = MemberProfile.MembershipStatus.EXPIRED
+            update_fields.append("membership_status")
+        profile.save(update_fields=update_fields)
+        return profile
+
+
 TRIAL_DAYS = 7
 
 TRIAL_ENDED_MESSAGE = (

@@ -12,7 +12,7 @@ from django.db.models import Sum
 from django.utils import timezone
 
 from apps.membership.models import MemberProfile
-from apps.membership.services import renew_member
+from apps.membership.services import renew_member, rollback_membership_days
 
 from apps.notifications.models import Notification
 from apps.notifications.services import notify
@@ -136,6 +136,7 @@ def void_desk_payment(*, payment, voided_by, reason):
         locked.voided_by = voided_by
         locked.voided_at = timezone.now()
         locked.save(update_fields=["status", "void_reason", "voided_by", "voided_at"])
+        rollback_membership_days(locked.member, locked.plan)
     return locked
 
 

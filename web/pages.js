@@ -777,7 +777,8 @@
                 closeVoid();
                 drawHist();
                 drawToday();
-                toast("Payment voided.");
+                drawSubs();
+                toast("Payment voided and membership days adjusted.");
             } catch (err) {
                 toast(err.message || "The payment could not be voided.", true);
             } finally {

@@ -132,3 +132,5 @@ One note per decision, oldest first; entries with an `Unknown` date are listed l
 - [[2026-12-03 Add archive and status filters across portals]]: Hide deactivated/voided/rejected records behind explicit status filters across Members, Cashiers, Payments, and Reports while keeping all rows intact and settled-only revenue totals.
 - [[2026-12-03 Offline resume IndexedDB queue and drafts]]: Added per-user route resume, form draft persistence, /api/auth/refresh/ sliding check, and IndexedDB check-in/weight/activity write queue with Pending sync badges.
 - [[2026-12-03 Web Push VAPID and PushSubscription model]]: Added pywebpush, notifications.PushSubscription, /api/push/* endpoints, Taglish/English VAPID alerts across 5 gym events, Settings toggles, and localhost push SW registration (supersedes 2026-11-27 Disable service worker on localhost HTTP).
+
+- [[2026-12-04 Voiding a payment rolls back membership days]]: Voiding a desk payment now atomically subtracts that plan's days from the member's expiry (and expires them if 0 days remain).

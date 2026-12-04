@@ -4562,3 +4562,13 @@ Remove the rounded "cut" shape around the Status cell when hovering a Cashiers r
 - Bumped `dashboard.css?v=20`, `mobile.css?v=52`.
 ### Decision-log skill
 Wildcard class selectors like `[class*="status-"]` also match table cells; always exclude td/th/tr.
+
+## 2026-12-04 09:01 (Asia/Manila): Roll back membership subscription days when voiding a payment
+### What I asked for
+Explain why local differed from deployed, explain what "Unassigned" means in Membership Type, and make voiding a payment reduce the member's subscription days (e.g. -30 days when voiding an ₱800 Monthly payment).
+### What the agent decided and why
+- Added `rollback_membership_days(member, plan)` in `apps/membership/services.py` and called it inside `void_desk_payment`'s `transaction.atomic()` block in `apps/finance/services.py` so voiding a payment subtracts `PLAN_DAYS[plan]` from `expiry_date` and sets `membership_status = EXPIRED` when 0 days remain; see [[2026-12-04 Voiding a payment rolls back membership days]].
+- Updated `web/pages.js` (`drawSubs()`) and bumped `pages.js?v=13` in `web/payments.html` so Subscription Monitor refreshes immediately after voiding.
+- Updated `apps/finance/tests/test_payment_edit.py` to cover expiry reduction on void, renewal rollback keeping remaining active days, and double-void protection.
+### Decision-log skill
+Keep membership expiry mutations (both renewals and void rollbacks) in `apps/membership/services.py` inside the billing service's atomic transaction so payment status and membership days never go out of sync.
