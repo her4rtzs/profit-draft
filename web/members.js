@@ -14,21 +14,33 @@
     if (m.isActive === false) return { key: "deactivated", label: "Deactivated" };
     if (m.cancelledAt) return { key: "cancelled", label: "Cancelled" };
     if (isFrozen(m)) return { key: "frozen", label: "Frozen" };
+    if (String(m.membershipStatus || "").toUpperCase() === "EXPIRED") return { key: "expired", label: "Expired" };
     const d = left(m);
     if (d < 0) return { key: "expired", label: "Expired" };
     if (d <= 7) return { key: "expiring", label: "Expiring soon" };
     return { key: "active", label: "Active" };
   }
-  const planLabel = k => PLANS[k]?.label || k;
+  const normalizePlanKey = k => {
+    const s = String(k || "").trim().toLowerCase();
+    if (!s || s === "none" || s === "null" || s === "undefined") return "unassigned";
+    return s;
+  };
+  const planLabel = k => {
+    const nk = normalizePlanKey(k);
+    if (nk === "unassigned") return "Unassigned";
+    return PLANS[nk]?.label || k || "Unassigned";
+  };
   const expiryText = m => {
     const d = left(m);
     if (d < 0) { const ago = Math.abs(d); return `Expired ${ago} day${ago === 1 ? "" : "s"} ago`; }
+    if (String(m.membershipStatus || "").toUpperCase() === "EXPIRED") return "Expired";
     if (d === 0) return "Expires today";
     return `Expires ${fmt(m.end)} · ${d} day${d === 1 ? "" : "s"} left`;
   };
   const endsSub = m => {
     const d = left(m);
     if (d < 0) { const ago = Math.abs(d); return { text: `Expired ${ago} day${ago === 1 ? "" : "s"} ago`, cls: "is-expired" }; }
+    if (String(m.membershipStatus || "").toUpperCase() === "EXPIRED") return { text: "Expired", cls: "is-expired" };
     if (d === 0) return { text: "Expires today", cls: "is-expiring" };
     return { text: `${d} day${d === 1 ? "" : "s"} left`, cls: d <= 7 ? "is-expiring" : "" };
   };
@@ -139,7 +151,7 @@
 
   // ---------- Browse ----------
   const memberCard = m => {
-    const s = statusFor(m), d = Math.max(0, left(m)), total = PLANS[m.plan]?.days || 30;
+    const s = statusFor(m), d = s.key === "expired" ? 0 : Math.max(0, left(m)), total = PLANS[m.plan]?.days || 30;
     const pct = Math.min(100, Math.round((d / total) * 100));
     return `<article class="pp-member" tabindex="0" role="button" data-open="${esc(m.id)}" aria-label="Open ${esc(m.name)}">
       <header>${avatar(m)}<div class="pp-member-title"><h3>${esc(m.name)}</h3><span>${esc(m.id)}</span></div><span class="pp-status ${s.key}">${s.label}</span></header>
@@ -209,7 +221,7 @@
         || (state.filter === "expired" && (k === "expired" || k === "cancelled"))
         || (state.filter === "inactive" && (k === "frozen" || k === "cancelled"))
         || (state.filter !== "all" && state.filter !== "everyone" && k === state.filter);
-      const byPlan = !state.plan || String(m.plan || "monthly").toLowerCase() === state.plan;
+      const byPlan = !state.plan || normalizePlanKey(m.plan) === normalizePlanKey(state.plan);
       return byStatus && byPlan && (!q || [m.name, m.id, m.email, m.phone].some(v => String(v || "").toLowerCase().includes(q)));
     });
     const activeAccountsCount = all.filter(m => m.isActive !== false).length;
@@ -227,8 +239,8 @@
     </div>`;
     const empty = (syncFailed && !all.length) ? errBlock : emptyBlock("fa-users", "No members match", q || state.filter !== "all" || state.plan ? "Try another search or clear the filter to see everyone." : "Enroll your first member from the New enrollment tab.");
     $("countBrowse").textContent = activeAccountsCount;
-    const planLabel = state.plan ? ((PLANS[state.plan] && PLANS[state.plan].label) || state.plan) : "";
-    const planSuffix = state.plan ? ` · Plan: <strong>${esc(planLabel)}</strong> <button type="button" data-clear-plan style="margin-left:6px;background:none;border:0;color:#F59E0B;cursor:pointer;font-size:inherit;text-decoration:underline;padding:0;">Clear</button>` : "";
+    const activePlanLabel = state.plan ? planLabel(state.plan) : "";
+    const planSuffix = state.plan ? ` · Plan: <strong>${esc(activePlanLabel)}</strong> <button type="button" data-clear-plan style="margin-left:6px;background:none;border:0;color:#F59E0B;cursor:pointer;font-size:inherit;text-decoration:underline;padding:0;">Clear</button>` : "";
     const deactivatedSuffix = (state.filter === "all" && deactivatedCount > 0)
       ? ` · <button type="button" data-show-deactivated style="background:none;border:0;color:var(--bm-amber,#F59E0B);cursor:pointer;font-size:inherit;text-decoration:underline;padding:0;">${deactivatedCount} deactivated hidden</button>`
       : "";

@@ -77,6 +77,9 @@ function seeded(a) {
 const daysLeft = m => daysBetween(TODAY, m.end);
 
 function statusOf(m) {
+    if (String(m.membershipStatus || "").toUpperCase() === "EXPIRED") {
+        return { key: "expired", label: "Expired", cls: "expired" };
+    }
     const d = daysLeft(m);
     if (d < 0) return { key: "expired", label: "Expired", cls: "expired" };
     if (d <= 7) return { key: "expiring", label: "Expiring", cls: "warning" };
@@ -345,6 +348,7 @@ DB.sync = async function (reload = false) {
             return {
                 id: idFor(r.id), serverId: r.id, name: r.name, email: r.email || "",
                 isActive: r.is_active !== false,
+                membershipStatus: String(r.membership_status || "").toUpperCase(),
                 photo: r.photo || "",
                 phone: r.phone || "", address: r.address || "",
                 emergencyName: "", emergencyPhone: "", photoId: null,
