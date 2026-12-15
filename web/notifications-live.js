@@ -76,7 +76,24 @@
     #notificationList .notification-empty i{font-size:22px;color:#e8b93a}`;
   document.head.appendChild(style);
 
-  const CACHE_KEY = "pf-notif-cache-v1";
+  const LEGACY_CACHE_KEY = "pf-notif-cache-v1";
+  try { sessionStorage.removeItem(LEGACY_CACHE_KEY); } catch {}
+  function activeUserScope() {
+    try {
+      const u =
+        (window.ProFitAuth && window.ProFitAuth.user) ||
+        JSON.parse(sessionStorage.getItem("profit-verified-session") || "null") ||
+        JSON.parse(localStorage.getItem("profit-offline-user") || "null");
+      if (u && (u.id || u.email || u.username)) {
+        return String(u.id || u.email || u.username).toLowerCase();
+      }
+    } catch {}
+    return "";
+  }
+  const cacheKey = () => {
+    const scope = activeUserScope();
+    return scope ? `pf-notif-cache-v2:${scope}` : "";
+  };
   let items = [];
   let unread = 0;
   let lastFetchTs = 0;
@@ -84,12 +101,12 @@
   let hasLoadedOnce = false;
 
   try {
-    const cached = JSON.parse(sessionStorage.getItem(CACHE_KEY) || "null");
-    if (cached && Array.isArray(cached.items)) {
+    const ck = cacheKey();
+    const cached = ck ? JSON.parse(sessionStorage.getItem(ck) || "null") : null;
+    if (cached && cached.scope === activeUserScope() && Array.isArray(cached.items)) {
       items = cached.items;
       unread = Number(cached.unread || 0);
       lastFetchTs = Number(cached.ts || 0);
-      hasLoadedOnce = true;
     }
   } catch {}
 
@@ -144,7 +161,10 @@
         unread = res.unread || 0;
         lastFetchTs = Date.now();
         hasLoadedOnce = true;
-        try { sessionStorage.setItem(CACHE_KEY, JSON.stringify({ items, unread, ts: lastFetchTs })); } catch {}
+        try {
+          const ck = cacheKey();
+          if (ck) sessionStorage.setItem(ck, JSON.stringify({ scope: activeUserScope(), items, unread, ts: lastFetchTs }));
+        } catch {}
       } catch {
         hasLoadedOnce = true;
       } finally {

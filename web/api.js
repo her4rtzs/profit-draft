@@ -484,6 +484,13 @@
       localStorage.removeItem("profit-session-refreshed-at");
       localStorage.removeItem("profit-push-prompt-dismissed");
       sessionStorage.removeItem("profit-verified-session");
+      try {
+        sessionStorage.removeItem("pf-notif-cache-v1");
+        for (let i = sessionStorage.length - 1; i >= 0; i--) {
+          const k = sessionStorage.key(i);
+          if (k && k.startsWith("pf-notif-cache-v2:")) sessionStorage.removeItem(k);
+        }
+      } catch (_) {}
     } catch (_) {}
     await queueClearScope(activeScope);
     try {

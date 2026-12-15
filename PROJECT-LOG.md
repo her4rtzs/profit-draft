@@ -4102,3 +4102,21 @@ Make all mobile number inputs across the app use the `+63` prefix just like the 
 - Called `window.ProFitPhone?.enhanceAll(mainEl)` in `web/onboarding.js` (`?v=7`) after rendering `#obPhone` / `#obEmgPhone`, normalized stored values with `toStored()`, updated error copy to match the `+63` box, and added matching `.pf-phone-wrap` / `.pf-phone-prefix` styles in `web/onboarding.html`.
 ### Decision-log skill
 Keep one shared phone-input helper (`window.ProFitPhone`) and register every `type="tel"` field in its selector list so formatting, prefix, and validation stay uniform across all portals.
+
+## 2026-12-16 02:06 (Asia/Manila): Fix cross-account notification cache leak
+### What I asked for
+Investigate why `joycealvarez967@gmail.com` (`MEMBER`, `is_staff = FALSE` in Supabase `accounts_user`) saw Owner notifications (`New trainer request`, `New training session: Boxing`).
+### What the agent decided and why
+- Found the real bug in `web/notifications-live.js`: `sessionStorage` key `pf-notif-cache-v1` was unscoped by user, never cleared on logout in `web/api.js`, and set `hasLoadedOnce = true` (skipping a fresh `/api/notifications/` read for 15s). Switching accounts in the same browser tab leaked the previous user's cached notifications.
+- Scoped notification cache to `pf-notif-cache-v2:<user>`, validated `cached.scope === activeUserScope()`, removed legacy `pf-notif-cache-v1`, cleared all `pf-notif-cache-*` keys on logout in `web/api.js`, and bumped `notifications-live.js?v=5` in `web/member-home.html`, `web/notifications.html`, and `web/trainers.html`.
+### Decision-log skill
+Every client-side cache (`sessionStorage`/`localStorage`) storing per-user data must be scoped by user identifier and cleared on sign-out.
+
+## 2026-12-16 02:09 (Asia/Manila): Bump Service Worker cache so live site gets latest CSS/JS
+### What I asked for
+Explain why the pushed Health & goals CSS fix (and other UI fixes) still looked unstyled on the live site even after Vercel finished deploying.
+### What the agent decided and why
+- Found root cause in `web/sw.js` line 245: `handleStaticAsset()` matches cached `/pf-system.css` with `{ ignoreSearch: true }`, so bumping `?v=61` never bypassed `profit-assets-v65`.
+- Bumped `ASSETS_CACHE` from `'profit-assets-v65'` to `'profit-assets-v66'` and `PAGES_CACHE` from `'profit-pages-v2'` to `'profit-pages-v3'` in `web/sw.js` so all browsers immediately fetch the updated `pf-system.css`, `notifications-live.js`, `api.js`, and `onboarding.js` after the next deploy.
+### Decision-log skill
+Whenever modifying precached files in `web/` (especially `pf-system.css`, `api.js`, `onboarding.js`, `notifications-live.js`), always bump `ASSETS_CACHE` in `web/sw.js` — query-string `?v=` bumps alone are bypassed by `ignoreSearch: true`.
