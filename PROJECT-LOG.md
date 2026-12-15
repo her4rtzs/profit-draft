@@ -3903,3 +3903,20 @@ Move the Sign-up QR button to the far right of the New enrollment header and mak
 - Styled `#openSignupQrBtn` with `pp-btn pp-btn-primary` (ProFit yellow fill) and added `width:100%` / `flex:1` on the title wrapper / `margin-left:auto` on the button in `web/members.html`.
 ### Decision-log skill
 Give the primary walk-in self-service action (`Sign-up QR`) explicit `margin-left: auto` inside flex card headers so it always sits flush right on desktop.
+
+## 2026-12-15 22:41 (Asia/Manila): Enrollment Summary & mobile-responsive New Enrollment
+### What I asked for
+Add a compact Enrollment Summary (Plan, Duration, Payment Method, Total Amount) before submit and improve mobile responsiveness of `/members#enroll` without changing desktop design.
+### What the agent decided and why
+- Added `#enrollSummary` in `web/members.html` wired live inside `updateEnrollAmount()` in `web/members.js` (`?v=25`) whenever Plan, Payment Method, or "Record the first payment now" changes.
+- Added mobile-only rules (`@media (max-width: 640px)`) in `web/pf-system.css` (`?v=58`) to stack the Enroll header + full-width **Sign-up QR** button, single-column form inputs, `2×2` plan and summary grids, full-width thumb-friendly buttons, and compact top tabs. Desktop layout untouched.
+### Decision-log skill
+Keep mobile layout fixes strictly inside `@media (max-width: 640px)` so verified desktop spacing and alignment never regress.
+
+## 2026-12-15 22:44 (Asia/Manila): Show Enrollment Summary as popup after enroll
+### What I asked for
+Show the Enrollment Summary as a popup modal right after enrolling a member.
+### What the agent decided and why
+- Removed the inline `#enrollSummary` block from `web/members.html` and upgraded `showTempPassword()` in `web/members.js` (`?v=26`) to display a single **Enrollment Summary** modal containing Plan, Duration, Payment Method, Total Amount, and the one-time temporary password.
+### Decision-log skill
+Combine post-submit confirmation details and one-time credentials into a single popup instead of stacking two dialogs or repeating the summary inline.

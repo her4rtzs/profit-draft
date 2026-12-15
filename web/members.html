@@ -31,7 +31,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="ProFit">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <link rel="stylesheet" href="pf-system.css?v=57">
+  <link rel="stylesheet" href="pf-system.css?v=58">
   <link rel="stylesheet" href="/mobile.css?v=52">
 </head>
 
@@ -203,7 +203,8 @@
 
       <section class="pp-pane" data-pane="enroll">
         <form class="pp-card pp-enroll" id="enrollForm" novalidate>
-          <div class="pp-card-head pp-enroll-head" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;width:100%;">
+          <div class="pp-card-head pp-enroll-head"
+            style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;width:100%;">
             <div style="display:flex;align-items:center;gap:14px;min-width:0;flex:1;">
               <span class="pp-browse-ico is-emerald" aria-hidden="true"><i class="fa-solid fa-user-plus"></i></span>
               <div>
@@ -211,7 +212,8 @@
                 <p>Creates the member record and, if you choose, records the first payment.</p>
               </div>
             </div>
-            <button type="button" class="pp-btn pp-btn-primary" id="openSignupQrBtn" style="flex:none;white-space:nowrap;margin-left:auto;font-weight:700;">
+            <button type="button" class="pp-btn pp-btn-primary" id="openSignupQrBtn"
+              style="flex:none;white-space:nowrap;margin-left:auto;font-weight:700;">
               <i class="fa-solid fa-qrcode" aria-hidden="true"></i>
               <span>Sign-up QR</span>
             </button>
@@ -326,7 +328,49 @@
           copyBtn.innerHTML = '<i class="fa-solid fa-check" aria-hidden="true"></i> Copied';
           setTimeout(() => { copyBtn.innerHTML = old; }, 1600);
         });
-        printBtn?.addEventListener("click", () => window.print());
+        printBtn?.addEventListener("click", () => {
+          const canvas = box?.querySelector("canvas");
+          const imgEl = box?.querySelector("img");
+          let qrSrc = "";
+          if (canvas && typeof canvas.toDataURL === "function") {
+            qrSrc = canvas.toDataURL("image/png");
+          } else if (imgEl && imgEl.src) {
+            qrSrc = imgEl.src;
+          }
+          if (!qrSrc) {
+            alert("QR code is still loading. Please try again in a second.");
+            return;
+          }
+          const win = window.open("", "_blank", "width=600,height=720");
+          if (!win) {
+            window.print();
+            return;
+          }
+          const escUrl = signupUrl.replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+          win.document.open();
+          win.document.write(`<!doctype html><html lang="en"><head><meta charset="utf-8"><title>ProFit Member Sign-up QR</title><style>
+            @page { size: portrait; margin: 18mm; }
+            body { margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; color: #0B1530; background: #fff; display: grid; place-items: center; min-height: 90vh; }
+            .poster { text-align: center; max-width: 420px; width: 100%; padding: 28px 24px; border: 2px solid #0B1530; border-radius: 20px; }
+            .brand { display: inline-block; padding: 5px 14px; border-radius: 999px; background: #F5C518; color: #0B1530; font-weight: 800; font-size: 13px; letter-spacing: .04em; text-transform: uppercase; margin-bottom: 12px; }
+            h1 { margin: 0 0 8px; font-size: 26px; font-weight: 800; }
+            p { margin: 0 0 20px; font-size: 14px; line-height: 1.5; color: #334155; }
+            .qr { display: inline-block; padding: 14px; border: 1px solid #cbd5e1; border-radius: 16px; background: #fff; }
+            .qr img { display: block; width: 260px; height: 260px; }
+            .url { margin-top: 16px; font-size: 12.5px; color: #475569; word-break: break-all; }
+            @media print { .poster { border-color: #0B1530; -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
+          </style></head><body>
+            <div class="poster">
+              <div class="brand">ProFit · Functional Fitness Gym</div>
+              <h1>Scan to Sign Up</h1>
+              <p>Open your phone camera and scan this QR code to create your ProFit Member account.</p>
+              <div class="qr"><img src="${qrSrc}" alt="ProFit Member Sign-up QR code"></div>
+              <div class="url">${escUrl}</div>
+            </div>
+            <script>window.addEventListener("load", () => { setTimeout(() => { window.print(); }, 150); });<\/script>
+          </body></html>`);
+          win.document.close();
+        });
       })();
   </script>
 
@@ -334,7 +378,7 @@
   <script src="sidebar.js?v=21"></script>
   <script src="data.js?v=5"></script>
   <script src="pf-common.js"></script>
-  <script src="members.js?v=24"></script>
+  <script src="members.js?v=26"></script>
   <script src="portal-fx.js?v=2"></script>
   <script src="change-password.js?v=4" defer></script>
   <script src="notifications-live.js?v=2" defer></script>

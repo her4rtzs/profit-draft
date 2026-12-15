@@ -6713,6 +6713,65 @@ html body[data-page="members"] .pp-enroll .req {
   color: #F5C518 !important;
 }
 
+/* Compact Enrollment Summary card */
+html body[data-page="members"] .pp-enroll-summary {
+  margin: 0 0 18px;
+  padding: 16px 18px;
+  border-radius: 14px;
+  border: 1px solid var(--border, rgba(255, 255, 255, 0.1));
+  background: rgba(255, 255, 255, 0.03);
+  display: grid;
+  gap: 12px;
+}
+
+html body[data-page="members"] .pp-enroll-sum-title {
+  font-size: 11.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #F5C518;
+}
+
+html body[data-page="members"] .pp-enroll-sum-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  align-items: end;
+}
+
+html body[data-page="members"] .pp-enroll-sum-item {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+html body[data-page="members"] .pp-enroll-sum-item span {
+  font-size: 12px;
+  color: var(--muted, #94a3b8);
+}
+
+html body[data-page="members"] .pp-enroll-sum-item strong {
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--text, #f8fafc);
+}
+
+html body[data-page="members"] .pp-enroll-sum-item.is-total strong {
+  font-size: 18px;
+  font-weight: 800;
+  color: #F5C518;
+}
+
+body:not(.dark) .pp-enroll-summary {
+  background: #F8FAFC !important;
+  border-color: #E2E8F0 !important;
+}
+
+body:not(.dark) .pp-enroll-sum-item.is-total strong,
+body:not(.dark) .pp-enroll-sum-title {
+  color: #a16207 !important;
+}
+
 @media (max-width: 640px) {
 
   html body[data-page="members"] .pp-enroll,
@@ -6720,8 +6779,58 @@ html body[data-page="members"] .pp-enroll .req {
     padding: 18px 16px !important;
   }
 
+  html body[data-page="members"] .pp-enroll .pp-enroll-head {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 12px !important;
+  }
+
+  html body[data-page="members"] .pp-enroll .pp-enroll-head > div {
+    align-items: flex-start !important;
+  }
+
+  html body[data-page="members"] #openSignupQrBtn {
+    width: 100% !important;
+    margin-left: 0 !important;
+    justify-content: center !important;
+    min-height: 44px;
+  }
+
   html body[data-page="members"] .pp-form-grid,
   html body[data-page="members"] .pp-enroll .pp-form-grid {
+    grid-template-columns: 1fr !important;
     gap: 12px !important;
+  }
+
+  html body[data-page="members"] .pp-enroll .pp-plan-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+  }
+
+  html body[data-page="members"] .pp-enroll-sum-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px 14px !important;
+  }
+
+  html body[data-page="members"] .pp-enroll .pp-actions {
+    flex-direction: column-reverse !important;
+    align-items: stretch !important;
+    padding-bottom: 12px;
+  }
+
+  html body[data-page="members"] .pp-enroll .pp-actions .pp-btn {
+    width: 100% !important;
+    min-height: 46px;
+    justify-content: center !important;
+  }
+
+  html body[data-page="members"] .pp-page-tabs .pp-page-tab {
+    padding: 10px 8px !important;
+    min-width: 0;
+  }
+
+  html body[data-page="members"] .pp-page-tabs .pp-tab-lbl {
+    font-size: 11.5px !important;
+    line-height: 1.2;
   }
 }

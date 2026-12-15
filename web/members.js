@@ -114,12 +114,25 @@
     });
     return { payment: { amount: p.amount_centavos / 100 }, end: fresh.end };
   }
-  // Shows the one-time temporary password. The server never returns it again.
-  function showTempPassword(name, email, password) {
+  // Shows the post-enroll Enrollment Summary popup with the one-time temporary password.
+  function showTempPassword(name, email, password, summary = null) {
+    const sumHtml = summary
+      ? `<div class="pp-enroll-summary" style="margin:0 0 14px;">
+          <div class="pp-enroll-sum-title">Enrollment Summary</div>
+          <div class="pp-enroll-sum-grid" style="grid-template-columns:1fr 1fr;">
+            <div class="pp-enroll-sum-item"><span>Membership Plan</span><strong>${esc(summary.planLabel)}</strong></div>
+            <div class="pp-enroll-sum-item"><span>Duration</span><strong>${esc(summary.duration)}</strong></div>
+            <div class="pp-enroll-sum-item"><span>Payment Method</span><strong>${esc(summary.method)}</strong></div>
+            <div class="pp-enroll-sum-item is-total"><span>Total Amount</span><strong>${esc(summary.total)}</strong></div>
+          </div>
+        </div>`
+      : "";
     modal({
-      title: "Member created", confirmText: "Done", cancelText: "Close",
-      body: `<p class="pp-muted">${esc(name)} can sign in with <strong>${esc(email)}</strong> and this temporary password. Write it down now; it is not shown again.</p>
-        <p><code style="font-size:1.1rem;user-select:all">${esc(password)}</code></p>`
+      title: summary ? "Enrollment Summary" : "Member created",
+      confirmText: "Done",
+      cancelText: "Close",
+      body: `${sumHtml}<p class="pp-muted">${esc(name)} can sign in with <strong>${esc(email)}</strong> and this temporary password. Write it down now; it is not shown again.</p>
+        <p style="margin-top:8px"><code style="font-size:1.1rem;user-select:all">${esc(password)}</code></p>`
     });
   }
 
@@ -812,8 +825,17 @@
   }
   function updateEnrollAmount() {
     const key = document.querySelector('input[name="ePlan"]:checked')?.value || PLAN_KEYS[0];
-    $("eAmount").value = money(PLANS[key].price);
+    const plan = PLANS[key];
+    const amountText = money(plan.price);
+    $("eAmount").value = amountText;
     document.querySelectorAll(".pp-plan-card").forEach(card => card.classList.toggle("selected", card.querySelector("input").checked));
+    const sumPlan = $("sumPlan"), sumDuration = $("sumDuration"), sumMethod = $("sumMethod"), sumTotal = $("sumTotal");
+    if (sumPlan) sumPlan.textContent = plan.label;
+    if (sumDuration) sumDuration.textContent = `${plan.days} day${plan.days === 1 ? "" : "s"}`;
+    const recordOn = $("eRecord") ? $("eRecord").checked : true;
+    const methodLabel = $("eMethod")?.value || "Cash";
+    if (sumMethod) sumMethod.textContent = recordOn ? methodLabel : "Not recorded yet";
+    if (sumTotal) sumTotal.textContent = recordOn ? amountText : "₱0";
   }
   function buildEnroll() {
     $("ePlans").innerHTML = PLAN_KEYS.map(k => `
@@ -1087,11 +1109,18 @@
           recordPayment: record,
           confirmDuplicatePhone
         });
+        const planInfo = PLANS[plan] || PLANS[PLAN_KEYS[0]];
+        const enrollSummary = {
+          planLabel: planInfo.label,
+          duration: `${planInfo.days} day${planInfo.days === 1 ? "" : "s"}`,
+          method: record ? method : "Not recorded yet",
+          total: record ? money(planInfo.price) : "₱0",
+        };
         form.reset();
         fillEnrollDefaults();
         toast(`${name} is enrolled${m ? ` as ${m.id}` : ""}.`);
         if (m) openDetail(m.id);
-        showTempPassword(name, email, password);
+        showTempPassword(name, email, password, enrollSummary);
       } catch (err) {
         if (!confirmDuplicatePhone && err.status === 409 && err.payload?.code === "duplicate_phone") {
           const matches = Array.isArray(err.payload.matches) ? err.payload.matches : [];
@@ -1122,7 +1151,7 @@
   };
   $("enrollForm").addEventListener("change", e => {
     if (e.target.name === "ePlan") updateEnrollAmount();
-    if (e.target.id === "eMethod" || e.target.id === "eRecord") syncEnrollMethod();
+    if (e.target.id === "eMethod" || e.target.id === "eRecord") { syncEnrollMethod(); updateEnrollAmount(); }
   });
   $("enrollForm").addEventListener("reset", () => setTimeout(() => { fillEnrollDefaults(); syncEnrollMethod(); }, 0));
   syncEnrollMethod();
