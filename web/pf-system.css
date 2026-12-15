@@ -6834,3 +6834,49 @@ body:not(.dark) .pp-enroll-sum-title {
     line-height: 1.2;
   }
 }
+
+/* Health & goals card: crisp checkbox size everywhere + compact mobile layout */
+html body[data-page="member-home"] .mb-hg-item input[type="checkbox"] {
+  width: 18px !important;
+  height: 18px !important;
+  min-width: 18px !important;
+  min-height: 18px !important;
+  flex: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  accent-color: #F5C518 !important;
+  cursor: pointer;
+}
+
+html body[data-page="member-home"] .mb-hg-item label {
+  display: flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+  min-height: 36px;
+  cursor: pointer;
+}
+
+@media (max-width: 640px) {
+  html body[data-page="member-home"] .mb-hg-metrics {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+  }
+
+  html body[data-page="member-home"] .mb-hg-stat {
+    padding: 12px 13px !important;
+  }
+
+  html body[data-page="member-home"] .mb-hg-stat:nth-child(2) {
+    grid-column: 1 / -1 !important;
+  }
+
+  html body[data-page="member-home"] .mb-hg-goals-col {
+    padding: 12px 13px !important;
+  }
+
+  html body[data-page="member-home"] .mb-hg-goal-list {
+    display: grid !important;
+    gap: 4px !important;
+  }
+}

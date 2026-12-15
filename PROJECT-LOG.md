@@ -3920,3 +3920,12 @@ Show the Enrollment Summary as a popup modal right after enrolling a member.
 - Removed the inline `#enrollSummary` block from `web/members.html` and upgraded `showTempPassword()` in `web/members.js` (`?v=26`) to display a single **Enrollment Summary** modal containing Plan, Duration, Payment Method, Total Amount, and the one-time temporary password.
 ### Decision-log skill
 Combine post-submit confirmation details and one-time credentials into a single popup instead of stacking two dialogs or repeating the summary inline.
+
+## 2026-12-15 22:50 (Asia/Manila): Fix Health & goals mobile responsiveness on Member dashboard
+### What I asked for
+Fix the mobile responsiveness of the Health & goals card on `/dashboard#overview`.
+### What the agent decided and why
+- Forced `.mb-hg-item input[type="checkbox"]` to crisp `18px × 18px` with ProFit yellow `accent-color: #F5C518` (stops generic `input` rules from rendering giant grey squares).
+- On phones (`<= 640px`), arranged `.mb-hg-metrics` as a compact `2`-column grid (`BMI` + `TARGET DATE` side-by-side, `WEIGHT GOAL` full-width below) with tighter padding in `web/pf-system.css` and bumped `pf-system.css?v=59` in `web/member-home.html`.
+### Decision-log skill
+Always pin checkbox dimensions (`width`, `height`, `min-width`, `min-height`) when a portal stylesheet sets broad `input` sizing rules.
