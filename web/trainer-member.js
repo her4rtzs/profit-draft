@@ -62,41 +62,54 @@
 
   function feedbackSectionHtml(t) {
     if (!t) return "";
+    const myExisting = feedbackItems.find(f => f.direction === "member_to_trainer");
+    if (selectedRating === 0 && myExisting && myExisting.rating) {
+      selectedRating = Number(myExisting.rating) || 0;
+    }
     const stars = [1, 2, 3, 4, 5].map(n =>
       `<button type="button" data-fb-star="${n}" aria-label="Rate ${n} star${n > 1 ? "s" : ""}" style="background:none;border:none;font-size:22px;line-height:1;cursor:pointer;padding:2px 4px;color:${n <= selectedRating ? "#F5C518" : "rgba(255,255,255,.28)"}">${n <= selectedRating ? "★" : "☆"}</button>`
     ).join("");
-    const listHtml = feedbackItems.length
-      ? feedbackItems.slice(0, 6).map(f => {
-          const isFromMember = f.direction === "member_to_trainer";
-          const st = f.rating ? `<span style="color:#F5C518;margin-left:6px">${"★".repeat(f.rating)}${"☆".repeat(5 - f.rating)}</span>` : "";
-          const dt = f.created_at ? new Date(f.created_at).toLocaleDateString("en-PH", { month: "short", day: "numeric" }) : "";
-          return `<div style="padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.03);">
+    const dedupedItems = [];
+    let seenMine = false;
+    for (const f of feedbackItems) {
+      if (f.direction === "member_to_trainer") {
+        if (seenMine) continue;
+        seenMine = true;
+      }
+      dedupedItems.push(f);
+    }
+    const listHtml = dedupedItems.length
+      ? dedupedItems.slice(0, 6).map(f => {
+        const isFromMember = f.direction === "member_to_trainer";
+        const st = f.rating ? `<span style="color:#F5C518;margin-left:6px">${"★".repeat(f.rating)}${"☆".repeat(5 - f.rating)}</span>` : "";
+        const dt = f.created_at ? new Date(f.created_at).toLocaleDateString("en-PH", { month: "short", day: "numeric" }) : "";
+        return `<div style="padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.03);">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:3px;font-size:12px;">
-              <strong>${isFromMember ? "Sent by you" : `From ${esc(f.trainer_name || "your trainer")}`}${st}</strong>
+              <strong>${isFromMember ? "Your rating" : `From ${esc(f.trainer_name || "your trainer")}`}${st}</strong>
               <span style="opacity:.65;">${esc(dt)}</span>
             </div>
             <div style="font-size:13px;opacity:.92;white-space:pre-wrap;">${esc(f.comment)}</div>
           </div>`;
-        }).join("")
+      }).join("")
       : `<p style="margin:0;font-size:12.5px;opacity:.68;">No feedback yet. Share how your training is going.</p>`;
-    return `<div class="mt-section" id="trainerFeedbackSection">
+    return `<div class="mt-section" id="trainerFeedbackSection" style="display:grid;gap:12px;">
       <div class="mt-section-head">
         <div>
           <h4>Feedback</h4>
           <small>Rate ${esc(t.name)} or read workout notes from your trainer</small>
         </div>
       </div>
-      <form class="ann-form" id="trainerFeedbackForm" novalidate style="margin-bottom:10px;">
-        <div class="ann-field">
-          <label for="trainerFbComment">Rate your trainer</label>
-          <div style="display:flex;align-items:center;gap:2px;margin-bottom:6px;" role="group" aria-label="Star rating">${stars}</div>
-          <textarea id="trainerFbComment" rows="2" maxlength="1000" placeholder="Share what's working or what you'd like to focus on..."></textarea>
+      <form id="trainerFeedbackForm" novalidate style="display:grid;gap:10px;width:100%;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+          <label for="trainerFbComment" style="font-size:12.5px;font-weight:700;opacity:.9;">${myExisting ? "Update your rating" : "Rate your trainer"}</label>
+          <div style="display:flex;align-items:center;gap:2px;" role="group" aria-label="Star rating">${stars}</div>
         </div>
-        <div class="mt-btn-row">
-          <button class="mt-btn-primary" type="submit">Send feedback</button>
+        <textarea id="trainerFbComment" rows="3" maxlength="1000" placeholder="Share what's working or what you'd like to focus on..." style="width:100%;box-sizing:border-box;padding:12px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.14);background:rgba(10,14,23,.55);color:inherit;font:inherit;font-size:13.5px;line-height:1.45;resize:vertical;">${esc(myExisting ? myExisting.comment : "")}</textarea>
+        <div style="display:flex;justify-content:flex-end;">
+          <button class="mt-btn-primary" type="submit">${myExisting ? "Update rating" : "Send feedback"}</button>
         </div>
       </form>
-      <div style="display:grid;gap:8px;">${listHtml}</div>
+      <div style="display:grid;gap:8px;padding-top:4px;border-top:1px solid rgba(255,255,255,.08);">${listHtml}</div>
     </div>`;
   }
 
@@ -118,6 +131,8 @@
                  ${o._matched ? `<span style="font-size:10px;font-weight:800;padding:2px 6px;border-radius:999px;background:#F5C518;color:#0B1530;flex:none;">Match</span>` : ""}
                </div>
                <small style="font-size:11.5px;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(o.specialization || "Personal Trainer")}</small>
+               ${o.rating_count ? `<small style="font-size:11.5px;color:#F5C518;font-weight:700;">★ ${esc(o.rating_avg)} <span style="opacity:.7;color:inherit;font-weight:500;">(${o.rating_count} review${o.rating_count === 1 ? "" : "s"})</span></small>` : `<small style="font-size:11px;opacity:.55;">No ratings yet</small>`}
+               ${Array.isArray(o.recent_reviews) && o.recent_reviews.length ? `<small style="font-size:11px;opacity:.78;font-style:italic;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">“${esc(o.recent_reviews[0].comment)}”</small>` : ""}
              </button>`).join("")}
            </div>
          </div>`

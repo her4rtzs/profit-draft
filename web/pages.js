@@ -501,6 +501,11 @@
 
         const studentChk = $("#payStudent");
         const effectivePrice = key => {
+            if (window.ADDONS && window.ADDONS[key]) {
+                const a = window.ADDONS[key];
+                if (studentChk?.checked && a.studentPrice != null && a.studentPrice > 0) return a.studentPrice;
+                return a.price;
+            }
             const p = window.PLANS ? window.PLANS[key] : null;
             if (!p) return planPrice(key);
             if (studentChk?.checked && p.studentPrice != null && p.studentPrice > 0) return p.studentPrice;
@@ -510,11 +515,19 @@
             if (!planSel) return;
             const cur = planSel.value;
             const keys = window.PLANS ? Object.keys(window.PLANS).filter(k => k !== "other") : ["daily", "monthly", "quarterly", "annual"];
-            planSel.innerHTML = keys.map(k => {
+            const planGroup = `<optgroup label="Membership Plans">${keys.map(k => {
                 const p = window.PLANS[k];
                 return `<option value="${k}">${esc(p.label)} – ${peso(effectivePrice(k))}</option>`;
-            }).join("");
-            if (cur && keys.includes(cur)) planSel.value = cur;
+            }).join("")}</optgroup>`;
+            const addonKeys = window.ADDONS ? Object.keys(window.ADDONS) : [];
+            const addonGroup = addonKeys.length
+                ? `<optgroup label="Registration Fee &amp; Coaching Add-ons">${addonKeys.map(k => {
+                    const a = window.ADDONS[k];
+                    return `<option value="${k}">${esc(a.label)} – ${peso(effectivePrice(k))}</option>`;
+                }).join("")}</optgroup>`
+                : "";
+            planSel.innerHTML = planGroup + addonGroup;
+            if (cur && (keys.includes(cur) || addonKeys.includes(cur))) planSel.value = cur;
         };
         const syncAmount = () => {
             if (!amount || !planSel) return;

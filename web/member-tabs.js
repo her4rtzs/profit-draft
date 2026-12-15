@@ -1751,6 +1751,8 @@
                   ${o._matched ? `<span style="font-size:10px;font-weight:800;padding:2px 8px;border-radius:999px;background:#F5C518;color:#0B1530;">Match</span>` : ""}
                 </div>
                 <small style="opacity:.78;">${esc(o.specialization || "Personal Trainer")}</small>
+                ${o.rating_count ? `<small style="font-size:11.5px;color:#F5C518;font-weight:700;">★ ${esc(o.rating_avg)} <span style="opacity:.72;color:var(--text,#f8fafc);font-weight:500;">(${o.rating_count} review${o.rating_count === 1 ? "" : "s"})</span></small>` : `<small style="font-size:11px;opacity:.55;">No ratings yet</small>`}
+                ${Array.isArray(o.recent_reviews) && o.recent_reviews.length ? `<small style="font-size:11.5px;opacity:.8;font-style:italic;">“${esc(o.recent_reviews[0].comment)}”</small>` : ""}
               </button>`).join("") : `<p class="pp-muted" style="margin:0;">All trainers are currently full. You can still submit a general request below.</p>`}
             </div>
             <form id="schedTrReqForm" style="display:grid;gap:10px;padding-top:6px;border-top:1px solid rgba(255,255,255,.1);">

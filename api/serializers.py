@@ -30,7 +30,11 @@ class AttendanceSerializer(serializers.ModelSerializer):
 
 # --- Phase 1: staff member management and check-in --------------------------
 
-PLAN_CHOICES = ["daily", "monthly", "quarterly", "annual", "other"]
+PLAN_CHOICES = [
+    "daily", "monthly", "quarterly", "annual", "other",
+    "registration_fee", "coaching_session", "coaching_monthly",
+    "boxing_session", "boxing_10", "treadmill_monthly",
+]
 
 
 class StaffMemberSerializer(serializers.ModelSerializer):

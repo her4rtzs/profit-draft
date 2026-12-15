@@ -66,7 +66,7 @@
   const refreshFromServer = async () => {
     if (!(await DB.sync(false))) throw new Error("Saved, but the list could not be refreshed. Reload the page.");
   };
-  async function createMember({ name, email, phone = "", address = "", plan, method, referenceNumber = "", start = today(), recordPayment = true, isStudent = false, confirmDuplicatePhone = false }) {
+  async function createMember({ name, email, phone = "", address = "", plan, method, referenceNumber = "", start = today(), recordPayment = true, isStudent = false, includeRegFee = false, confirmDuplicatePhone = false }) {
     if (!PLANS[plan]) throw new Error("This plan is no longer available. Choose another plan.");
     const methodCode = METHOD_CODE[method] || "CASH";
     const cleanedRef = String(referenceNumber || "").trim();
@@ -84,6 +84,11 @@
       const payPayload = { member_id: created.id, plan, method: methodCode, is_student: Boolean(isStudent) };
       if (methodCode === "GCASH") payPayload.reference_number = cleanedRef;
       await ProFitAPI.post("/staff/payments/", payPayload);
+      if (includeRegFee) {
+        const regPayload = { member_id: created.id, plan: "registration_fee", method: methodCode, is_student: Boolean(isStudent) };
+        if (methodCode === "GCASH") regPayload.reference_number = cleanedRef;
+        await ProFitAPI.post("/staff/payments/", regPayload);
+      }
     }
     await refreshFromServer();
     const m = DB.members.find(x => x.serverId === created.id);
@@ -829,11 +834,23 @@
     }
     return planObj ? planObj.price : 0;
   }
+  function regFeeAmount(isStudent) {
+    const rf = window.ADDONS && window.ADDONS.registration_fee;
+    if (!rf) return 300;
+    if (isStudent && rf.studentPrice != null && rf.studentPrice > 0) return rf.studentPrice;
+    return rf.price || 300;
+  }
   function updateEnrollAmount() {
     const key = document.querySelector('input[name="ePlan"]:checked')?.value || PLAN_KEYS[0];
     const plan = PLANS[key];
     const isStudent = Boolean($("eStudent")?.checked);
-    const amountText = money(planEffectivePrice(plan, isStudent));
+    const addReg = Boolean($("eRegFee")?.checked);
+    const curReg = regFeeAmount(isStudent);
+    const regAmt = addReg ? curReg : 0;
+    const regLbl = $("eRegFeeLabel");
+    if (regLbl) regLbl.textContent = `Include Registration Fee (${money(curReg)} one-time)`;
+    const baseAmt = planEffectivePrice(plan, isStudent);
+    const amountText = money(baseAmt + regAmt);
     $("eAmount").value = amountText;
     document.querySelectorAll(".pp-plan-card").forEach(card => {
       const inp = card.querySelector("input");
@@ -844,7 +861,7 @@
       }
     });
     const sumPlan = $("sumPlan"), sumDuration = $("sumDuration"), sumMethod = $("sumMethod"), sumTotal = $("sumTotal");
-    if (sumPlan) sumPlan.textContent = plan.label + (isStudent ? " (Student)" : "");
+    if (sumPlan) sumPlan.textContent = plan.label + (isStudent ? " (Student)" : "") + (addReg ? " + Reg Fee" : "");
     if (sumDuration) sumDuration.textContent = `${plan.days} day${plan.days === 1 ? "" : "s"}`;
     const recordOn = $("eRecord") ? $("eRecord").checked : true;
     const methodLabel = $("eMethod")?.value || "Cash";
@@ -1097,6 +1114,7 @@
     const plan = document.querySelector('input[name="ePlan"]:checked')?.value;
     const record = $("eRecord").checked;
     const isStudent = Boolean($("eStudent")?.checked);
+    const includeRegFee = Boolean($("eRegFee")?.checked);
     const ref = ($("eRef")?.value || "").trim();
     const isGcash = (METHOD_CODE[method] || "CASH") === "GCASH";
     let ok = true;
@@ -1123,14 +1141,16 @@
           start: parseISO(start),
           recordPayment: record,
           isStudent,
+          includeRegFee,
           confirmDuplicatePhone
         });
         const planInfo = PLANS[plan] || PLANS[PLAN_KEYS[0]];
+        const totalPesos = planEffectivePrice(planInfo, isStudent) + (includeRegFee ? regFeeAmount(isStudent) : 0);
         const enrollSummary = {
-          planLabel: planInfo.label + (isStudent ? " (Student)" : ""),
+          planLabel: planInfo.label + (isStudent ? " (Student)" : "") + (includeRegFee ? " + Reg Fee" : ""),
           duration: `${planInfo.days} day${planInfo.days === 1 ? "" : "s"}`,
           method: record ? method : "Not recorded yet",
-          total: record ? money(planEffectivePrice(planInfo, isStudent)) : "₱0",
+          total: record ? money(totalPesos) : "₱0",
         };
         form.reset();
         fillEnrollDefaults();
@@ -1167,7 +1187,7 @@
   };
   $("enrollForm").addEventListener("change", e => {
     if (e.target.name === "ePlan") updateEnrollAmount();
-    if (e.target.id === "eMethod" || e.target.id === "eRecord" || e.target.id === "eStudent") { syncEnrollMethod(); updateEnrollAmount(); }
+    if (e.target.id === "eMethod" || e.target.id === "eRecord" || e.target.id === "eStudent" || e.target.id === "eRegFee") { syncEnrollMethod(); updateEnrollAmount(); }
   });
   $("enrollForm").addEventListener("reset", () => setTimeout(() => { fillEnrollDefaults(); syncEnrollMethod(); }, 0));
   syncEnrollMethod();

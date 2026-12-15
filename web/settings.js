@@ -8,11 +8,61 @@
   };
 
   const notice = $("settingsNotice");
+  let noticeTimer = 0;
+  let noticeHideTimer = 0;
+  const hideNotice = () => {
+    if (!notice || notice.hidden) return;
+    clearTimeout(noticeTimer);
+    clearTimeout(noticeHideTimer);
+    notice.classList.add("is-leaving");
+    noticeHideTimer = setTimeout(() => {
+      notice.hidden = true;
+      notice.classList.remove("is-leaving");
+    }, 210);
+  };
+  const scheduleNoticeHide = ms => {
+    clearTimeout(noticeTimer);
+    noticeTimer = setTimeout(hideNotice, ms);
+  };
+  notice?.addEventListener("mouseenter", () => clearTimeout(noticeTimer));
+  notice?.addEventListener("mouseleave", () => {
+    if (notice && !notice.hidden && !notice.classList.contains("is-leaving")) {
+      scheduleNoticeHide(2400);
+    }
+  });
   const flash = (msg, isErr) => {
     if (!notice) return;
-    notice.hidden = false;
-    notice.textContent = msg;
+    clearTimeout(noticeTimer);
+    clearTimeout(noticeHideTimer);
+    notice.classList.remove("is-leaving");
     notice.classList.toggle("error", !!isErr);
+    notice.setAttribute("role", isErr ? "alert" : "status");
+    notice.innerHTML = "";
+
+    const ico = document.createElement("span");
+    ico.className = "st-notice-ico";
+    ico.setAttribute("aria-hidden", "true");
+    ico.innerHTML = isErr
+      ? '<i class="fa-solid fa-circle-exclamation"></i>'
+      : '<i class="fa-solid fa-circle-check"></i>';
+
+    const copy = document.createElement("span");
+    copy.className = "st-notice-msg";
+    copy.textContent = msg;
+
+    const closeBtn = document.createElement("button");
+    closeBtn.type = "button";
+    closeBtn.className = "st-notice-close";
+    closeBtn.setAttribute("aria-label", "Dismiss notification");
+    closeBtn.innerHTML = "&times;";
+    closeBtn.addEventListener("click", hideNotice);
+
+    notice.append(ico, copy, closeBtn);
+    notice.hidden = false;
+    notice.style.animation = "none";
+    void notice.offsetWidth;
+    notice.style.animation = "";
+    scheduleNoticeHide(isErr ? 5500 : 4200);
   };
 
   // ---- Dark Mode toggle ----
@@ -230,7 +280,31 @@
       btn.setAttribute("aria-expanded", String(open));
     });
   };
-  wireDrawer(pricesToggle, pricesDrawer);
+  // Subscription Prices uses the exact same in-page view as Help & Support (keeps sidebar & top bar)
+  const openPricesView = () => {
+    if (!pricesDrawer) return;
+    if (stShell && stShell.parentElement && pricesDrawer.parentElement !== stShell.parentElement) {
+      stShell.parentElement.appendChild(pricesDrawer);
+    }
+    if (helpView) helpView.hidden = true;
+    const archView = $("stArchiveView");
+    if (archView) archView.hidden = true;
+    if (stShell) stShell.hidden = true;
+    pricesDrawer.hidden = false;
+    pricesToggle?.setAttribute("aria-expanded", "true");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+  const closePricesView = () => {
+    if (!pricesDrawer) return;
+    pricesDrawer.hidden = true;
+    pricesToggle?.setAttribute("aria-expanded", "false");
+    if (stShell) stShell.hidden = false;
+  };
+  pricesToggle?.addEventListener("click", openPricesView);
+  $("stPricesClose")?.addEventListener("click", closePricesView);
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape" && pricesDrawer && !pricesDrawer.hidden) closePricesView();
+  });
   wireDrawer(gymToggle, gymDrawer);
   wireDrawer(qrToggle, qrDrawer);
 
@@ -238,6 +312,30 @@
     if (pricesToggle) pricesToggle.hidden = false;
     if (gymToggle) gymToggle.hidden = false;
     if (qrToggle) qrToggle.hidden = false;
+  };
+
+  const paintAddonInputs = addons => {
+    if (!addons) return;
+    const setA = (id, key) => {
+      const el = $(id);
+      if (el && addons[key] && addons[key].price != null) el.value = String(addons[key].price);
+    };
+    const setSA = (id, key) => {
+      const el = $(id);
+      if (el && addons[key]) el.value = addons[key].student_price != null ? String(addons[key].student_price) : "";
+    };
+    setA("addonRegFee", "registration_fee");
+    setA("addonCoachSess", "coaching_session");
+    setA("addonCoachMo", "coaching_monthly");
+    setA("addonBoxSess", "boxing_session");
+    setA("addonBox10", "boxing_10");
+    setA("addonTreadmill", "treadmill_monthly");
+    setSA("studentAddonRegFee", "registration_fee");
+    setSA("studentAddonCoachSess", "coaching_session");
+    setSA("studentAddonCoachMo", "coaching_monthly");
+    setSA("studentAddonBoxSess", "boxing_session");
+    setSA("studentAddonBox10", "boxing_10");
+    setSA("studentAddonTreadmill", "treadmill_monthly");
   };
 
   const paintPlanInputs = plans => {
@@ -383,6 +481,7 @@
       if (res && res.plans) {
         revealOwnerControls();
         paintPlanInputs(res.plans);
+        if (res.addons) paintAddonInputs(res.addons);
         broadcastPlanUpdate(res.plans);
       }
     } catch {
@@ -418,7 +517,24 @@
       flash("Enter valid whole-peso amounts between 1 and 500,000.", true);
       return;
     }
-    if (Object.values(studentPayload).some(v => v !== null && (!Number.isFinite(v) || v < 1 || v > 500000))) {
+    const addonsPayload = {
+      registration_fee: readOpt("addonRegFee"),
+      coaching_session: readOpt("addonCoachSess"),
+      coaching_monthly: readOpt("addonCoachMo"),
+      boxing_session: readOpt("addonBoxSess"),
+      boxing_10: readOpt("addonBox10"),
+      treadmill_monthly: readOpt("addonTreadmill"),
+    };
+    const studentAddonsPayload = {
+      registration_fee: readOpt("studentAddonRegFee"),
+      coaching_session: readOpt("studentAddonCoachSess"),
+      coaching_monthly: readOpt("studentAddonCoachMo"),
+      boxing_session: readOpt("studentAddonBoxSess"),
+      boxing_10: readOpt("studentAddonBox10"),
+      treadmill_monthly: readOpt("studentAddonTreadmill"),
+    };
+    if (Object.values(studentPayload).some(v => v !== null && (!Number.isFinite(v) || v < 1 || v > 500000))
+      || Object.values(studentAddonsPayload).some(v => v !== null && (!Number.isFinite(v) || v < 1 || v > 500000))) {
       flash("Student prices must be blank or whole-peso amounts between 1 and 500,000.", true);
       return;
     }
@@ -427,9 +543,13 @@
       saveBtn.textContent = "Saving...";
     }
     try {
-      const res = await window.ProFitAPI.patch("/staff/plans/", { plans: payload, student_prices: studentPayload });
+      const res = await window.ProFitAPI.patch("/staff/plans/", { plans: payload, student_prices: studentPayload, addons: addonsPayload, student_addons: studentAddonsPayload });
       if (res && res.plans) {
         paintPlanInputs(res.plans);
+        if (res.addons) {
+          paintAddonInputs(res.addons);
+          try { localStorage.setItem("profit-addon-prices-v1", JSON.stringify(res.addons)); } catch { /* ignore */ }
+        }
         broadcastPlanUpdate(res.plans);
       }
       flash("Subscription prices saved and updated across all pages.", false);
@@ -513,6 +633,75 @@
       }
     }
   });
+
+  // ---- Custom Add-ons & Coaching Rates (ServiceRate CRUD, Owner only) ----
+  const csList = $("customServicesList");
+  const csForm = $("customServiceForm");
+  const escCs = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  async function loadCustomServices() {
+    if (!csList || !isOwnerRole()) return;
+    try {
+      const res = await window.ProFitAPI.get("/staff/services/?include_archived=1", { silent: true });
+      const items = Array.isArray(res?.items) ? res.items : [];
+      if (!items.length) {
+        csList.innerHTML = `<small style="color:var(--muted,#94a3b8);">No custom add-ons yet. Add one below (e.g. Muay Thai Gear, Locker Fee, Nutrition Plan).</small>`;
+        return;
+      }
+      csList.innerHTML = items.map(s => `<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 12px;border-radius:10px;border:1px solid var(--border,rgba(255,255,255,.1));background:rgba(255,255,255,.02);opacity:${s.is_active ? "1" : ".58"};">
+        <div style="min-width:0;">
+          <strong style="font-size:13px;">${escCs(s.name)}</strong>
+          <small style="display:block;font-size:11.5px;color:var(--muted,#94a3b8);">${escCs(s.category || "Coaching")} · &#8369;${Number(s.price).toLocaleString("en-US")}${s.student_price != null ? ` · Student &#8369;${Number(s.student_price).toLocaleString("en-US")}` : ""}${s.is_active ? "" : " · Archived"}</small>
+        </div>
+        <button type="button" class="st-ghost-btn" data-cs-toggle="${s.id}" data-cs-restore="${s.is_active ? "0" : "1"}" style="flex:none;width:auto;white-space:nowrap;min-height:32px;padding:0 12px;font-size:12px;">${s.is_active ? "Archive" : "Restore"}</button>
+      </div>`).join("");
+    } catch {
+      if (csList) csList.innerHTML = `<small style="color:var(--muted,#94a3b8);">Custom add-ons unavailable right now.</small>`;
+    }
+  }
+
+  csList?.addEventListener("click", async e => {
+    const btn = e.target.closest("[data-cs-toggle]");
+    if (!btn) return;
+    btn.disabled = true;
+    try {
+      await window.ProFitAPI.post(`/staff/services/${btn.dataset.csToggle}/archive/`, { restore: btn.dataset.csRestore === "1" });
+      await loadCustomServices();
+      flash(btn.dataset.csRestore === "1" ? "Add-on restored." : "Add-on archived.", false);
+    } catch (err) {
+      flash(err?.message || "Could not update add-on.", true);
+      btn.disabled = false;
+    }
+  });
+
+  csForm?.addEventListener("submit", async e => {
+    e.preventDefault();
+    const name = ($("csName")?.value || "").trim();
+    const category = ($("csCategory")?.value || "Coaching").trim();
+    const price = parseInt($("csPrice")?.value || "", 10);
+    const rawSt = ($("csStudentPrice")?.value || "").trim();
+    const studentPrice = rawSt ? parseInt(rawSt, 10) : null;
+    if (!name) return flash("Enter an add-on name.", true);
+    if (!Number.isFinite(price) || price < 1 || price > 500000) return flash("Enter a valid price.", true);
+    if (studentPrice !== null && (!Number.isFinite(studentPrice) || studentPrice < 1 || studentPrice > 500000)) {
+      return flash("Enter a valid student price or leave it blank.", true);
+    }
+    const addBtn = $("csAddBtn");
+    if (addBtn) { addBtn.disabled = true; addBtn.textContent = "Adding..."; }
+    try {
+      await window.ProFitAPI.post("/staff/services/", { name, category, price, student_price: studentPrice });
+      csForm.reset();
+      if ($("csCategory")) $("csCategory").value = "Coaching";
+      await loadCustomServices();
+      flash("Custom add-on added.", false);
+    } catch (err) {
+      flash(err?.message || "Could not add custom add-on.", true);
+    } finally {
+      if (addBtn) { addBtn.disabled = false; addBtn.textContent = "+ Add"; }
+    }
+  });
+
+  if (pricesToggle) pricesToggle.addEventListener("click", loadCustomServices);
 
   // ---- Sticky section jump-nav scrollspy ----
   const navLinks = [...document.querySelectorAll("#stSideNav a[data-sec]")];

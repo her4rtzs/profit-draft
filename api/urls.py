@@ -18,6 +18,9 @@ from .plans import (
     PublicPlanPricesView,
     StaffGcashQrView,
     StaffPlanPricesView,
+    StaffServiceRateArchiveView,
+    StaffServiceRateDetailView,
+    StaffServiceRateListCreateView,
 )
 from .staff_claims import ClaimApproveView, ClaimRejectView, StaffClaimListView
 from rest_framework.routers import SimpleRouter
@@ -29,6 +32,8 @@ from .trainers import (
     MemberSessionBookView,
     StaffMemberTrainerRemoveView,
     StaffMemberTrainerView,
+    StaffSpecializationArchiveView,
+    StaffSpecializationListCreateView,
     StaffTrainerCandidatesView,
     StaffTrainerDetailView,
     StaffTrainerListView,
@@ -120,6 +125,9 @@ urlpatterns = [
     path("auth/onboarding/consent/", auth.onboarding_consent_api_view, name="auth-onboarding-consent"),
     path("plans/", PublicPlanPricesView.as_view(), name="public-plans"),
     path("staff/plans/", StaffPlanPricesView.as_view(), name="staff-plans"),
+    path("staff/services/", StaffServiceRateListCreateView.as_view(), name="staff-services"),
+    path("staff/services/<int:pk>/", StaffServiceRateDetailView.as_view(), name="staff-service-detail"),
+    path("staff/services/<int:pk>/archive/", StaffServiceRateArchiveView.as_view(), name="staff-service-archive"),
     path("gcash-qr/", PublicGcashQrView.as_view(), name="public-gcash-qr"),
     path("staff/gcash-qr/", StaffGcashQrView.as_view(), name="staff-gcash-qr"),
     path("join/checkout/", JoinCheckoutView.as_view(), name="join-checkout"),
@@ -155,6 +163,8 @@ urlpatterns = [
     path("staff/announcements/<int:pk>/archive/", StaffAnnouncementArchiveView.as_view(), name="staff-announcement-archive"),
     path("staff/trainers/", StaffTrainerListView.as_view(), name="staff-trainers"),
     path("staff/trainers/options/", StaffTrainerOptionsView.as_view(), name="staff-trainer-options"),
+    path("staff/specializations/", StaffSpecializationListCreateView.as_view(), name="staff-specializations"),
+    path("staff/specializations/<int:pk>/archive/", StaffSpecializationArchiveView.as_view(), name="staff-specialization-archive"),
     path("staff/trainers/candidates/", StaffTrainerCandidatesView.as_view(), name="staff-trainer-candidates"),
     path("staff/trainers/<int:pk>/", StaffTrainerDetailView.as_view(), name="staff-trainer-detail"),
     path("staff/trainers/<int:pk>/resend-invite/", StaffTrainerResendInviteView.as_view(), name="staff-trainer-resend-invite"),

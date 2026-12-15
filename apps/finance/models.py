@@ -33,9 +33,16 @@ class ManualPayment(models.Model):
     """
 
     class Plan(models.TextChoices):
+        DAILY = "daily", "Daily"
         MONTHLY = "monthly", "Monthly"
         QUARTERLY = "quarterly", "Quarterly"
         ANNUAL = "annual", "Annual"
+        REGISTRATION_FEE = "registration_fee", "Registration Fee"
+        COACHING_SESSION = "coaching_session", "Coaching (Per Session)"
+        COACHING_MONTHLY = "coaching_monthly", "Coaching (Monthly)"
+        BOXING_SESSION = "boxing_session", "Boxing & Muay Thai (Per Session)"
+        BOXING_10 = "boxing_10", "Boxing & Muay Thai (10 Sessions)"
+        TREADMILL_MONTHLY = "treadmill_monthly", "Monthly Treadmill"
 
     class Method(models.TextChoices):
         CASH = "CASH", "Cash"
@@ -132,6 +139,32 @@ class GcashQrSetting(models.Model):
 
     def __str__(self):
         return f"GcashQrSetting<custom={bool(self.image_data)}>"
+
+
+class ServiceRate(models.Model):
+    """Owner-managed custom coaching rate or gym add-on (archived via is_active=False)."""
+
+    name = models.CharField(max_length=80)
+    category = models.CharField(max_length=40, blank=True, default="Coaching")
+    description = models.CharField(max_length=160, blank=True, default="")
+    price_centavos = models.PositiveIntegerField()
+    student_price_centavos = models.PositiveIntegerField(null=True, blank=True)
+    is_active = models.BooleanField(default=True)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="+",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["category", "name", "id"]
+
+    def __str__(self):
+        return f"ServiceRate<{self.name}={self.price_centavos}>"
 
 
 

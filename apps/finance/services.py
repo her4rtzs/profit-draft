@@ -32,6 +32,141 @@ PLAN_DAYS = {
     "annual": 365,
 }
 
+ADDON_PRICE_CENTAVOS = {
+    "registration_fee": 30_000,   # ₱300 one-time new member fee
+    "coaching_session": 13_000,   # ₱130 per coaching session
+    "coaching_monthly": 60_000,   # ₱600 monthly coaching
+    "boxing_session": 30_000,     # ₱300 per Boxing & Muay Thai session
+    "boxing_10": 280_000,         # ₱2,800 monthly (10 sessions)
+    "treadmill_monthly": 50_000,  # ₱500 monthly treadmill
+}
+
+ADDON_LABELS = {
+    "registration_fee": "Registration Fee",
+    "coaching_session": "Coaching (Per Session)",
+    "coaching_monthly": "Coaching (Monthly)",
+    "boxing_session": "Boxing & Muay Thai (Per Session)",
+    "boxing_10": "Boxing & Muay Thai (10 Sessions)",
+    "treadmill_monthly": "Monthly Treadmill",
+}
+
+
+def get_addon_prices_centavos():
+    """Return live add-on & registration fee prices in centavos, falling back to defaults."""
+    prices = dict(ADDON_PRICE_CENTAVOS)
+    try:
+        for row in PlanPrice.objects.filter(plan__in=list(prices.keys())):
+            if row.price_centavos and row.price_centavos > 0:
+                prices[row.plan] = int(row.price_centavos)
+    except DatabaseError:
+        pass
+    return prices
+
+
+def get_addon_student_prices_centavos():
+    """Return optional student prices in centavos for add-ons ({item: int | None})."""
+    prices = {k: None for k in ADDON_PRICE_CENTAVOS}
+    try:
+        for row in PlanPrice.objects.filter(plan__in=list(prices.keys())):
+            if row.student_price_centavos and row.student_price_centavos > 0:
+                prices[row.plan] = int(row.student_price_centavos)
+    except DatabaseError:
+        pass
+    return prices
+
+
+def get_addon_price_centavos(item, *, is_student=False):
+    """Return the live server-side price in centavos for an add-on or registration fee."""
+    prices = get_addon_prices_centavos()
+    if item not in prices:
+        raise ValidationError("Unknown add-on item.")
+    if is_student:
+        st_val = get_addon_student_prices_centavos().get(item)
+        if st_val and st_val > 0:
+            return st_val
+    return prices[item]
+
+
+def update_addon_prices(addons_pesos, *, student_addons_pesos=None, updated_by=None):
+    """Persist Owner-updated add-on / registration fee prices (whole pesos -> centavos)."""
+    if not isinstance(addons_pesos, dict) or not addons_pesos:
+        return get_addon_prices_centavos()
+    cleaned = {}
+    for key, raw_val in addons_pesos.items():
+        item = str(key or "").strip().lower()
+        if item not in ADDON_PRICE_CENTAVOS:
+            raise ValidationError(f"Unknown add-on item: {item}")
+        if raw_val in (None, ""):
+            continue
+        try:
+            pesos = int(raw_val)
+        except (TypeError, ValueError) as exc:
+            raise ValidationError(f"Enter a whole peso amount for {ADDON_LABELS[item]}.") from exc
+        if pesos < 1 or pesos > 500_000:
+            raise ValidationError(f"Price for {ADDON_LABELS[item]} must be between 1 and 500,000 pesos.")
+        cleaned[item] = pesos * 100
+    cleaned_student = {}
+    if isinstance(student_addons_pesos, dict):
+        for key, raw_val in student_addons_pesos.items():
+            item = str(key or "").strip().lower()
+            if item not in ADDON_PRICE_CENTAVOS:
+                raise ValidationError(f"Unknown add-on item: {item}")
+            if raw_val in (None, ""):
+                cleaned_student[item] = None
+                continue
+            try:
+                spesos = int(raw_val)
+            except (TypeError, ValueError) as exc:
+                raise ValidationError(f"Enter a whole peso student amount for {ADDON_LABELS[item]}.") from exc
+            if spesos < 1 or spesos > 500_000:
+                raise ValidationError(f"Student price for {ADDON_LABELS[item]} must be between 1 and 500,000 pesos.")
+            cleaned_student[item] = spesos * 100
+    with transaction.atomic():
+        for item, centavos in cleaned.items():
+            defaults = {"price_centavos": centavos, "updated_by": updated_by}
+            if item in cleaned_student:
+                defaults["student_price_centavos"] = cleaned_student[item]
+            try:
+                PlanPrice.objects.update_or_create(plan=item, defaults=defaults)
+            except DatabaseError as exc:
+                raise ValidationError(
+                    "Student price column is not in the database yet. Run 'python manage.py migrate' and try again."
+                ) from exc
+    return get_addon_prices_centavos()
+
+
+def record_addon_payment(*, member, item, method, recorded_by, paid_on=None, reference_number=None, is_student=False):
+    """Record a desk payment for Registration Fee or Coaching/Add-on without changing expiry."""
+    if item not in ADDON_PRICE_CENTAVOS:
+        raise ValidationError("Unknown add-on item.")
+    if method not in ManualPayment.Method.values:
+        raise ValidationError("Unknown payment method.")
+    reference = ""
+    if method == ManualPayment.Method.GCASH:
+        reference = normalize_gcash_reference(reference_number)
+        if reference_in_use(reference):
+            raise ValidationError("This GCash reference number is already in use.")
+    today = timezone.localdate()
+    with transaction.atomic():
+        profile = MemberProfile.objects.select_for_update().get(pk=member.pk)
+        payment = ManualPayment.objects.create(
+            member=profile,
+            plan=item,
+            method=method,
+            amount_centavos=get_addon_price_centavos(item, is_student=bool(is_student)),
+            reference_number=reference if method == ManualPayment.Method.GCASH else None,
+            paid_on=paid_on or today,
+            recorded_by=recorded_by,
+        )
+        notify(
+            profile.user,
+            f"{ADDON_LABELS[item]} recorded",
+            kind=Notification.Kind.MEMBERSHIP,
+            body=f"Your {ADDON_LABELS[item]} payment has been recorded.",
+            link="member-home.html",
+        )
+    return payment
+
 
 def get_plan_prices_centavos():
     """Return live plan prices in centavos, falling back to defaults if unset."""

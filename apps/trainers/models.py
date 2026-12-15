@@ -45,6 +45,11 @@ class TrainerProfile(models.Model):
     offers_group = models.BooleanField(default=True)
     max_members = models.PositiveSmallIntegerField(default=20)
     session_capacity = models.PositiveSmallIntegerField(default=20)
+    offered_services = models.ManyToManyField(
+        "finance.ServiceRate",
+        blank=True,
+        related_name="trainers",
+    )
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.ACTIVE)
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -227,3 +232,24 @@ class TrainerFeedback(models.Model):
 
     def __str__(self):
         return f"TrainerFeedback<{self.pk}:{self.direction}:{self.trainer_id}:{self.member_id}>"
+
+
+class Specialization(models.Model):
+    """Owner-managed trainer specialization list (archived via is_active=False)."""
+
+    name = models.CharField(max_length=60, unique=True)
+    is_active = models.BooleanField(default=True)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="+",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["name", "id"]
+
+    def __str__(self):
+        return f"Specialization<{self.name}>"

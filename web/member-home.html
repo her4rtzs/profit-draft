@@ -943,7 +943,8 @@
           <section class="mb-bento-card mb-bento-health-goals" id="overviewHealthCard" aria-label="Health and goals">
             <div class="mb-bento-head">
               <h2>Health &amp; goals</h2>
-              <button type="button" class="mb-head-link mb-hg-link" data-member-goto="health">Manage goals &rarr;</button>
+              <button type="button" class="mb-head-link mb-hg-link" data-member-goto="health">Manage goals
+                &rarr;</button>
             </div>
             <div class="mb-hg-grid">
               <div class="mb-hg-metrics">
@@ -1322,7 +1323,8 @@
                 </div>
               </aside>
               <form class="fn-form" id="memberPayForm" novalidate>
-                <label class="pf-pay-check" for="memberPayStudent" style="margin:0 0 10px;padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.03);">
+                <label class="pf-pay-check" for="memberPayStudent"
+                  style="margin:0 0 10px;padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.03);">
                   <input type="checkbox" id="memberPayStudent">
                   <span>I'm a student — apply <strong>Student rate</strong> (valid Student ID required)</span>
                 </label>
@@ -2345,7 +2347,7 @@
 
         window.addEventListener("profit-queue-synced", async () => {
           await refreshPendingCheckinsFromIdb();
-          load().catch(() => {});
+          load().catch(() => { });
         });
 
         // The button has to reflect reality, not just sit there: show "checked in"
@@ -2663,7 +2665,7 @@
     })();
   </script>
   <script src="pf-common.js"></script>
-  <script src="member-tabs.js?v=34"></script>
+  <script src="member-tabs.js?v=35"></script>
   <script src="member-shell.js?v=5"></script>
   <script src="change-password.js?v=4"></script>
   <script src="google-connect.js?v=2" defer></script>
@@ -2708,7 +2710,7 @@
   </script>
   <script src="announcements-member.js?v=2" defer></script>
   <script src="notifications-live.js?v=4" defer></script>
-  <script src="trainer-member.js?v=7" defer></script>
+  <script src="trainer-member.js?v=11" defer></script>
   <script>
     (() => {
       // 1. Body check gauge + quick weight log + staff-only health notes

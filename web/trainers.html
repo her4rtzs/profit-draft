@@ -311,6 +311,16 @@
                                 placeholder="Short coach bio or coaching focus"></textarea>
                         </div>
                     </div>
+                    <div class="tr-field" id="trOfferedServicesWrap" hidden style="display:none !important;">
+                        <label>Coaching rates &amp; add-ons offered</label>
+                        <div id="trOfferedServicesList" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:6px;"><small style="opacity:.7;">No custom add-ons yet.</small></div>
+                        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px;">
+                            <input type="text" id="trQuickSvcName" maxlength="80" placeholder="Add new rate (e.g. Muay Thai Session)" style="flex:1 1 180px;min-width:0;height:38px;padding:0 12px;border-radius:10px;border:1px solid rgba(255,255,255,.16);background:rgba(10,14,23,.65);color:inherit;font-size:13px;">
+                            <input type="number" id="trQuickSvcPrice" min="1" max="500000" step="1" placeholder="Price (&#8369;)" style="width:110px;height:38px;padding:0 10px;border-radius:10px;border:1px solid rgba(255,255,255,.16);background:rgba(10,14,23,.65);color:inherit;font-size:13px;">
+                            <button type="button" id="trQuickSvcAddBtn" style="height:38px;padding:0 14px;border:0;border-radius:10px;background:#F5C518;color:#0B1530;font:700 12.5px/1 inherit;cursor:pointer;white-space:nowrap;">+ Add</button>
+                        </div>
+                        <small id="trQuickSvcMsg" style="display:none;margin-top:4px;font-size:12px;color:#f87171;"></small>
+                    </div>
                 </div>
 
                 <!-- 2. Specializations (searchable multi-select) -->
@@ -335,6 +345,11 @@
                         </div>
                         <div class="tr-spec-dropdown" id="trSpecDropdown" role="listbox" aria-multiselectable="true" hidden></div>
                     </div>
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px;">
+                        <input type="text" id="trQuickSpecName" maxlength="60" placeholder="Add new specialization (e.g. Muay Thai, Zumba)" style="flex:1 1 200px;min-width:0;height:38px;padding:0 12px;border-radius:10px;border:1px solid rgba(255,255,255,.16);background:rgba(10,14,23,.65);color:inherit;font-size:13px;">
+                        <button type="button" id="trQuickSpecAddBtn" style="height:38px;padding:0 14px;border:0;border-radius:10px;background:#F5C518;color:#0B1530;font:700 12.5px/1 inherit;cursor:pointer;white-space:nowrap;">+ Add specialization</button>
+                    </div>
+                    <small id="trQuickSpecMsg" style="display:none;margin-top:4px;font-size:12px;color:#f87171;"></small>
                 </div>
 
                 <!-- 3. Availability -->
@@ -660,6 +675,15 @@
                     <h4>Assigned members (<span id="trProfMemCount">0</span>)</h4>
                     <div id="trProfMemList" class="tr-prof-mem-list"></div>
                 </section>
+
+                <!-- Ratings & Feedback Card -->
+                <section class="tr-prof-card tr-prof-reviews" style="grid-column:1 / -1">
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px">
+                        <h4 style="margin:0">Ratings &amp; feedback</h4>
+                        <span id="trProfRatingSummary" style="font-size:13px;font-weight:600;color:var(--gold,#F5C518)">No ratings yet</span>
+                    </div>
+                    <div id="trProfReviewsList" style="display:flex;flex-direction:column;gap:8px"></div>
+                </section>
             </div>
 
             <div class="tr-modal-actions">
@@ -676,7 +700,7 @@
     <script src="portal-fx.js?v=2"></script>
     <script src="change-password.js?v=4" defer></script>
     <script src="notifications-live.js?v=3" defer></script>
-    <script src="trainers-staff.js?v=30" defer></script>
+    <script src="trainers-staff.js?v=35" defer></script>
     <script src="site-footer.js?v=15" defer></script>
 </body>
 

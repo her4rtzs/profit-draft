@@ -25,10 +25,14 @@ const PLANS = {
     annual: { label: "Annual", days: 365, price: 7500 },
     other: { label: "Other", days: 30, price: 500 }
 };
+const ADDONS = {
+    registration_fee: { label: "Registration Fee", price: 300 }
+};
 if (typeof window !== "undefined") {
     window.PLANS = PLANS;
+    window.ADDONS = ADDONS;
     // Hydrate cached owner-edited plan prices immediately, then refresh from /api/plans/
-    const applyPlanMap = map => {
+    const applyPlanMap = (map, addonMap) => {
         if (!map || typeof map !== "object") return;
         let changed = false;
         ["daily", "monthly", "quarterly", "annual"].forEach(k => {
@@ -47,21 +51,43 @@ if (typeof window !== "undefined") {
                 }
             }
         });
+        if (addonMap && typeof addonMap === "object") {
+            Object.keys(ADDONS).forEach(k => {
+                const a = addonMap[k];
+                const ap = Number(a && typeof a === "object" ? a.price : a);
+                if (Number.isFinite(ap) && ap > 0 && ADDONS[k].price !== ap) {
+                    ADDONS[k].price = ap;
+                    changed = true;
+                }
+                if (a && typeof a === "object" && "student_price" in a) {
+                    const asp = a.student_price != null ? Number(a.student_price) : null;
+                    const cleanAsp = (Number.isFinite(asp) && asp > 0) ? asp : null;
+                    if (ADDONS[k].studentPrice !== cleanAsp) {
+                        ADDONS[k].studentPrice = cleanAsp;
+                        changed = true;
+                    }
+                }
+            });
+        }
         if (changed) {
             window.dispatchEvent(new CustomEvent("profit:plans-updated", { detail: PLANS }));
         }
     };
     try {
         const cached = JSON.parse(localStorage.getItem("profit-plan-prices-v1") || "null");
-        if (cached) applyPlanMap(cached);
+        const cachedAddons = JSON.parse(localStorage.getItem("profit-addon-prices-v1") || "null");
+        if (cached) applyPlanMap(cached, cachedAddons);
     } catch (_) { }
     if (typeof fetch === "function" && location.protocol !== "file:") {
         fetch("/api/plans/", { credentials: "same-origin", cache: "no-store" })
             .then(r => (r.ok ? r.json() : null))
             .then(d => {
                 if (!d || !d.plans) return;
-                applyPlanMap(d.plans);
-                try { localStorage.setItem("profit-plan-prices-v1", JSON.stringify(d.plans)); } catch (_) { }
+                applyPlanMap(d.plans, d.addons);
+                try {
+                    localStorage.setItem("profit-plan-prices-v1", JSON.stringify(d.plans));
+                    if (d.addons) localStorage.setItem("profit-addon-prices-v1", JSON.stringify(d.addons));
+                } catch (_) { }
             })
             .catch(() => { });
     }

@@ -269,6 +269,7 @@
       <div class="tr-card-meta">
         <div><i class="fa-regular fa-calendar" aria-hidden="true"></i> <span>${esc(t.availability || "Schedule not set")}</span></div>
         <div><i class="fa-solid fa-users" aria-hidden="true"></i> <span>${t.load} / ${t.max_members} Members</span></div>
+        <div><i class="fa-solid fa-star" style="color:${t.rating_count ? "#F5C518" : "var(--muted,#94a3b8)"}" aria-hidden="true"></i> <span>${t.rating_count ? `<strong style="color:#F5C518">${Number(t.rating_avg).toFixed(1)}</strong> (${t.rating_count} ${t.rating_count === 1 ? "review" : "reviews"})` : "No ratings yet"}</span></div>
       </div>
 
       <div class="tr-progress-row" aria-label="${t.load} of ${t.max_members} members (${pct}%)">
@@ -648,6 +649,93 @@
     openModal(trModal);
   }
 
+  let cachedServiceRates = null;
+  async function renderOfferedServicesCheckboxes(selectedIds = []) {
+    const host = document.getElementById("trOfferedServicesList");
+    if (!host) return;
+    try {
+      const res = await api.get("/staff/services/", { silent: true });
+      cachedServiceRates = Array.isArray(res?.items) ? res.items : [];
+    } catch {
+      cachedServiceRates = [];
+    }
+    if (!cachedServiceRates.length) {
+      host.innerHTML = `<small style="opacity:.7;">No custom add-ons configured yet. Add them in Settings → Subscription Prices.</small>`;
+      return;
+    }
+    const selSet = new Set((selectedIds || []).map(Number));
+    host.innerHTML = cachedServiceRates.map(s => {
+      const checked = selSet.has(Number(s.id)) ? "checked" : "";
+      return `<label style="display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.04);font-size:12px;cursor:pointer;">
+        <input type="checkbox" data-tr-service="${s.id}" ${checked} style="width:15px;height:15px;accent-color:#F5C518;margin:0;">
+        <span>${esc(s.name)} · &#8369;${Number(s.price).toLocaleString("en-US")}</span>
+      </label>`;
+    }).join("");
+  }
+
+  function selectedOfferedServiceIds() {
+    return [...document.querySelectorAll("#trOfferedServicesList input[data-tr-service]:checked")].map(el => Number(el.dataset.trService));
+  }
+
+  document.getElementById("trQuickSvcAddBtn")?.addEventListener("click", async () => {
+    const nameEl = document.getElementById("trQuickSvcName");
+    const priceEl = document.getElementById("trQuickSvcPrice");
+    const msgEl = document.getElementById("trQuickSvcMsg");
+    const addBtn = document.getElementById("trQuickSvcAddBtn");
+    const name = (nameEl?.value || "").trim();
+    const price = parseInt(priceEl?.value || "", 10);
+    if (msgEl) { msgEl.style.display = "none"; msgEl.textContent = ""; }
+    if (!name) {
+      if (msgEl) { msgEl.style.display = "block"; msgEl.textContent = "Enter a name for the rate or add-on."; }
+      return;
+    }
+    if (!Number.isFinite(price) || price < 1 || price > 500000) {
+      if (msgEl) { msgEl.style.display = "block"; msgEl.textContent = "Enter a valid whole peso price."; }
+      return;
+    }
+    if (addBtn) { addBtn.disabled = true; addBtn.textContent = "Adding..."; }
+    try {
+      const created = await api.post("/staff/services/", { name, category: "Coaching", price });
+      const prevIds = selectedOfferedServiceIds();
+      if (created && created.id) prevIds.push(Number(created.id));
+      if (nameEl) nameEl.value = "";
+      if (priceEl) priceEl.value = "";
+      await renderOfferedServicesCheckboxes(prevIds);
+    } catch (err) {
+      if (msgEl) { msgEl.style.display = "block"; msgEl.textContent = err?.message || "Could not add rate."; }
+    } finally {
+      if (addBtn) { addBtn.disabled = false; addBtn.textContent = "+ Add"; }
+    }
+  });
+
+  document.getElementById("trQuickSpecAddBtn")?.addEventListener("click", async () => {
+    const nameEl = document.getElementById("trQuickSpecName");
+    const msgEl = document.getElementById("trQuickSpecMsg");
+    const addBtn = document.getElementById("trQuickSpecAddBtn");
+    const name = (nameEl?.value || "").trim();
+    if (msgEl) { msgEl.style.display = "none"; msgEl.textContent = ""; }
+    if (!name) {
+      if (msgEl) { msgEl.style.display = "block"; msgEl.textContent = "Enter a specialization name."; }
+      return;
+    }
+    if (addBtn) { addBtn.disabled = true; addBtn.textContent = "Adding..."; }
+    try {
+      const created = await api.post("/staff/specializations/", { name });
+      if (Array.isArray(created?.specializations) && created.specializations.length) {
+        BASE_SPECS = created.specializations;
+      }
+      const addedName = (created && created.name) ? created.name : name;
+      if (!selectedModalSpecs.includes(addedName)) selectedModalSpecs.push(addedName);
+      if (nameEl) nameEl.value = "";
+      populateSpecializations();
+      renderSpecPicker();
+    } catch (err) {
+      if (msgEl) { msgEl.style.display = "block"; msgEl.textContent = err?.message || "Could not add specialization."; }
+    } finally {
+      if (addBtn) { addBtn.disabled = false; addBtn.textContent = "+ Add specialization"; }
+    }
+  });
+
   function openEditModal(t) {
     sayModal("");
     document.getElementById("trId").value = t.id;
@@ -676,6 +764,7 @@
     syncTrainingConfigUI();
     document.getElementById("trBio").value = t.bio || "";
     syncBioCount();
+    renderOfferedServicesCheckboxes(Array.isArray(t.offered_service_ids) ? t.offered_service_ids : []);
     const statusKey = resolvedTrainerStatus(t);
     const isDeactivated = t.invite_status === "DEACTIVATED" || t.account_active === false;
     const statusWrap = document.getElementById("trEditStatusWrap");
@@ -840,6 +929,38 @@
     const assigned = members.filter(m => m.trainer && String(m.trainer.id) === String(t.id));
     document.getElementById("trProfMemCount").textContent = String(assigned.length);
     const memListEl = document.getElementById("trProfMemList");
+
+    const ratingSumEl = document.getElementById("trProfRatingSummary");
+    const reviewsListEl = document.getElementById("trProfReviewsList");
+    const rCount = Number(t.rating_count || 0);
+    if (ratingSumEl) {
+      if (rCount > 0 && t.rating_avg !== null && t.rating_avg !== undefined) {
+        ratingSumEl.style.color = "#F5C518";
+        ratingSumEl.textContent = `★ ${Number(t.rating_avg).toFixed(1)} (${rCount} ${rCount === 1 ? "review" : "reviews"})`;
+      } else {
+        ratingSumEl.style.color = "var(--muted, #94a3b8)";
+        ratingSumEl.textContent = "No ratings yet";
+      }
+    }
+    if (reviewsListEl) {
+      const revs = Array.isArray(t.recent_reviews) ? t.recent_reviews : [];
+      if (!revs.length) {
+        reviewsListEl.innerHTML = `<p style="margin:0;font-size:13px;color:var(--muted,#94a3b8)">No member reviews yet.</p>`;
+      } else {
+        reviewsListEl.innerHTML = revs.map(r => {
+          const stars = r.rating ? "★".repeat(Math.max(1, Math.min(5, Number(r.rating)))) : "";
+          const dt = r.created_at ? new Date(r.created_at).toLocaleDateString("en-PH", { month: "short", day: "numeric" }) : "";
+          const body = (r.comment || "").trim();
+          return `<div style="padding:10px 12px;border:1px solid var(--line,rgba(255,255,255,0.08));border-radius:10px;background:rgba(255,255,255,0.02)">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px">
+              <span style="color:#F5C518;letter-spacing:1px">${esc(stars || "Rated")}</span>
+              <span style="color:var(--muted,#94a3b8)">${esc(dt)}</span>
+            </div>
+            ${body ? `<p style="margin:6px 0 0;font-size:13px;line-height:1.45">${esc(body)}</p>` : ""}
+          </div>`;
+        }).join("");
+      }
+    }
     memListEl.innerHTML = assigned.length
       ? assigned.map(m => {
         const mAva = window.ProFitAvatar
@@ -1188,6 +1309,7 @@
       offers_group: offersGroup,
       max_members: Number(document.getElementById("trCap").value),
       session_capacity: offersGroup ? Number(document.getElementById("trSessCap")?.value || 12) : 1,
+      offered_service_ids: selectedOfferedServiceIds(),
       bio: document.getElementById("trBio").value.trim(),
     };
     if (!body.max_members || body.max_members < 1) {

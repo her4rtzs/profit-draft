@@ -3903,3 +3903,134 @@ Ensure schedules cannot be created on past dates.
 - Set `sessDateEl.min = todayIsoStr()` and clamped past picks in `web/trainer/schedule.html` (and changed the `#f59e0b` asterisk on `Date` to ProFit yellow `#F5C518`).
 ### Decision-log skill
 Enforce date lower bounds (`>= today`) on the server for schedule/event creation in addition to setting HTML `min` attributes.
+
+## 2026-12-16 00:04 (Asia/Manila): Step A (Registration Fee) & Step B (Coaching & Add-ons)
+### What I asked for
+Implement Step A (optional ₱300 New Member Registration Fee) and Step B (Coaching, Boxing & Muay Thai, and Monthly Treadmill add-on payments) based on the gym's FB posters.
+### What the agent decided and why
+- Reused existing `PlanPrice` and `ManualPayment` tables (zero new tables, zero new RLS setup required) with migration `apps/finance/migrations/0008_alter_manualpayment_plan.py`.
+- Added `ADDON_PRICE_CENTAVOS` (`registration_fee` ₱300, `coaching_session` ₱130, `coaching_monthly` ₱600, `boxing_session` ₱300, `boxing_10` ₱2,800, `treadmill_monthly` ₱500), `get_addon_prices_centavos()`, `update_addon_prices()`, and `record_addon_payment()` in `apps/finance/services.py` (never modifies membership expiry).
+- Exposed and persisted add-on prices in `api/plans.py`, `api/serializers.py`, `api/staff.py`, `web/settings.html`, `web/settings.js?v=31`, and `web/data.js?v=7`.
+- Added **Include Registration Fee** toggle on `/members#enroll` (`web/members.html`, `web/members.js?v=29`) updating Amount Due and the post-enroll Enrollment Summary popup live.
+- Added the **Registration Fee & Coaching Add-ons** `<optgroup>` to `/payments` (`web/payments.html`, `web/pages.js?v=15`) so desk staff can record them with Cash or GCash using the exact same form.
+### Decision-log skill
+Store configurable gym add-ons (`registration_fee`, coaching, boxing, treadmill) inside the existing `PlanPrice` + `ManualPayment` tables so Financial Reports include them automatically without schema bloat or new RLS policies.
+
+## 2026-12-16 00:09 (Asia/Manila): Show Registration Fee & Coaching Add-ons on landing page
+### What I asked for
+Show the Registration Fee & Coaching Add-ons live on the landing page (`web/welcome.html`), and ask about letting the Owner add custom add-ons and configure them per trainer.
+### What the agent decided and why
+- Added `#wlAddonsWrap` directly below the 4 Membership cards in `web/welcome.html`, hydrated live from `/api/plans/` (`d.addons`) so Owner updates in Settings immediately reflect on the landing page.
+- Proposed the simplest next step (one `ServiceRate` table with RLS for custom Owner-added add-ons, then linking it to Edit Trainer) before creating any new database table.
+### Decision-log skill
+Keep public landing page rates wired directly to `/api/plans/` so pricing is always maintained in one place (Settings).
+
+## 2026-12-16 00:10 (Asia/Manila): Convert Settings save banner into bottom-right pop-up toast
+### What I asked for
+Move the Settings save notification ("Subscription prices saved and updated across all pages.") out of the top inline area into a right-side pop-up message instead.
+### What the agent decided and why
+- Moved `#settingsNotice` out of `.st-stack` to a direct child of `<body>` and restyled `.st-notice` in `web/settings.html` as a fixed bottom-right floating toast (`right: 20px; bottom: 24px; z-index: 99990`, and full-width above the bottom nav bar on mobile) with dark and light mode surfaces, status icon badge, and dismiss button so saving never shifts page content or hides off-screen when scrolled down.
+- Updated `flash()` in `web/settings.js?v=32` to render the icon, safe `textContent` message, and `×` close button, with auto-dismiss after 4.2s (5.5s for errors) that pauses on hover.
+### Decision-log skill
+Place fixed toast elements directly under `<body>` rather than inside scrolled/animated content columns so ancestor transforms cannot break `position: fixed`, and always auto-dismiss save confirmations with a manual close button.
+
+## 2026-12-16 00:13 (Asia/Manila): Non-Student & Student pricing for Registration Fee & Add-ons
+### What I asked for
+Add optional Non-Student / Student prices to all Registration Fee & Coaching Add-ons as well.
+### What the agent decided and why
+- Reused `PlanPrice.student_price_centavos` (zero new migrations, zero new tables).
+- Added `get_addon_student_prices_centavos()`, updated `get_addon_price_centavos(item, is_student=...)`, `update_addon_prices(..., student_addons_pesos=...)`, and `record_addon_payment(..., is_student=...)` in `apps/finance/services.py`, wired through `api/plans.py` and `api/staff.py`.
+- Added side-by-side **Non-Student / Student** inputs in **Settings → Subscription Prices** (`web/settings.html`, `web/settings.js?v=32`).
+- Hydrated `ADDONS[k].studentPrice` in `web/data.js?v=8` and wired live switching in `web/pages.js?v=16` (`/payments`), `web/members.js?v=30` (`/members#enroll`), and `web/welcome.html` (landing page).
+### Decision-log skill
+Reuse existing nullable discount columns (`student_price_centavos`) for add-on items stored in the same table to avoid unnecessary migrations.
+
+## 2026-12-16 00:26 (Asia/Manila): Custom ServiceRate table & Trainer offered add-ons
+### What I asked for
+Add a `ServiceRate` table so the Owner can create, edit, and archive custom add-ons/coaching rates, and allow assigning them per trainer inside the Edit Trainer modal.
+### What the agent decided and why
+- Added `ServiceRate` (`apps/finance/models.py`, migration `apps/finance/migrations/0009_servicerate.py`) with `name`, `category`, `description`, `price_centavos`, optional `student_price_centavos`, and soft-archive `is_active`.
+- Added `offered_services` ManyToManyField on `TrainerProfile` (`apps/trainers/models.py`, migration `apps/trainers/migrations/0008_trainerprofile_offered_services.py`).
+- Added Owner-only write / authenticated read endpoints (`GET/POST /api/staff/services/`, `PATCH /api/staff/services/<pk>/`, `POST /api/staff/services/<pk>/archive/`) and included `custom_addons` in `GET /api/plans/`.
+- Added the **Custom Add-ons & Coaching Rates** section in **Settings → Subscription Prices** (`web/settings.html`, `web/settings.js?v=33`) and the **Coaching rates & add-ons offered** checkboxes inside the **Edit Trainer** modal (`web/trainers.html`, `web/trainers-staff.js?v=31`).
+- Reminder (Golden Rule #9): after migrating, enable **Row Level Security (RLS) with no policies** on `finance_servicerate` and `trainers_trainerprofile_offered_services` in Supabase (Dev and Prod).
+### Decision-log skill
+Wrap new table and M2M lookups in safe fallbacks so reads keep working gracefully during deploy windows before migrations are applied.
+
+## 2026-12-16 00:26 (Asia/Manila): Redesign landing page membership plans and add-ons UI
+### What I asked for
+Upgrade the landing page (`web/welcome.html`) membership plans and add-ons UI to match the reference design (card header banners, per-day savings pills, circular checkmarks, arrow CTAs, elevated Quarterly card, and 4-column "Level up with add-ons" cards).
+### What the agent decided and why
+- Redesigned `#plans` in `web/welcome.html` while keeping ProFit's dark navy & gold palette and live `/api/plans/` + Non-Student/Student tier wiring: added diagonal-striped card banners (`.plan-art`) with centered gold dumbbell icon (and tucked `"Most popular"` pill on the elevated Quarterly card), live per-day cost and green `Save XX%` pills (`data-plan-sub`, recalculated dynamically in `applyPlans()`), circular checkmark bullets, and `Choose <plan>` + circular gold arrow (`.plan-cta`) links.
+- Replaced the 5+1 inline add-ons box with a centered **"Level up with *add-ons*"** section and a balanced 4-column responsive card grid (`.wl-addons-grid`: Getting started, Personal coaching, Boxing & Muay Thai, Treadmill) preserving all live `data-addon-price` bindings.
+### Decision-log skill
+Compute per-day cost and savings percentage dynamically from the live `/api/plans/` response inside `applyPlans()` so the badges stay accurate whenever the Owner updates prices or visitors toggle the Student tier.
+
+## 2026-12-16 00:35 (Asia/Manila): Restore original plan cards and add real gym photos to Level up add-ons
+### What I asked for
+Keep the original 4 Membership Plan cards unchanged, and only update the "Level up with add-ons" section with actual gym photos instead of placeholder icon banners.
+### What the agent decided and why
+- Restored the original 4 plan cards (`.plan`, `.plan.hot`, `Choose plan` buttons) and `applyPlans()` in `web/welcome.html`.
+- Kept the 4-column **"Level up with *add-ons*"** section (`.wl-addons-grid`) and replaced the placeholder stripe boxes with real gym photos from `web/img/` (`hero-side.jpg`, `prog-1.jpg`, `gal-2.jpg`, `prog-2.jpg`) using `aspect-ratio: 16 / 10` and `object-fit: cover`.
+### Decision-log skill
+When a reference screenshot shows multiple sections, confirm whether only one subsection is requested before restyling adjacent sections, and use existing real photos from `web/img/` instead of placeholder banners.
+
+## 2026-12-16 01:02 (Asia/Manila): Dynamic Owner-managed Specializations
+### What I asked for
+Build the safe next step for Trainer Management without guessing a session limit for the ₱600 monthly coaching plan.
+### What the agent decided and why
+- Kept General Coaching Monthly safe (no guessed session cap — remains time-based until the gym owner specifies one).
+- Added `Specialization` model (`apps/trainers/models.py`, migration `apps/trainers/migrations/0009_specialization.py`) with `name` (unique) and soft-archive `is_active`.
+- Added `active_specializations_list()` merging `STANDARD_SPECIALIZATIONS` with active DB rows, Owner-only `POST /api/staff/specializations/` and `POST /api/staff/specializations/<pk>/archive/` (`api/trainers.py`, `api/urls.py`), and wired `StaffTrainerOptionsView` to return the merged list.
+- Added an inline **`+ Add specialization`** row inside the Add/Edit Trainer modal (`web/trainers.html`, `web/trainers-staff.js?v=34`) that creates, merges, and auto-selects the new specialization immediately.
+- Reminder (Golden Rule #9): enable **Row Level Security (RLS) with no policies** on `trainers_specialization` in Supabase (Dev and Prod) after migrating.
+### Decision-log skill
+Merge default tuples with Owner-managed database rows so existing installs work identically before migration while allowing dynamic growth without code changes.
+
+## 2026-12-16 01:05 (Asia/Manila): Polish Feedback UI and prevent raw 500 before Prod migration
+### What I asked for
+Fix the narrow/cramped Feedback textarea UI and the `Request failed (500).` error on the live site (`functionalfitnessgym.site/dashboard#membership`).
+### What the agent decided and why
+- Made `#trainerFbComment` full-width with clean rounded padding, aligned the star rating row nicely with `Rate your trainer`, and right-aligned `Send feedback` in `web/trainer-member.js` (`?v=8`).
+- Wrapped `TrainerFeedback` DB reads/writes in `api/trainers.py` so missing migrations return `[]` on GET and a friendly `400` message on POST instead of a raw `500`.
+### Decision-log skill
+Always note clearly when a live-site `500` is caused by an unapplied Prod migration, and return friendly messages rather than raw `500`s during deploy windows.
+
+## 2026-12-16 01:18 (Asia/Manila): Hide trainer/coaching payment UI, keep Registration Fee only
+### What I asked for
+Temporarily remove trainer/coaching add-on payment UI from every portal and keep only Membership Plans and the Registration Fee.
+### What the agent decided and why
+- Hid/removed coaching, boxing, treadmill, and custom add-on payment UI across `web/settings.html`, `web/trainers.html`, `web/trainer-member.js` (`?v=10`), `web/welcome.html`, and `web/data.js` (`?v=9`), while keeping **Membership Plans** (Non-Student / Student) and **Registration Fee** (Non-Student / Student) active everywhere.
+- Left database tables and migrations intact so no data or migrations break.
+### Decision-log skill
+Hide deferred billing UI cleanly instead of dropping database tables or reverting applied migrations.
+
+## 2026-12-16 01:23 (Asia/Manila): One editable rating per member & show ratings on Recommended Trainers
+### What I asked for
+Prevent duplicate member ratings on a trainer and display average ratings and recent comments on Recommended Trainer cards.
+### What the agent decided and why
+- Updated `TrainerFeedbackView.post()` in `api/trainers.py` so a member rating their assigned trainer updates their existing `member_to_trainer` row instead of creating duplicate spam rows.
+- Added `rating_avg`, `rating_count`, and anonymized `recent_reviews` (last 2 short comments) to `_trainer_json()` in `api/trainers.py`.
+- Deduplicated display, pre-filled existing rating/comment as **Update rating** in `web/trainer-member.js` (`?v=11`), and displayed `★ avg (count reviews)` + latest quote on Recommended Trainer cards in both `web/trainer-member.js` and `web/member-tabs.js` (`?v=35`).
+### Decision-log skill
+Enforce one editable rating per `(member, trainer)` pair so trainer averages cannot be skewed by accidental double-submits or repeated test posts.
+
+## 2026-12-16 01:23 (Asia/Manila): Show trainer ratings on staff management and trainer profile
+### What I asked for
+Show trainer ratings on the Trainers Management page (cards and View Profile modal) and in the Trainer Portal on the trainer's own profile page.
+### What the agent decided and why
+- Extracted `_trainer_rating_summary(t)` in `api/trainers.py` and reused it in both `_trainer_json(t)` and `TrainerProfileView._serialize()` so staff and trainer profile views share the same anonymized rating average, count, and latest 5 reviews (no member email/phone).
+- Added a rating row (`★ avg (count reviews)` or `No ratings yet`) to trainer cards in `web/trainers-staff.js` (`?v=35`) and a **Ratings & feedback** section inside `#trProfileModal` in `web/trainers.html`.
+- Added a **Member ratings & feedback** card on `web/trainer/profile.html` rendered safely with `textContent` so trainers can see their own ratings and anonymous comments.
+### Decision-log skill
+Reuse one serializer helper (`_trainer_rating_summary`) across staff, member, and trainer-self endpoints so rating counts and privacy rules (no PII) stay consistent everywhere.
+
+## 2026-12-16 01:29 (Asia/Manila): Notify on trainer ratings and remove duplicate feedback creates
+### What I asked for
+Send notifications when a member rates a trainer (so trainers and owners can see all reviews), and clean up the duplicate reviews shown in the screenshot.
+### What the agent decided and why
+- Removed two stray unguarded `TrainerFeedback.objects.create(...)` calls (and one unguarded `get()` list comprehension) in `TrainerFeedbackView` (`api/trainers.py`) that were creating duplicate rows on every submit.
+- Deduplicated `_trainer_rating_summary(t)` by `member_id` (keeping only the latest review per member) so existing duplicate rows in the database no longer inflate ratings or counts.
+- Added in-app notifications via existing `notify`/`notify_many`: when a member posts or updates a rating, the trainer gets an anonymized notification linking to `/trainer/profile` and active Owners get one linking to `/trainers`. When a trainer posts feedback to a member, the member gets a notification linking to `/dashboard#membership`.
+### Decision-log skill
+Always check for leftover unguarded code right before a `try:` block when refactoring endpoints, and deduplicate read summaries by natural key (`member_id`) when old test duplicates may still exist in the DB.

@@ -188,6 +188,18 @@
               </div>
             </aside>
           </div>
+
+          <section class="tw-card" style="margin-top:16px" aria-label="Member ratings and feedback">
+            <div class="tw-card-head" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+              <div>
+                <h2 class="tw-card-title"><i class="fa-solid fa-star" style="color:#F5C518;margin-right:6px"
+                    aria-hidden="true"></i> Member ratings &amp; feedback</h2>
+                <p class="tw-card-sub">Anonymous ratings and comments from your members.</p>
+              </div>
+              <span id="profRatingSummary" style="font-size:14px;font-weight:700;color:var(--muted,#94a3b8)">No ratings yet</span>
+            </div>
+            <div id="profReviewsList" style="display:flex;flex-direction:column;gap:10px"></div>
+          </section>
         </div>
 
         <!-- Hidden compatibility hook for legacy password form listeners -->
@@ -305,6 +317,52 @@
         inpSpec.value = currentProf.specialization || '';
         inpAvail.value = currentProf.availability || '';
         inpBio.value = currentProf.bio || '';
+        const rCount = Number(currentProf.rating_count || 0);
+        const rSum = $('profRatingSummary');
+        const rList = $('profReviewsList');
+        if (rSum) {
+          if (rCount > 0 && currentProf.rating_avg !== null && currentProf.rating_avg !== undefined) {
+            rSum.style.color = '#F5C518';
+            rSum.textContent = `★ ${Number(currentProf.rating_avg).toFixed(1)} (${rCount} ${rCount === 1 ? 'review' : 'reviews'})`;
+          } else {
+            rSum.style.color = 'var(--muted, #94a3b8)';
+            rSum.textContent = 'No ratings yet';
+          }
+        }
+        if (rList) {
+          const revs = Array.isArray(currentProf.recent_reviews) ? currentProf.recent_reviews : [];
+          rList.textContent = '';
+          if (!revs.length) {
+            const p = document.createElement('p');
+            p.style.cssText = 'margin:0;font-size:13px;color:var(--muted,#94a3b8)';
+            p.textContent = 'No member ratings yet.';
+            rList.appendChild(p);
+          } else {
+            revs.forEach((r) => {
+              const box = document.createElement('div');
+              box.style.cssText = 'padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,0.02)';
+              const top = document.createElement('div');
+              top.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px';
+              const stars = document.createElement('span');
+              stars.style.cssText = 'color:#F5C518;letter-spacing:1px';
+              stars.textContent = r.rating ? '★'.repeat(Math.max(1, Math.min(5, Number(r.rating)))) : 'Rated';
+              const dt = document.createElement('span');
+              dt.style.cssText = 'color:var(--muted,#94a3b8);font-size:12px';
+              dt.textContent = r.created_at ? new Date(r.created_at).toLocaleDateString('en-PH', { month: 'short', day: 'numeric' }) : '';
+              top.appendChild(stars);
+              top.appendChild(dt);
+              box.appendChild(top);
+              const body = (r.comment || '').trim();
+              if (body) {
+                const p = document.createElement('p');
+                p.style.cssText = 'margin:6px 0 0;font-size:13px;line-height:1.45';
+                p.textContent = body;
+                box.appendChild(p);
+              }
+              rList.appendChild(box);
+            });
+          }
+        }
         syncLivePreview();
       }
 

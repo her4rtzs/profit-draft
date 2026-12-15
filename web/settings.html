@@ -247,32 +247,141 @@
       }
     }
 
+    @keyframes stToastIn {
+      from {
+        opacity: 0;
+        transform: translateY(12px) scale(.98);
+      }
+
+      to {
+        opacity: 1;
+        transform: none;
+      }
+    }
+
     .st-notice {
-      padding: 12px 16px;
-      border-radius: 12px;
+      position: fixed;
+      right: 20px;
+      bottom: 24px;
+      z-index: 99990;
+      width: min(400px, calc(100vw - 32px));
+      box-sizing: border-box;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 13px 14px;
+      border-radius: 14px;
       font-size: 13.5px;
       font-weight: 600;
-      background: rgba(61, 220, 132, .12);
-      border: 1px solid rgba(61, 220, 132, .35);
+      line-height: 1.4;
+      background: var(--pf-surface, var(--card, #0F1A33));
+      border: 1px solid rgba(61, 220, 132, .45);
+      color: var(--pf-text, var(--text, #F4F6FB));
+      box-shadow: 0 18px 42px rgba(2, 6, 23, .5), 0 0 0 1px rgba(61, 220, 132, .12);
+      animation: stToastIn .22s cubic-bezier(.22, .61, .36, 1);
+      transition: opacity .2s ease, transform .2s ease;
+    }
+
+    .st-notice[hidden] {
+      display: none !important;
+    }
+
+    .st-notice.is-leaving {
+      opacity: 0;
+      transform: translateY(8px);
+      pointer-events: none;
+    }
+
+    .st-notice-ico {
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      flex: none;
+      display: grid;
+      place-items: center;
+      font-size: 15px;
+      background: rgba(61, 220, 132, .16);
       color: #3ddc84;
     }
 
+    .st-notice-msg {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+
+    .st-notice-close {
+      flex: none;
+      width: 28px;
+      height: 28px;
+      min-height: 28px;
+      padding: 0;
+      border: 0;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--pf-muted, var(--muted, #9FB0D6));
+      display: grid;
+      place-items: center;
+      font-size: 17px;
+      line-height: 1;
+      cursor: pointer;
+      box-shadow: none;
+      transform: none;
+      filter: none;
+      transition: background 150ms ease, color 150ms ease;
+    }
+
+    .st-notice-close:hover {
+      background: var(--pf-state-hover-neutral, rgba(255, 255, 255, .08));
+      color: var(--pf-text, var(--text, #F4F6FB));
+      filter: none;
+    }
+
     .st-notice.error {
-      background: rgba(255, 123, 138, .12);
-      border-color: rgba(255, 123, 138, .35);
-      color: #ff7b8a;
+      border-color: rgba(248, 113, 113, .5);
+      box-shadow: 0 18px 42px rgba(2, 6, 23, .5), 0 0 0 1px rgba(248, 113, 113, .14);
+    }
+
+    .st-notice.error .st-notice-ico {
+      background: rgba(248, 113, 113, .16);
+      color: #f87171;
     }
 
     body:not(.dark) .st-notice {
-      background: #eefaf2;
-      border-color: #b7e6c8;
+      background: #FFFFFF;
+      border-color: #86efac;
+      color: #0B1530;
+      box-shadow: 0 14px 34px rgba(15, 27, 51, .14), 0 0 0 1px rgba(34, 197, 94, .12);
+    }
+
+    body:not(.dark) .st-notice .st-notice-ico {
+      background: #dcfce7;
       color: #166534;
     }
 
     body:not(.dark) .st-notice.error {
-      background: #fef2f2;
-      border-color: #fecaca;
+      border-color: #fca5a5;
+      box-shadow: 0 14px 34px rgba(15, 27, 51, .14), 0 0 0 1px rgba(239, 68, 68, .12);
+    }
+
+    body:not(.dark) .st-notice.error .st-notice-ico {
+      background: #fee2e2;
       color: #b91c1c;
+    }
+
+    @media (max-width: 768px) {
+      .st-notice {
+        left: 12px;
+        right: 12px;
+        width: auto;
+        bottom: calc(82px + env(safe-area-inset-bottom, 0px));
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .st-notice {
+        animation: none;
+        transition: none;
+      }
     }
 
     .st-card {
@@ -946,14 +1055,13 @@
           <a href="#appearance" data-sec="appearance"><i class="fa-regular fa-sun" aria-hidden="true"></i>
             Appearance</a>
           <a href="#general" data-sec="general"><i class="fa-solid fa-globe" aria-hidden="true"></i> General</a>
-          <a href="#archive" data-sec="archive" id="stArchiveNav" hidden><i class="fa-solid fa-box-archive" aria-hidden="true"></i> Archive</a>
+          <a href="#archive" data-sec="archive" id="stArchiveNav" hidden><i class="fa-solid fa-box-archive"
+              aria-hidden="true"></i> Archive</a>
           <a href="#install" data-sec="install"><i class="fa-solid fa-mobile-screen" aria-hidden="true"></i> Install the
             app</a>
         </nav>
 
         <div class="st-stack">
-          <div class="st-notice" id="settingsNotice" role="status" hidden></div>
-
           <!-- Account -->
           <article class="st-card st-rv" id="account" style="--i:0">
             <div class="st-head"><i class="fa-regular fa-user" aria-hidden="true"></i> Account</div>
@@ -1013,36 +1121,159 @@
               </div>
               <span class="st-row-end"><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></span>
             </button>
-            <div class="st-drawer" id="planPricesDrawer" hidden>
-              <p class="st-drawer-note" id="stPriceSavings">Set Non-Student (regular) and optional Student prices (Student ID required). Leave Student blank to use the regular price.</p>
-              <form class="st-price-list" id="planPricesForm" style="padding:0" novalidate>
-                <div class="st-price-row" style="grid-template-columns:1fr auto auto;gap:10px;opacity:.75;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;border-bottom:1px solid var(--border,rgba(255,255,255,.08));padding-bottom:6px;">
-                  <span>Plan</span>
-                  <span style="min-width:128px;text-align:center;">Non-Student</span>
-                  <span style="min-width:128px;text-align:center;">Student</span>
+            <div class="st-help-full" id="planPricesDrawer" aria-label="Subscription Prices &amp; Add-ons" hidden>
+              <div style="display:grid;gap:16px;">
+                <div class="st-help-full-head"
+                  style="padding-bottom:14px;border-bottom:1px solid var(--border,rgba(255,255,255,.1));">
+                  <div class="st-help-full-title">
+                    <h2 style="margin:0;font-size:20px;font-weight:800;display:flex;align-items:center;gap:10px;"><i
+                        class="fa-solid fa-tag" style="color:#F5C518;" aria-hidden="true"></i>Subscription Prices &amp;
+                      Add-ons</h2>
+                  </div>
+                  <button type="button" class="st-help-icon-btn" id="stPricesClose"
+                    aria-label="Close Subscription Prices">
+                    <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                  </button>
                 </div>
-                <div class="st-price-row" style="grid-template-columns:1fr auto auto;gap:10px;">
-                  <div><label for="priceDaily">Daily</label><small>1 day pass</small></div>
-                  <div class="st-peso-wrap" style="width:128px;"><span>&#8369;</span><input type="number" id="priceDaily" min="1" max="500000" step="1" required></div>
-                  <div class="st-peso-wrap" style="width:128px;"><span>&#8369;</span><input type="number" id="studentPriceDaily" aria-label="Daily student price" min="1" max="500000" step="1" placeholder="Optional"></div>
+                <p class="st-drawer-note" id="stPriceSavings" style="margin:0;">Set Non-Student (regular) and optional
+                  Student prices (Student ID required). Leave Student blank to use the regular price.</p>
+                <form class="st-price-list" id="planPricesForm" style="padding:0" novalidate>
+                  <div class="st-price-row"
+                    style="grid-template-columns:1fr auto auto;gap:10px;opacity:.75;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;border-bottom:1px solid var(--border,rgba(255,255,255,.08));padding-bottom:6px;">
+                    <span>Plan</span>
+                    <span style="min-width:128px;text-align:center;">Non-Student</span>
+                    <span style="min-width:128px;text-align:center;">Student</span>
+                  </div>
+                  <div class="st-price-row" style="grid-template-columns:1fr auto auto;gap:10px;">
+                    <div><label for="priceDaily">Daily</label><small>1 day pass</small></div>
+                    <div class="st-peso-wrap" style="width:128px;"><span>&#8369;</span><input type="number"
+                        id="priceDaily" min="1" max="500000" step="1" required></div>
+                    <div class="st-peso-wrap" style="width:128px;"><span>&#8369;</span><input type="number"
+                        id="studentPriceDaily" aria-label="Daily student price" min="1" max="500000" step="1"
+                        placeholder="Optional"></div>
+                  </div>
+                  <div class="st-price-row" style="grid-template-columns:1fr auto auto;gap:10px;">
+                    <div><label for="priceMonthly">Monthly</label><small>30 days</small></div>
+                    <div class="st-peso-wrap" style="width:128px;"><span>&#8369;</span><input type="number"
+                        id="priceMonthly" min="1" max="500000" step="1" required></div>
+                    <div class="st-peso-wrap" style="width:128px;"><span>&#8369;</span><input type="number"
+                        id="studentPriceMonthly" aria-label="Monthly student price" min="1" max="500000" step="1"
+                        placeholder="Optional"></div>
+                  </div>
+                  <div class="st-price-row" style="grid-template-columns:1fr auto auto;gap:10px;">
+                    <div><label for="priceQuarterly">Quarterly</label><small>90 days</small></div>
+                    <div class="st-peso-wrap" style="width:128px;"><span>&#8369;</span><input type="number"
+                        id="priceQuarterly" min="1" max="500000" step="1" required></div>
+                    <div class="st-peso-wrap" style="width:128px;"><span>&#8369;</span><input type="number"
+                        id="studentPriceQuarterly" aria-label="Quarterly student price" min="1" max="500000" step="1"
+                        placeholder="Optional"></div>
+                  </div>
+                  <div class="st-price-row" style="grid-template-columns:1fr auto auto;gap:10px;">
+                    <div><label for="priceAnnual">Annual</label><small>365 days</small></div>
+                    <div class="st-peso-wrap" style="width:128px;"><span>&#8369;</span><input type="number"
+                        id="priceAnnual" min="1" max="500000" step="1" required></div>
+                    <div class="st-peso-wrap" style="width:128px;"><span>&#8369;</span><input type="number"
+                        id="studentPriceAnnual" aria-label="Annual student price" min="1" max="500000" step="1"
+                        placeholder="Optional"></div>
+                  </div>
+                  <div
+                    style="margin:12px 0 4px;padding-top:12px;border-top:1px solid var(--border,rgba(255,255,255,.08));font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:#F5C518;">
+                    Registration Fee</div>
+                  <div class="st-price-row"
+                    style="grid-template-columns:1fr auto auto;gap:10px;opacity:.75;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;padding-bottom:4px;">
+                    <span>Fee</span>
+                    <span style="min-width:128px;text-align:center;">Non-Student</span>
+                    <span style="min-width:128px;text-align:center;">Student</span>
+                  </div>
+                  <div class="st-price-row" style="grid-template-columns:1fr auto auto;gap:10px;">
+                    <div><label for="addonRegFee">Registration Fee</label><small>One-time new member fee</small></div>
+                    <div class="st-peso-wrap" style="width:128px;"><span>&#8369;</span><input type="number"
+                        id="addonRegFee" min="1" max="500000" step="1" value="300"></div>
+                    <div class="st-peso-wrap" style="width:128px;"><span>&#8369;</span><input type="number"
+                        id="studentAddonRegFee" aria-label="Registration fee student price" min="1" max="500000"
+                        step="1" placeholder="Optional"></div>
+                  </div>
+                  <div hidden style="display:none;">
+                    <div class="st-price-row" style="grid-template-columns:1fr auto auto;gap:10px;">
+                      <div><label for="addonCoachSess">Coaching (Per Session)</label><small>Single coaching
+                          session</small></div>
+                      <div class="st-peso-wrap" style="width:128px;"><span>&#8369;</span><input type="number"
+                          id="addonCoachSess" min="1" max="500000" step="1" value="130"></div>
+                      <div class="st-peso-wrap" style="width:128px;"><span>&#8369;</span><input type="number"
+                          id="studentAddonCoachSess" aria-label="Coaching session student price" min="1" max="500000"
+                          step="1" placeholder="Optional"></div>
+                    </div>
+                    <div class="st-price-row" style="grid-template-columns:1fr auto auto;gap:10px;">
+                      <div><label for="addonCoachMo">Coaching (Monthly)</label><small>Monthly coaching rate</small>
+                      </div>
+                      <div class="st-peso-wrap" style="width:128px;"><span>&#8369;</span><input type="number"
+                          id="addonCoachMo" min="1" max="500000" step="1" value="600"></div>
+                      <div class="st-peso-wrap" style="width:128px;"><span>&#8369;</span><input type="number"
+                          id="studentAddonCoachMo" aria-label="Coaching monthly student price" min="1" max="500000"
+                          step="1" placeholder="Optional"></div>
+                    </div>
+                    <div class="st-price-row" style="grid-template-columns:1fr auto auto;gap:10px;">
+                      <div><label for="addonBoxSess">Boxing &amp; Muay Thai</label><small>Per session</small></div>
+                      <div class="st-peso-wrap" style="width:128px;"><span>&#8369;</span><input type="number"
+                          id="addonBoxSess" min="1" max="500000" step="1" value="300"></div>
+                      <div class="st-peso-wrap" style="width:128px;"><span>&#8369;</span><input type="number"
+                          id="studentAddonBoxSess" aria-label="Boxing session student price" min="1" max="500000"
+                          step="1" placeholder="Optional"></div>
+                    </div>
+                    <div class="st-price-row" style="grid-template-columns:1fr auto auto;gap:10px;">
+                      <div><label for="addonBox10">Boxing &amp; Muay Thai (10)</label><small>Monthly · 10
+                          sessions</small></div>
+                      <div class="st-peso-wrap" style="width:128px;"><span>&#8369;</span><input type="number"
+                          id="addonBox10" min="1" max="500000" step="1" value="2800"></div>
+                      <div class="st-peso-wrap" style="width:128px;"><span>&#8369;</span><input type="number"
+                          id="studentAddonBox10" aria-label="Boxing 10 student price" min="1" max="500000" step="1"
+                          placeholder="Optional"></div>
+                    </div>
+                    <div class="st-price-row" style="grid-template-columns:1fr auto auto;gap:10px;">
+                      <div><label for="addonTreadmill">Monthly Treadmill</label><small>Treadmill add-on</small></div>
+                      <div class="st-peso-wrap" style="width:128px;"><span>&#8369;</span><input type="number"
+                          id="addonTreadmill" min="1" max="500000" step="1" value="500"></div>
+                      <div class="st-peso-wrap" style="width:128px;"><span>&#8369;</span><input type="number"
+                          id="studentAddonTreadmill" aria-label="Monthly treadmill student price" min="1" max="500000"
+                          step="1" placeholder="Optional"></div>
+                    </div>
+                  </div>
+                  <button type="submit" class="st-save-btn" id="savePlanPricesBtn">Save subscription prices</button>
+                </form>
+                <div hidden style="display:none;">
+                  <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                    <strong
+                      style="font-size:11.5px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:#F5C518;">Custom
+                      Add-ons &amp; Coaching Rates</strong>
+                    <small style="font-size:11.5px;color:var(--muted,#94a3b8);">Assign these per trainer inside Trainers
+                      → Edit</small>
+                  </div>
+                  <div id="customServicesList" style="display:grid;gap:8px;"><small
+                      style="color:var(--muted,#94a3b8);">Loading custom add-ons...</small></div>
+                  <form id="customServiceForm"
+                    style="display:grid;grid-template-columns:1.3fr .9fr 96px 96px auto;gap:8px;align-items:end;margin-top:4px;"
+                    novalidate>
+                    <div class="st-field" style="margin:0;">
+                      <label for="csName" style="font-size:11px;">Name</label>
+                      <input type="text" id="csName" maxlength="80" placeholder="e.g. Muay Thai Gear">
+                    </div>
+                    <div class="st-field" style="margin:0;">
+                      <label for="csCategory" style="font-size:11px;">Category</label>
+                      <input type="text" id="csCategory" maxlength="40" value="Coaching">
+                    </div>
+                    <div class="st-field" style="margin:0;">
+                      <label for="csPrice" style="font-size:11px;">Price (&#8369;)</label>
+                      <input type="number" id="csPrice" min="1" max="500000" step="1" placeholder="300">
+                    </div>
+                    <div class="st-field" style="margin:0;">
+                      <label for="csStudentPrice" style="font-size:11px;">Student (&#8369;)</label>
+                      <input type="number" id="csStudentPrice" min="1" max="500000" step="1" placeholder="Opt.">
+                    </div>
+                    <button type="submit" class="st-save-btn" id="csAddBtn"
+                      style="height:40px;padding:0 14px;white-space:nowrap;">+ Add</button>
+                  </form>
                 </div>
-                <div class="st-price-row" style="grid-template-columns:1fr auto auto;gap:10px;">
-                  <div><label for="priceMonthly">Monthly</label><small>30 days</small></div>
-                  <div class="st-peso-wrap" style="width:128px;"><span>&#8369;</span><input type="number" id="priceMonthly" min="1" max="500000" step="1" required></div>
-                  <div class="st-peso-wrap" style="width:128px;"><span>&#8369;</span><input type="number" id="studentPriceMonthly" aria-label="Monthly student price" min="1" max="500000" step="1" placeholder="Optional"></div>
-                </div>
-                <div class="st-price-row" style="grid-template-columns:1fr auto auto;gap:10px;">
-                  <div><label for="priceQuarterly">Quarterly</label><small>90 days</small></div>
-                  <div class="st-peso-wrap" style="width:128px;"><span>&#8369;</span><input type="number" id="priceQuarterly" min="1" max="500000" step="1" required></div>
-                  <div class="st-peso-wrap" style="width:128px;"><span>&#8369;</span><input type="number" id="studentPriceQuarterly" aria-label="Quarterly student price" min="1" max="500000" step="1" placeholder="Optional"></div>
-                </div>
-                <div class="st-price-row" style="grid-template-columns:1fr auto auto;gap:10px;">
-                  <div><label for="priceAnnual">Annual</label><small>365 days</small></div>
-                  <div class="st-peso-wrap" style="width:128px;"><span>&#8369;</span><input type="number" id="priceAnnual" min="1" max="500000" step="1" required></div>
-                  <div class="st-peso-wrap" style="width:128px;"><span>&#8369;</span><input type="number" id="studentPriceAnnual" aria-label="Annual student price" min="1" max="500000" step="1" placeholder="Optional"></div>
-                </div>
-                <button type="submit" class="st-save-btn" id="savePlanPricesBtn">Save subscription prices</button>
-              </form>
+              </div>
             </div>
 
             <!-- Owner-only: GCash Payment QR -->
@@ -1208,7 +1439,8 @@
 
           <!-- Archive & Deactivated Records (Owner only) -->
           <article class="st-card st-rv" id="archive" hidden style="--i:3">
-            <div class="st-head"><i class="fa-solid fa-box-archive" aria-hidden="true"></i> Archive &amp; Deactivated</div>
+            <div class="st-head"><i class="fa-solid fa-box-archive" aria-hidden="true"></i> Archive &amp; Deactivated
+            </div>
             <button class="st-row" type="button" id="stOpenArchiveBtn">
               <div class="st-row-lead">
                 <span class="st-row-ico" aria-hidden="true"><i class="fa-solid fa-box-archive"></i></span>
@@ -1328,7 +1560,8 @@
               <div class="st-help-ig-copy"><strong>Gym Address</strong><small>Luksuhin - Mangas Rd, Alfonso, 4123
                   Cavite</small></div>
             </div>
-            <div style="border-radius:14px;overflow:hidden;border:1px solid var(--border,rgba(255,255,255,.12));background:rgba(0,0,0,.2);">
+            <div
+              style="border-radius:14px;overflow:hidden;border:1px solid var(--border,rgba(255,255,255,.12));background:rgba(0,0,0,.2);">
               <iframe id="stGymMapFrame" title="Functional Fitness Gym location map" loading="lazy"
                 referrerpolicy="no-referrer-when-downgrade"
                 src="https://maps.google.com/maps?q=Functional+Fitness+Gym,+Luksuhin+-+Mangas+Rd,+Alfonso,+Cavite&ll=14.1166754,120.8668605&z=16&output=embed"
@@ -1357,74 +1590,74 @@
             <small id="stLocateStatus" style="font-size:12px;color:var(--muted,#94a3b8);display:none;"></small>
           </div>
           <script>
-            (function () {
-              const btn = document.getElementById("stLocateMeBtn");
-              const fullBtn = document.getElementById("stMapFullBtn");
-              const frame = document.getElementById("stGymMapFrame");
-              const link = document.getElementById("stOpenMapsLink");
-              const status = document.getElementById("stLocateStatus");
-              if (!btn || !frame) return;
-              fullBtn?.addEventListener("click", () => {
-                let ov = document.getElementById("pfMapFullOverlay");
-                if (!ov) {
-                  ov = document.createElement("div");
-                  ov.id = "pfMapFullOverlay";
-                  ov.setAttribute("role", "dialog");
-                  ov.setAttribute("aria-modal", "true");
-                  ov.setAttribute("aria-label", "Full screen gym map");
-                  ov.style.cssText = "position:fixed;inset:0;z-index:99999;background:rgba(4,8,18,.92);display:flex;flex-direction:column;padding:14px;gap:10px;";
-                  ov.innerHTML = `<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;color:#fff;">
+              (function () {
+                const btn = document.getElementById("stLocateMeBtn");
+                const fullBtn = document.getElementById("stMapFullBtn");
+                const frame = document.getElementById("stGymMapFrame");
+                const link = document.getElementById("stOpenMapsLink");
+                const status = document.getElementById("stLocateStatus");
+                if (!btn || !frame) return;
+                fullBtn?.addEventListener("click", () => {
+                  let ov = document.getElementById("pfMapFullOverlay");
+                  if (!ov) {
+                    ov = document.createElement("div");
+                    ov.id = "pfMapFullOverlay";
+                    ov.setAttribute("role", "dialog");
+                    ov.setAttribute("aria-modal", "true");
+                    ov.setAttribute("aria-label", "Full screen gym map");
+                    ov.style.cssText = "position:fixed;inset:0;z-index:99999;background:rgba(4,8,18,.92);display:flex;flex-direction:column;padding:14px;gap:10px;";
+                    ov.innerHTML = `<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;color:#fff;">
                     <strong style="font-size:15px;">Functional Fitness Gym Map</strong>
                     <button type="button" id="pfMapFullClose" aria-label="Close full map" style="min-height:36px;padding:0 14px;border-radius:10px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08);color:#fff;font-weight:700;cursor:pointer;">Close &times;</button>
                   </div>
                   <iframe id="pfMapFullFrame" title="Full screen Functional Fitness Gym map" style="flex:1;width:100%;border:0;border-radius:14px;background:#fff;"></iframe>`;
-                  document.body.appendChild(ov);
-                  ov.querySelector("#pfMapFullClose").addEventListener("click", () => { ov.style.display = "none"; });
-                }
-                ov.querySelector("#pfMapFullFrame").src = frame.src;
-                ov.style.display = "flex";
-              });
-              const GYM_LAT = 14.1166754, GYM_LNG = 120.8668605;
-              btn.addEventListener("click", () => {
-                if (!navigator.geolocation) {
-                  if (status) { status.style.display = "block"; status.textContent = "Your browser does not support device location."; }
-                  return;
-                }
-                const oldHtml = btn.innerHTML;
-                btn.disabled = true;
-                btn.textContent = "Locating...";
-                if (status) { status.style.display = "block"; status.textContent = "Requesting permission to use your device location (not saved on our server)."; }
-                navigator.geolocation.getCurrentPosition(
-                  pos => {
-                    const lat = pos.coords.latitude.toFixed(6);
-                    const lng = pos.coords.longitude.toFixed(6);
-                    const dirUrl = `https://www.google.com/maps/dir/?api=1&origin=${lat},${lng}&destination=${GYM_LAT},${GYM_LNG}`;
-                    frame.src = `https://maps.google.com/maps?saddr=${lat},${lng}&daddr=${GYM_LAT},${GYM_LNG}&output=embed`;
-                    if (link) {
-                      link.href = dirUrl;
-                      link.querySelector("span").textContent = "Open directions";
-                    }
-                    if (status) {
-                      status.style.display = "block";
-                      status.textContent = `Showing route from your device (${lat}, ${lng}) to Functional Fitness Gym.`;
-                    }
-                    btn.disabled = false;
-                    btn.innerHTML = oldHtml;
-                  },
-                  err => {
-                    if (status) {
-                      status.style.display = "block";
-                      status.textContent = err && err.code === 1
-                        ? "Location permission denied. Allow location access in your browser settings to see your distance."
-                        : "Could not get your device location right now.";
-                    }
-                    btn.disabled = false;
-                    btn.innerHTML = oldHtml;
-                  },
-                  { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 }
-                );
-              });
-            })();
+                    document.body.appendChild(ov);
+                    ov.querySelector("#pfMapFullClose").addEventListener("click", () => { ov.style.display = "none"; });
+                  }
+                  ov.querySelector("#pfMapFullFrame").src = frame.src;
+                  ov.style.display = "flex";
+                });
+                const GYM_LAT = 14.1166754, GYM_LNG = 120.8668605;
+                btn.addEventListener("click", () => {
+                  if (!navigator.geolocation) {
+                    if (status) { status.style.display = "block"; status.textContent = "Your browser does not support device location."; }
+                    return;
+                  }
+                  const oldHtml = btn.innerHTML;
+                  btn.disabled = true;
+                  btn.textContent = "Locating...";
+                  if (status) { status.style.display = "block"; status.textContent = "Requesting permission to use your device location (not saved on our server)."; }
+                  navigator.geolocation.getCurrentPosition(
+                    pos => {
+                      const lat = pos.coords.latitude.toFixed(6);
+                      const lng = pos.coords.longitude.toFixed(6);
+                      const dirUrl = `https://www.google.com/maps/dir/?api=1&origin=${lat},${lng}&destination=${GYM_LAT},${GYM_LNG}`;
+                      frame.src = `https://maps.google.com/maps?saddr=${lat},${lng}&daddr=${GYM_LAT},${GYM_LNG}&output=embed`;
+                      if (link) {
+                        link.href = dirUrl;
+                        link.querySelector("span").textContent = "Open directions";
+                      }
+                      if (status) {
+                        status.style.display = "block";
+                        status.textContent = `Showing route from your device (${lat}, ${lng}) to Functional Fitness Gym.`;
+                      }
+                      btn.disabled = false;
+                      btn.innerHTML = oldHtml;
+                    },
+                    err => {
+                      if (status) {
+                        status.style.display = "block";
+                        status.textContent = err && err.code === 1
+                          ? "Location permission denied. Allow location access in your browser settings to see your distance."
+                          : "Could not get your device location right now.";
+                      }
+                      btn.disabled = false;
+                      btn.innerHTML = oldHtml;
+                    },
+                    { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 }
+                  );
+                });
+              })();
           </script>
         </div>
         <div class="st-help-tabbed-body">
@@ -1493,7 +1726,8 @@
           </div>
           <div class="st-help-list" data-help-pane="privacy" hidden>
             <div class="st-help-item"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
-              <div><strong>Privacy Policy (Last updated: October 2026)</strong><small>The data controller is Functional Fitness Gym. We collect account details (passwords stored only as secure hashes), profile details,
+              <div><strong>Privacy Policy (Last updated: October 2026)</strong><small>The data controller is Functional
+                  Fitness Gym. We collect account details (passwords stored only as secure hashes), profile details,
                   membership/check-in records, payment references, health/goals entries, trainer requests, and one-time
                   verification hashes to operate the Gym and keep accounts secure.</small></div>
             </div>
@@ -1518,7 +1752,8 @@
       <section class="st-help-full" id="stArchiveView" aria-label="Archive &amp; Deactivated" hidden>
         <div class="st-help-full-head">
           <div class="st-help-head-left">
-            <h2><i class="fa-solid fa-box-archive" style="color:#F5C518" aria-hidden="true"></i> <span id="stArchTitleText">Archive &amp; Deactivated</span></h2>
+            <h2><i class="fa-solid fa-box-archive" style="color:#F5C518" aria-hidden="true"></i> <span
+                id="stArchTitleText">Archive &amp; Deactivated</span></h2>
           </div>
           <button type="button" class="st-help-icon-btn" id="stArchClose" aria-label="Close Archive">
             <i class="fa-solid fa-xmark" aria-hidden="true"></i>
@@ -1526,31 +1761,38 @@
         </div>
 
         <div class="st-help-ig-menu" id="stArchMenu" aria-label="Archive categories">
-          <button type="button" class="st-help-ig-item" data-arch-open="announcements" data-arch-title="Archived Announcements">
+          <button type="button" class="st-help-ig-item" data-arch-open="announcements"
+            data-arch-title="Archived Announcements">
             <div class="st-help-ig-lead">
               <i class="fa-solid fa-bullhorn" aria-hidden="true"></i>
-              <div class="st-help-ig-copy"><strong>Announcements</strong><small id="stArchSub-announcements">0 archived notices</small></div>
+              <div class="st-help-ig-copy"><strong>Announcements</strong><small id="stArchSub-announcements">0 archived
+                  notices</small></div>
             </div>
             <i class="fa-solid fa-chevron-right st-help-ig-end" aria-hidden="true"></i>
           </button>
           <button type="button" class="st-help-ig-item" data-arch-open="members" data-arch-title="Deactivated Members">
             <div class="st-help-ig-lead">
               <i class="fa-solid fa-users" aria-hidden="true"></i>
-              <div class="st-help-ig-copy"><strong>Members</strong><small id="stArchSub-members">0 deactivated member accounts</small></div>
+              <div class="st-help-ig-copy"><strong>Members</strong><small id="stArchSub-members">0 deactivated member
+                  accounts</small></div>
             </div>
             <i class="fa-solid fa-chevron-right st-help-ig-end" aria-hidden="true"></i>
           </button>
-          <button type="button" class="st-help-ig-item" data-arch-open="trainers" data-arch-title="Deactivated Trainers">
+          <button type="button" class="st-help-ig-item" data-arch-open="trainers"
+            data-arch-title="Deactivated Trainers">
             <div class="st-help-ig-lead">
               <i class="fa-solid fa-dumbbell" aria-hidden="true"></i>
-              <div class="st-help-ig-copy"><strong>Trainers</strong><small id="stArchSub-trainers">0 deactivated trainer accounts</small></div>
+              <div class="st-help-ig-copy"><strong>Trainers</strong><small id="stArchSub-trainers">0 deactivated trainer
+                  accounts</small></div>
             </div>
             <i class="fa-solid fa-chevron-right st-help-ig-end" aria-hidden="true"></i>
           </button>
-          <button type="button" class="st-help-ig-item" data-arch-open="cashiers" data-arch-title="Deactivated Cashiers">
+          <button type="button" class="st-help-ig-item" data-arch-open="cashiers"
+            data-arch-title="Deactivated Cashiers">
             <div class="st-help-ig-lead">
               <i class="fa-solid fa-cash-register" aria-hidden="true"></i>
-              <div class="st-help-ig-copy"><strong>Cashiers</strong><small id="stArchSub-cashiers">0 deactivated cashier accounts</small></div>
+              <div class="st-help-ig-copy"><strong>Cashiers</strong><small id="stArchSub-cashiers">0 deactivated cashier
+                  accounts</small></div>
             </div>
             <i class="fa-solid fa-chevron-right st-help-ig-end" aria-hidden="true"></i>
           </button>
@@ -1564,10 +1806,12 @@
     </main>
   </div>
 
+  <div class="st-notice" id="settingsNotice" role="status" aria-live="polite" hidden></div>
+
   <script src="layout.js?v=28"></script>
   <script src="sidebar.js?v=21"></script>
   <script src="data.js?v=3"></script>
-  <script src="settings.js?v=30"></script>
+  <script src="settings.js?v=36"></script>
   <script src="portal-fx.js?v=2"></script>
   <script src="/static/js/install-help.js" defer></script>
   <script src="change-password.js?v=5" defer></script>
@@ -1575,10 +1819,30 @@
   <script src="activity-log.js?v=3" defer></script>
   <script src="notifications-live.js?v=2" defer></script>
   <style>
-    #stArchiveView[hidden], #stArchMenu[hidden], #stArchDetail[hidden] { display: none !important; }
-    .st-arch-body { padding: 16px 22px 20px; }
-    .st-arch-sub { margin: 0 0 14px; font-size: 13px; line-height: 1.45; color: var(--muted, #94a3b8); }
-    .st-arch-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+    #stArchiveView[hidden],
+    #stArchMenu[hidden],
+    #stArchDetail[hidden] {
+      display: none !important;
+    }
+
+    .st-arch-body {
+      padding: 16px 22px 20px;
+    }
+
+    .st-arch-sub {
+      margin: 0 0 14px;
+      font-size: 13px;
+      line-height: 1.45;
+      color: var(--muted, #94a3b8);
+    }
+
+    .st-arch-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
     .st-arch-tabs button {
       border: 1px solid var(--border, rgba(255, 255, 255, .12));
       background: transparent;
@@ -1591,21 +1855,39 @@
       align-items: center;
       gap: 6px;
     }
+
     .st-arch-tabs button span {
       font-size: 11px;
       padding: 2px 6px;
       border-radius: 999px;
       background: rgba(255, 255, 255, .08);
     }
+
     .st-arch-tabs button.active {
       background: #F5C518;
       border-color: #F5C518;
       color: #0B1530;
     }
-    .st-arch-tabs button.active span { background: rgba(11, 21, 48, .16); }
-    .st-arch-msg { margin: 0 0 10px; font-size: 12.5px; color: #34d399; }
-    .st-arch-msg.is-err { color: #f87171; }
-    .st-arch-list { display: grid; gap: 8px; }
+
+    .st-arch-tabs button.active span {
+      background: rgba(11, 21, 48, .16);
+    }
+
+    .st-arch-msg {
+      margin: 0 0 10px;
+      font-size: 12.5px;
+      color: #34d399;
+    }
+
+    .st-arch-msg.is-err {
+      color: #f87171;
+    }
+
+    .st-arch-list {
+      display: grid;
+      gap: 8px;
+    }
+
     .st-arch-row {
       display: flex;
       align-items: center;
@@ -1616,9 +1898,26 @@
       border: 1px solid var(--border, rgba(255, 255, 255, .09));
       background: rgba(255, 255, 255, .02);
     }
-    .st-arch-copy { min-width: 0; }
-    .st-arch-copy strong { display: block; font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .st-arch-copy small { display: block; font-size: 12px; color: var(--muted, #94a3b8); margin-top: 2px; }
+
+    .st-arch-copy {
+      min-width: 0;
+    }
+
+    .st-arch-copy strong {
+      display: block;
+      font-size: 13.5px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .st-arch-copy small {
+      display: block;
+      font-size: 12px;
+      color: var(--muted, #94a3b8);
+      margin-top: 2px;
+    }
+
     .st-arch-btn {
       flex: none;
       padding: 7px 14px;
@@ -1630,8 +1929,16 @@
       text-decoration: none;
       cursor: pointer;
     }
-    .st-arch-btn:hover:not(:disabled) { background: rgba(245, 197, 24, .24); }
-    .st-arch-btn:disabled { opacity: .5; cursor: not-allowed; }
+
+    .st-arch-btn:hover:not(:disabled) {
+      background: rgba(245, 197, 24, .24);
+    }
+
+    .st-arch-btn:disabled {
+      opacity: .5;
+      cursor: not-allowed;
+    }
+
     .st-arch-empty {
       padding: 24px 16px;
       text-align: center;
@@ -1640,10 +1947,26 @@
       border-radius: 12px;
       border: 1px dashed var(--border, rgba(255, 255, 255, .12));
     }
-    body:not(.dark) .st-arch-row { background: #F8FAFC; border-color: #E2E8F0; }
-    body:not(.dark) .st-arch-tabs button:not(.active) { border-color: #CBD5E1; color: #475569; }
-    body:not(.dark) .st-arch-tabs button:not(.active) span { background: #E2E8F0; }
-    body:not(.dark) .st-arch-btn { background: #F5C518; border-color: #E5B510; color: #0B1530; }
+
+    body:not(.dark) .st-arch-row {
+      background: #F8FAFC;
+      border-color: #E2E8F0;
+    }
+
+    body:not(.dark) .st-arch-tabs button:not(.active) {
+      border-color: #CBD5E1;
+      color: #475569;
+    }
+
+    body:not(.dark) .st-arch-tabs button:not(.active) span {
+      background: #E2E8F0;
+    }
+
+    body:not(.dark) .st-arch-btn {
+      background: #F5C518;
+      border-color: #E5B510;
+      color: #0B1530;
+    }
   </style>
   <script src="settings-archive.js?v=6" defer></script>
   <script src="site-footer.js?v=15" defer></script>

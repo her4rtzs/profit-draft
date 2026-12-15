@@ -24,9 +24,11 @@ from apps.finance.models import ManualPayment
 from apps.trainers.models import TrainerAssignment
 from apps.trainers.services import defer_missing_trainer_fields
 from apps.finance.services import (
+    ADDON_PRICE_CENTAVOS,
     has_manual_payment_void_columns,
     manual_payments_qs,
     monthly_summary,
+    record_addon_payment,
     record_desk_payment,
     revenue_analytics,
     void_desk_payment,
@@ -332,15 +334,26 @@ class StaffPaymentView(APIView):
         if profile is None:
             return Response({"detail": "Member not found."}, status=status.HTTP_404_NOT_FOUND)
         try:
-            payment = record_desk_payment(
-                member=profile,
-                plan=data["plan"],
-                method=data["method"],
-                recorded_by=request.user,
-                paid_on=data.get("paid_on"),
-                reference_number=data.get("reference_number"),
-                is_student=bool(data.get("is_student", False)),
-            )
+            if data["plan"] in ADDON_PRICE_CENTAVOS:
+                payment = record_addon_payment(
+                    member=profile,
+                    item=data["plan"],
+                    method=data["method"],
+                    recorded_by=request.user,
+                    paid_on=data.get("paid_on"),
+                    reference_number=data.get("reference_number"),
+                    is_student=bool(data.get("is_student", False)),
+                )
+            else:
+                payment = record_desk_payment(
+                    member=profile,
+                    plan=data["plan"],
+                    method=data["method"],
+                    recorded_by=request.user,
+                    paid_on=data.get("paid_on"),
+                    reference_number=data.get("reference_number"),
+                    is_student=bool(data.get("is_student", False)),
+                )
         except DjangoValidationError as exc:
             return _bad_request(exc)
         profile.refresh_from_db()

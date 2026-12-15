@@ -43,6 +43,7 @@ from apps.trainers.models import (
     DAY_ABBRS,
     STANDARD_SPECIALIZATIONS,
     SessionBooking,
+    Specialization,
     TrainerAssignment,
     TrainerFeedback,
     TrainerProfile,
@@ -138,6 +139,37 @@ def _trainer_status_value(t):
     return TrainerProfile.Status.ACTIVE if t.is_active else TrainerProfile.Status.INACTIVE
 
 
+def _trainer_rating_summary(t):
+    try:
+        fb_qs = TrainerFeedback.objects.filter(
+            trainer=t, direction=TrainerFeedback.Direction.MEMBER_TO_TRAINER
+        ).order_by("-created_at")
+        seen_members = set()
+        fb_list = []
+        for f in fb_qs[:100]:
+            if f.member_id in seen_members:
+                continue
+            seen_members.add(f.member_id)
+            fb_list.append(f)
+        ratings = [f.rating for f in fb_list if f.rating is not None]
+        rating_count = len(ratings)
+        rating_avg = round(sum(ratings) / rating_count, 1) if rating_count else None
+        recent_reviews = [
+            {
+                "rating": f.rating,
+                "comment": (f.comment or "")[:200],
+                "created_at": f.created_at.isoformat() if f.created_at else "",
+            }
+            for f in fb_list[:5]
+            if (f.comment or "").strip() or f.rating is not None
+        ]
+    except Exception:
+        rating_avg = None
+        rating_count = 0
+        recent_reviews = []
+    return rating_avg, rating_count, recent_reviews
+
+
 def _trainer_json(t):
     load = services.load(t)
     status_val = _trainer_status_value(t)
@@ -147,6 +179,22 @@ def _trainer_json(t):
     avail_start = str(getattr(t, "available_start", "") or "") if has_cfg else ""
     avail_end = str(getattr(t, "available_end", "") or "") if has_cfg else ""
     avail_label = t.availability or services.format_availability_label(avail_days, avail_start, avail_end)
+    try:
+        offered_qs = list(t.offered_services.filter(is_active=True))
+        offered_ids = [s.pk for s in offered_qs]
+        offered_list = [
+            {
+                "id": s.pk,
+                "name": s.name,
+                "price": s.price_centavos // 100,
+                "student_price": (s.student_price_centavos // 100) if s.student_price_centavos else None,
+            }
+            for s in offered_qs
+        ]
+    except Exception:
+        offered_ids = []
+        offered_list = []
+    rating_avg, rating_count, recent_reviews = _trainer_rating_summary(t)
     return {
         "id": t.pk,
         "name": _name(t.user),
@@ -164,6 +212,11 @@ def _trainer_json(t):
         "offers_group": bool(getattr(t, "offers_group", True)) if has_cfg else True,
         "max_members": t.max_members,
         "session_capacity": int(getattr(t, "session_capacity", 20) or 20) if has_cfg else 20,
+        "offered_service_ids": offered_ids,
+        "offered_services": offered_list,
+        "rating_avg": rating_avg,
+        "rating_count": rating_count,
+        "recent_reviews": recent_reviews,
         "load": load,
         "is_full": load >= t.max_members,
         "is_active": t.is_active,
@@ -341,7 +394,7 @@ class StaffTrainerOptionsView(APIView):
 
     def get(self, request):
         return Response({
-            "specializations": list(STANDARD_SPECIALIZATIONS),
+            "specializations": active_specializations_list(),
             "days": list(DAY_ABBRS),
         })
 
@@ -380,6 +433,14 @@ class StaffTrainerDetailView(APIView):
                 setattr(profile, key, value)
             if fields:
                 profile.save(update_fields=list(fields.keys()))
+            if "offered_service_ids" in data and isinstance(data.get("offered_service_ids"), list):
+                try:
+                    from apps.finance.models import ServiceRate
+
+                    ids = [int(x) for x in data.get("offered_service_ids") if str(x).isdigit()]
+                    profile.offered_services.set(ServiceRate.objects.filter(pk__in=ids, is_active=True))
+                except Exception:
+                    pass
         return Response(_trainer_json(profile))
 
 
@@ -743,6 +804,7 @@ class TrainerProfileView(APIView):
         )
         unread_notifs = Notification.objects.filter(recipient=user, read_at__isnull=True).count()
         status_val = _trainer_status_value(profile)
+        rating_avg, rating_count, recent_reviews = _trainer_rating_summary(profile)
         return {
             "id": profile.pk,
             "user_id": profile.user_id,
@@ -755,6 +817,15 @@ class TrainerProfileView(APIView):
             "phone": (profile.phone if _has_phone_column() else "") or "",
             "specialization": profile.specialization,
             "specializations": services.trainer_specializations_list(profile),
+            "offered_services": [
+                {
+                    "id": s.pk,
+                    "name": s.name,
+                    "price": s.price_centavos // 100,
+                    "student_price": (s.student_price_centavos // 100) if s.student_price_centavos else None,
+                }
+                for s in (profile.offered_services.filter(is_active=True) if hasattr(profile, "offered_services") else [])
+            ],
             "bio": profile.bio,
             "availability": profile.availability,
             "available_days": list(getattr(profile, "available_days", None) or []) if services.has_trainer_config_columns() else [],
@@ -770,6 +841,9 @@ class TrainerProfileView(APIView):
             "unread_notifications": unread_notifs,
             "is_full": load >= profile.max_members,
             "is_active": profile.is_active,
+            "rating_avg": rating_avg,
+            "rating_count": rating_count,
+            "recent_reviews": recent_reviews,
             "status": status_val,
             "on_leave": status_val == TrainerProfile.Status.ON_LEAVE,
             "created_at": profile.created_at,
@@ -1551,7 +1625,7 @@ class TrainerScheduleView(APIView):
             "availability": profile.availability if profile else "",
             "specialization": profile.specialization if profile else "",
             "specializations": services.trainer_specializations_list(profile) if profile else [],
-            "standard_specializations": list(STANDARD_SPECIALIZATIONS),
+            "standard_specializations": active_specializations_list(),
             "trainer_config": {
                 "specializations": services.trainer_specializations_list(profile) if profile else [],
                 "available_days": list(getattr(profile, "available_days", None) or []) if (profile and has_cfg) else [],
@@ -1961,6 +2035,85 @@ class TrainerNotificationDeleteView(APIView):
         return Response({"deleted": pk, "unread": unread_count(user)})
 
 
+def active_specializations_list():
+    """Return standard specializations merged with active Owner-added database rows."""
+    names = list(STANDARD_SPECIALIZATIONS)
+    seen = {n.lower() for n in names}
+    try:
+        for row in Specialization.objects.filter(is_active=True).order_by("name", "id"):
+            nm = (row.name or "").strip()
+            if nm and nm.lower() not in seen:
+                names.append(nm)
+                seen.add(nm.lower())
+    except Exception:
+        pass
+    return names
+
+
+class StaffSpecializationListCreateView(APIView):
+    """GET all specializations (merged with defaults); POST add a new one (Owner only)."""
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        if not getattr(request.user, "is_active", False):
+            return Response({"detail": "Account is inactive."}, status=403)
+        custom = []
+        try:
+            custom = [
+                {"id": s.pk, "name": s.name, "is_active": bool(s.is_active)}
+                for s in Specialization.objects.all().order_by("name", "id")
+            ]
+        except Exception:
+            custom = []
+        return Response({
+            "specializations": active_specializations_list(),
+            "custom": custom,
+        })
+
+    def post(self, request):
+        if not IsOwner().has_permission(request, self):
+            return Response({"detail": "Owner access required."}, status=403)
+        name = str((request.data or {}).get("name") or "").strip()
+        if not name:
+            return Response({"detail": "Enter a specialization name."}, status=400)
+        if len(name) > 60:
+            return Response({"detail": "Specialization name must be 60 characters or fewer."}, status=400)
+        existing_lower = {n.lower() for n in STANDARD_SPECIALIZATIONS}
+        if name.lower() in existing_lower:
+            return Response({"detail": f"'{name}' is already in the standard list."}, status=400)
+        try:
+            dup = Specialization.objects.filter(name__iexact=name).first()
+            if dup is not None:
+                if not dup.is_active:
+                    dup.is_active = True
+                    dup.save(update_fields=["is_active"])
+                    return Response({"id": dup.pk, "name": dup.name, "is_active": True, "specializations": active_specializations_list()})
+                return Response({"detail": f"'{dup.name}' already exists."}, status=400)
+            spec = Specialization.objects.create(name=name, created_by=request.user)
+        except Exception:
+            return Response(
+                {"detail": "Specialization table is not in the database yet. Run 'python manage.py migrate' first."},
+                status=400,
+            )
+        return Response({"id": spec.pk, "name": spec.name, "is_active": True, "specializations": active_specializations_list()}, status=201)
+
+
+class StaffSpecializationArchiveView(APIView):
+    """POST /api/staff/specializations/<pk>/archive/ — Owner-only archive/restore (never deletes)."""
+
+    permission_classes = [IsOwner]
+
+    def post(self, request, pk):
+        spec = Specialization.objects.filter(pk=pk).first()
+        if spec is None:
+            return Response({"detail": "Specialization not found."}, status=404)
+        restore = bool((request.data or {}).get("restore", False))
+        spec.is_active = restore
+        spec.save(update_fields=["is_active"])
+        return Response({"id": spec.pk, "name": spec.name, "is_active": bool(spec.is_active), "specializations": active_specializations_list()})
+
+
 class TrainerNotificationClearView(APIView):
     """POST /api/trainer/notifications/clear/"""
 
@@ -1983,10 +2136,10 @@ def _serialize_feedback(fb):
         "rating": fb.rating,
         "comment": fb.comment,
         "trainer_id": fb.trainer_id,
-        "trainer_name": _display_name(trainer_user) if trainer_user else "",
+        "trainer_name": _name(trainer_user) if trainer_user else "",
         "member_id": fb.member_id,
-        "member_name": _display_name(member_user) if member_user else "",
-        "author_name": _display_name(author) if author else "",
+        "member_name": _name(member_user) if member_user else "",
+        "author_name": _name(author) if author else "",
         "created_at": fb.created_at.isoformat() if fb.created_at else None,
     }
 
@@ -2037,7 +2190,10 @@ class TrainerFeedbackView(APIView):
         else:
             return Response({"detail": "Forbidden."}, status=403)
 
-        items = [_serialize_feedback(fb) for fb in qs[:50]]
+        try:
+            items = [_serialize_feedback(fb) for fb in qs[:50]]
+        except Exception:
+            items = []
         return Response({"items": items})
 
     def post(self, request):
@@ -2075,15 +2231,65 @@ class TrainerFeedbackView(APIView):
                 return Response({"detail": "You do not have an assigned trainer yet."}, status=400)
             if rating is None:
                 return Response({"detail": "Please choose a rating from 1 to 5 stars."}, status=400)
-            fb = TrainerFeedback.objects.create(
-                trainer=assignment.trainer,
-                member=mp,
-                author=user,
-                direction=TrainerFeedback.Direction.MEMBER_TO_TRAINER,
-                rating=rating,
-                comment=comment,
-            )
-            return Response(_serialize_feedback(fb), status=201)
+            try:
+                existing_fb = (
+                    TrainerFeedback.objects.filter(
+                        trainer=assignment.trainer,
+                        member=mp,
+                        direction=TrainerFeedback.Direction.MEMBER_TO_TRAINER,
+                    )
+                    .order_by("-created_at")
+                    .first()
+                )
+                is_update = existing_fb is not None
+                if is_update:
+                    existing_fb.rating = rating
+                    existing_fb.comment = comment
+                    existing_fb.save(update_fields=["rating", "comment"])
+                    fb = existing_fb
+                    status_code = 200
+                else:
+                    fb = TrainerFeedback.objects.create(
+                        trainer=assignment.trainer,
+                        member=mp,
+                        author=user,
+                        direction=TrainerFeedback.Direction.MEMBER_TO_TRAINER,
+                        rating=rating,
+                        comment=comment,
+                    )
+                    status_code = 201
+            except Exception:
+                return Response(
+                    {"detail": "Feedback is temporarily unavailable until the latest database migration is applied."},
+                    status=400,
+                )
+            try:
+                snippet = comment[:120] + ("…" if len(comment) > 120 else "")
+                verb = "Updated" if is_update else "New"
+                coach_user = assignment.trainer.user
+                coach_label = _name(coach_user)
+                notify(
+                    coach_user,
+                    title=f"{verb} {rating}★ rating",
+                    kind=Notification.Kind.TRAINER,
+                    body=f'A member left a {rating}★ rating: "{snippet}"',
+                    link="/trainer/profile",
+                )
+                User = get_user_model()
+                owner_users = list(
+                    User.objects.filter(role=Role.OWNER, is_active=True).exclude(pk=coach_user.pk)
+                )
+                if owner_users:
+                    notify_many(
+                        owner_users,
+                        title=f"{verb} rating for {coach_label} ({rating}★)",
+                        kind=Notification.Kind.TRAINER,
+                        body=f'Anonymous {rating}★ review: "{snippet}"',
+                        link="/trainers",
+                    )
+            except Exception:
+                pass
+            return Response(_serialize_feedback(fb), status=status_code)
 
         if role == Role.TRAINER:
             tp = getattr(user, "trainer_profile", None)
@@ -2101,14 +2307,31 @@ class TrainerFeedbackView(APIView):
             )
             if not assignment:
                 return Response({"detail": "That member is not currently assigned to you."}, status=403)
-            fb = TrainerFeedback.objects.create(
-                trainer=tp,
-                member=assignment.member,
-                author=user,
-                direction=TrainerFeedback.Direction.TRAINER_TO_MEMBER,
-                rating=rating,
-                comment=comment,
-            )
+            try:
+                fb = TrainerFeedback.objects.create(
+                    trainer=tp,
+                    member=assignment.member,
+                    author=user,
+                    direction=TrainerFeedback.Direction.TRAINER_TO_MEMBER,
+                    rating=rating,
+                    comment=comment,
+                )
+            except Exception:
+                return Response(
+                    {"detail": "Feedback is temporarily unavailable until the latest database migration is applied."},
+                    status=400,
+                )
+            try:
+                snippet = comment[:120] + ("…" if len(comment) > 120 else "")
+                notify(
+                    assignment.member.user,
+                    title=f"New feedback from {_name(user)}",
+                    kind=Notification.Kind.TRAINER,
+                    body=snippet,
+                    link="/dashboard#membership",
+                )
+            except Exception:
+                pass
             return Response(_serialize_feedback(fb), status=201)
 
         return Response({"detail": "Only members and assigned trainers can post feedback."}, status=403)
