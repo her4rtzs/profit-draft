@@ -152,6 +152,7 @@ def _session_user_dict(user):
         onboarding_completed = bool(user_ob.get("completed"))
     return {
         "id": user.pk,
+        "username": user.username,
         "name": full_name,
         "name_missing": not (first and last),
         "email": user.email,
@@ -229,6 +230,24 @@ def update_profile_view(request):
         return JsonResponse({"detail": "Invalid request body."}, status=400)
 
     update_fields = []
+    if "username" in data:
+        import re
+        from django.contrib.auth import get_user_model
+
+        raw_un = str(data.get("username") or "").strip().lower()
+        if not raw_un:
+            return JsonResponse({"detail": "Enter a username."}, status=400)
+        if not re.match(r"^[a-z0-9._]{3,30}$", raw_un):
+            return JsonResponse(
+                {"detail": "Username must be 3 to 30 characters (letters, numbers, dot, or underscore)."},
+                status=400,
+            )
+        if get_user_model().objects.filter(username__iexact=raw_un).exclude(pk=user.pk).exists():
+            return JsonResponse({"detail": "That username is already taken. Try another one."}, status=400)
+        if user.username != raw_un:
+            user.username = raw_un
+            update_fields.append("username")
+
     if "name" in data:
         try:
             first, last = validate_full_name(data.get("name"))

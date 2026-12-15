@@ -99,14 +99,20 @@ def _cashier_json(user, pending_emails):
     else:
         status_label = "Deactivated"
         status_key = "deactivated"
+    ob = getattr(user, "onboarding_data", None) or {}
     return {
         "id": user.pk,
         "name": full_name,
         "email": email,
+        "username": getattr(user, "username", "") or "",
+        "phone": (ob.get("phone") if isinstance(ob, dict) else "") or "",
+        "shift": (ob.get("shift") if isinstance(ob, dict) else "") or "",
         "photo": getattr(user, "avatar_data", "") or "",
         "status": status_label,
         "status_key": status_key,
         "is_active": bool(user.is_active),
+        "date_joined": user.date_joined.isoformat() if getattr(user, "date_joined", None) else None,
+        "last_login": user.last_login.isoformat() if getattr(user, "last_login", None) else None,
     }
 
 
@@ -267,6 +273,35 @@ class StaffCashierResendInviteView(APIView):
             }
         )
         return Response(payload, status=status.HTTP_200_OK)
+
+
+class StaffCashierCancelInviteView(APIView):
+    """POST /api/staff/cashiers/<pk>/cancel-invite/ — Owner only. Revokes pending invites."""
+
+    permission_classes = [IsActiveOwner]
+
+    def post(self, request, pk):
+        User = get_user_model()
+        user = User.objects.filter(pk=pk, role=Role.CASHIER).first()
+        if user is None:
+            return Response({"detail": "Cashier not found."}, status=status.HTTP_404_NOT_FOUND)
+        if user.is_active:
+            return Response(
+                {"detail": "This cashier account is already active."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        revoked = 0
+        if user.email:
+            revoked = StaffInvite.objects.filter(
+                email__iexact=user.email,
+                role=Role.CASHIER,
+                used_at__isnull=True,
+                revoked_at__isnull=True,
+            ).update(revoked_at=timezone.now())
+        return Response(
+            {"revoked": revoked, "detail": "Invitation cancelled." if revoked else "No active invite to cancel."},
+            status=status.HTTP_200_OK,
+        )
 
 
 class StaffCashierDeactivateView(APIView):

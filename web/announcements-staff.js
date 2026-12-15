@@ -98,6 +98,7 @@
   const bodyErr = document.getElementById("annBodyErr");
   const audienceInput = document.getElementById("annAudienceInput");
   const eventDateInput = document.getElementById("annEventDateInput");
+  const eventDateErr = document.getElementById("annEventDateErr");
   const statusInput = document.getElementById("annStatusInput");
   const imageInput = document.getElementById("annImageInput");
   const imagePreviewWrap = document.getElementById("annImagePreviewWrap");
@@ -567,6 +568,8 @@
       formGeneralErr.hidden = true;
       formGeneralErr.textContent = "";
     }
+    if (eventDateErr) eventDateErr.hidden = true;
+    eventDateInput?.removeAttribute("aria-invalid");
     titleInput?.removeAttribute("aria-invalid");
     bodyInput?.removeAttribute("aria-invalid");
   }
@@ -689,6 +692,16 @@
       }
       bodyInput?.setAttribute("aria-invalid", "true");
       bodyInput?.focus();
+      return;
+    }
+
+    if (!event_date) {
+      if (eventDateErr) {
+        eventDateErr.textContent = "Please choose an event date.";
+        eventDateErr.hidden = false;
+      }
+      eventDateInput?.setAttribute("aria-invalid", "true");
+      eventDateInput?.focus();
       return;
     }
 

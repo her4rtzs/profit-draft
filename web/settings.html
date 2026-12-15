@@ -17,7 +17,7 @@
   <script>document.documentElement.dataset.accent = 'gold'</script>
   <link rel="stylesheet" href="global.css?v=18">
   <script src="config.js?v=11"></script>
-  <script src="api.js?v=10"></script>
+  <script src="api.js?v=12"></script>
   <script src="auth.js?v=9"></script>
   <link rel="manifest" href="/manifest.webmanifest">
   <meta name="theme-color" content="#0a0e17">
@@ -946,6 +946,7 @@
           <a href="#appearance" data-sec="appearance"><i class="fa-regular fa-sun" aria-hidden="true"></i>
             Appearance</a>
           <a href="#general" data-sec="general"><i class="fa-solid fa-globe" aria-hidden="true"></i> General</a>
+          <a href="#archive" data-sec="archive" id="stArchiveNav" hidden><i class="fa-solid fa-box-archive" aria-hidden="true"></i> Archive</a>
           <a href="#install" data-sec="install"><i class="fa-solid fa-mobile-screen" aria-hidden="true"></i> Install the
             app</a>
         </nav>
@@ -1201,6 +1202,21 @@
             </button>
           </article>
 
+          <!-- Archive & Deactivated Records (Owner only) -->
+          <article class="st-card st-rv" id="archive" hidden style="--i:3">
+            <div class="st-head"><i class="fa-solid fa-box-archive" aria-hidden="true"></i> Archive &amp; Deactivated</div>
+            <button class="st-row" type="button" id="stOpenArchiveBtn">
+              <div class="st-row-lead">
+                <span class="st-row-ico" aria-hidden="true"><i class="fa-solid fa-box-archive"></i></span>
+                <div class="st-row-copy">
+                  <span>Archive &amp; Deactivated</span>
+                  <small>View and restore archived announcements and deactivated accounts</small>
+                </div>
+              </div>
+              <span class="st-row-end"><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></span>
+            </button>
+          </article>
+
           <!-- Install the app (Phase 4.5 PWA) -->
           <article class="st-card st-rv" id="install" style="--i:4">
             <div class="st-head"><i class="fa-solid fa-mobile-screen" aria-hidden="true"></i> Install the app</div>
@@ -1396,6 +1412,54 @@
           </div>
         </div>
       </section>
+
+      <!-- Archive & Deactivated Full-Screen View (Owner only — matches Help & Support) -->
+      <section class="st-help-full" id="stArchiveView" aria-label="Archive &amp; Deactivated" hidden>
+        <div class="st-help-full-head">
+          <div class="st-help-head-left">
+            <h2><i class="fa-solid fa-box-archive" style="color:#F5C518" aria-hidden="true"></i> <span id="stArchTitleText">Archive &amp; Deactivated</span></h2>
+          </div>
+          <button type="button" class="st-help-icon-btn" id="stArchClose" aria-label="Close Archive">
+            <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+          </button>
+        </div>
+
+        <div class="st-help-ig-menu" id="stArchMenu" aria-label="Archive categories">
+          <button type="button" class="st-help-ig-item" data-arch-open="announcements" data-arch-title="Archived Announcements">
+            <div class="st-help-ig-lead">
+              <i class="fa-solid fa-bullhorn" aria-hidden="true"></i>
+              <div class="st-help-ig-copy"><strong>Announcements</strong><small id="stArchSub-announcements">0 archived notices</small></div>
+            </div>
+            <i class="fa-solid fa-chevron-right st-help-ig-end" aria-hidden="true"></i>
+          </button>
+          <button type="button" class="st-help-ig-item" data-arch-open="members" data-arch-title="Deactivated Members">
+            <div class="st-help-ig-lead">
+              <i class="fa-solid fa-users" aria-hidden="true"></i>
+              <div class="st-help-ig-copy"><strong>Members</strong><small id="stArchSub-members">0 deactivated member accounts</small></div>
+            </div>
+            <i class="fa-solid fa-chevron-right st-help-ig-end" aria-hidden="true"></i>
+          </button>
+          <button type="button" class="st-help-ig-item" data-arch-open="trainers" data-arch-title="Deactivated Trainers">
+            <div class="st-help-ig-lead">
+              <i class="fa-solid fa-dumbbell" aria-hidden="true"></i>
+              <div class="st-help-ig-copy"><strong>Trainers</strong><small id="stArchSub-trainers">0 deactivated trainer accounts</small></div>
+            </div>
+            <i class="fa-solid fa-chevron-right st-help-ig-end" aria-hidden="true"></i>
+          </button>
+          <button type="button" class="st-help-ig-item" data-arch-open="cashiers" data-arch-title="Deactivated Cashiers">
+            <div class="st-help-ig-lead">
+              <i class="fa-solid fa-cash-register" aria-hidden="true"></i>
+              <div class="st-help-ig-copy"><strong>Cashiers</strong><small id="stArchSub-cashiers">0 deactivated cashier accounts</small></div>
+            </div>
+            <i class="fa-solid fa-chevron-right st-help-ig-end" aria-hidden="true"></i>
+          </button>
+        </div>
+
+        <div id="stArchDetail" hidden>
+          <p class="st-arch-msg" id="stArchMsg" role="status" hidden></p>
+          <div class="st-arch-list" id="stArchList" aria-live="polite"></div>
+        </div>
+      </section>
     </main>
   </div>
 
@@ -1409,6 +1473,78 @@
   <script src="google-connect.js?v=2" defer></script>
   <script src="activity-log.js?v=3" defer></script>
   <script src="notifications-live.js?v=2" defer></script>
+  <style>
+    #stArchiveView[hidden], #stArchMenu[hidden], #stArchDetail[hidden] { display: none !important; }
+    .st-arch-body { padding: 16px 22px 20px; }
+    .st-arch-sub { margin: 0 0 14px; font-size: 13px; line-height: 1.45; color: var(--muted, #94a3b8); }
+    .st-arch-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+    .st-arch-tabs button {
+      border: 1px solid var(--border, rgba(255, 255, 255, .12));
+      background: transparent;
+      color: var(--muted, #94a3b8);
+      font: 600 12.5px/1 Inter, sans-serif;
+      padding: 8px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .st-arch-tabs button span {
+      font-size: 11px;
+      padding: 2px 6px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, .08);
+    }
+    .st-arch-tabs button.active {
+      background: #F5C518;
+      border-color: #F5C518;
+      color: #0B1530;
+    }
+    .st-arch-tabs button.active span { background: rgba(11, 21, 48, .16); }
+    .st-arch-msg { margin: 0 0 10px; font-size: 12.5px; color: #34d399; }
+    .st-arch-msg.is-err { color: #f87171; }
+    .st-arch-list { display: grid; gap: 8px; }
+    .st-arch-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 11px 13px;
+      border-radius: 12px;
+      border: 1px solid var(--border, rgba(255, 255, 255, .09));
+      background: rgba(255, 255, 255, .02);
+    }
+    .st-arch-copy { min-width: 0; }
+    .st-arch-copy strong { display: block; font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .st-arch-copy small { display: block; font-size: 12px; color: var(--muted, #94a3b8); margin-top: 2px; }
+    .st-arch-btn {
+      flex: none;
+      padding: 7px 14px;
+      border-radius: 9px;
+      border: 1px solid rgba(245, 197, 24, .5);
+      background: rgba(245, 197, 24, .14);
+      color: #F5C518;
+      font: 700 12.5px/1 Inter, sans-serif;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .st-arch-btn:hover:not(:disabled) { background: rgba(245, 197, 24, .24); }
+    .st-arch-btn:disabled { opacity: .5; cursor: not-allowed; }
+    .st-arch-empty {
+      padding: 24px 16px;
+      text-align: center;
+      font-size: 13px;
+      color: var(--muted, #94a3b8);
+      border-radius: 12px;
+      border: 1px dashed var(--border, rgba(255, 255, 255, .12));
+    }
+    body:not(.dark) .st-arch-row { background: #F8FAFC; border-color: #E2E8F0; }
+    body:not(.dark) .st-arch-tabs button:not(.active) { border-color: #CBD5E1; color: #475569; }
+    body:not(.dark) .st-arch-tabs button:not(.active) span { background: #E2E8F0; }
+    body:not(.dark) .st-arch-btn { background: #F5C518; border-color: #E5B510; color: #0B1530; }
+  </style>
+  <script src="settings-archive.js?v=6" defer></script>
   <script src="site-footer.js?v=15" defer></script>
 </body>
 

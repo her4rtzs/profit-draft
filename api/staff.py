@@ -153,6 +153,12 @@ class StaffMemberViewSet(viewsets.ModelViewSet):
 
     def update(self, request, *args, **kwargs):
         profile = self.get_object()
+        raw_email = request.data.get("email") if hasattr(request.data, "get") else None
+        if raw_email is not None and str(raw_email).strip().lower() != (profile.user.email or "").strip().lower():
+            return Response(
+                {"detail": "Staff cannot change a member's email address."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
         serializer = StaffMemberUpdateSerializer(data=request.data, partial=True)
         serializer.is_valid(raise_exception=True)
         data = serializer.validated_data

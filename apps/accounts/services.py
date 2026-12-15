@@ -561,30 +561,47 @@ def get_valid_staff_invite(*, raw_token, invite_id, lock: bool = False) -> Staff
     return invite
 
 
-def accept_invite(*, raw_token, invite_id, password):
-    """Accept a staff invite: set password, create+activate the staff account.
+def accept_invite(*, raw_token, invite_id, password, username=None):
+    """Accept a staff invite: set username & password, create+activate the staff account.
 
-    The account email/username come from ``invite.email`` ONLY — never the
-    request. The role comes from the invite. Single-use; constant-time token
-    check.
+    The account email comes from ``invite.email`` ONLY — never the request.
+    The role comes from the invite. Single-use; constant-time token check.
     """
+    import re
+
     now = timezone.now()
+    clean_username = None
+    if username is not None:
+        clean_username = str(username).strip().lower()
+        if not re.match(r"^[a-z0-9._]{3,30}$", clean_username):
+            raise ValidationError("Username must be 3 to 30 characters (letters, numbers, dot, or underscore).")
+
     with transaction.atomic():
         invite = get_valid_staff_invite(raw_token=raw_token, invite_id=invite_id, lock=True)
-        username = invite.email  # already normalized at issue time
-        existing = User.objects.select_for_update().filter(username=username).first()
+        invited_email = invite.email  # already normalized at issue time
+        existing = User.objects.select_for_update().filter(email__iexact=invited_email).first()
+        if existing is None:
+            existing = User.objects.select_for_update().filter(username=invited_email).first()
         if existing is not None and (existing.is_active or existing.has_usable_password() or existing.role != invite.role):
             # Invites provision NEW accounts (or activate a pending pre-created staff invite account).
             raise InvalidInviteError("This invite link is invalid or expired.")
 
+        final_username = clean_username or invited_email
+        clash_qs = User.objects.filter(username__iexact=final_username)
+        if existing is not None:
+            clash_qs = clash_qs.exclude(pk=existing.pk)
+        if clash_qs.exists():
+            raise ValidationError("That username is already taken. Try another one.")
+
         if existing is not None:
             user = existing
-            user.email = username
+            user.username = final_username
+            user.email = invited_email
             user.is_active = True
         else:
             user = User(
-                username=username,
-                email=username,
+                username=final_username,
+                email=invited_email,
                 role=invite.role,
                 is_active=True,
             )

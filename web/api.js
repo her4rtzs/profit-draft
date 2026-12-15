@@ -510,19 +510,59 @@
   let bannerDismissed = false;
   let recoverTimer = 0;
   let netBanner = null;
-  let netStyleAdded = false;
+  let globalStyleAdded = false;
+
+  function ensureGlobalStyles() {
+    if (globalStyleAdded || !document.head) return;
+    if (document.getElementById("pfApiGlobalStyles")) {
+      globalStyleAdded = true;
+      return;
+    }
+    globalStyleAdded = true;
+    const st = document.createElement("style");
+    st.id = "pfApiGlobalStyles";
+    st.textContent =
+      `#pfNetBanner{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:99998;display:flex;align-items:center;gap:10px;max-width:min(540px,calc(100vw - 24px));padding:10px 14px;border-radius:12px;background:#1e293b;color:#f8fafc;border:1px solid rgba(232,185,58,.55);box-shadow:0 10px 28px rgba(0,0,0,.32);font:600 13px/1.35 "Plus Jakarta Sans",Inter,system-ui,sans-serif}` +
+      `#pfNetBanner[hidden]{display:none!important}` +
+      `#pfNetBanner.is-offline{background:#7f1d1d;border-color:#f87171}` +
+      `#pfNetBanner.is-ok{background:#14532d;border-color:#4ade80}` +
+      `#pfNetBanner .pf-net-copy{flex:1 1 auto;min-width:0}` +
+      `#pfNetBanner .pf-net-copy small{display:block;font-weight:500;opacity:.9;font-size:12px}` +
+      `#pfNetBanner .pf-net-action{border:0;background:rgba(255,255,255,.2);color:inherit;height:28px;padding:0 11px;border-radius:999px;cursor:pointer;font:700 12px/1 inherit;flex:none}` +
+      `#pfNetBanner .pf-net-action[hidden]{display:none!important}` +
+      `#pfNetBanner #pfNetClose{border:0;background:rgba(255,255,255,.14);color:inherit;width:26px;height:26px;border-radius:50%;cursor:pointer;display:grid;place-items:center;flex:none;font-size:13px}` +
+      `.pf-sync-badge{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:700;letter-spacing:.02em;background:rgba(245,197,24,.16);color:#facc15;border:1px solid rgba(245,197,24,.45);white-space:nowrap;vertical-align:middle}` +
+      `.pf-sync-badge i{font-size:10px}` +
+      `@keyframes pfPushSlideIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}` +
+      `#pfPushPrompt{position:fixed;right:20px;bottom:20px;z-index:99997;width:min(380px,calc(100vw - 32px));box-sizing:border-box;display:flex;flex-direction:column;gap:14px;padding:16px;border-radius:16px;background:var(--pf-surface,var(--card,#0F1A33));color:var(--pf-text,var(--text,#F4F6FB));border:1px solid var(--pf-border,var(--border,#1F2F55));box-shadow:0 18px 42px rgba(2,6,23,.45),0 0 0 1px rgba(245,197,24,.22);font:500 13px/1.45 "Plus Jakarta Sans",Inter,system-ui,sans-serif;animation:pfPushSlideIn .22s cubic-bezier(.22,.61,.36,1)}` +
+      `html[data-theme="light"] #pfPushPrompt,body.pf-staff:not(.dark) #pfPushPrompt,body.member-home:not(.dark) #pfPushPrompt{box-shadow:0 16px 36px rgba(15,27,51,.14),0 0 0 1px rgba(245,197,24,.35)}` +
+      `#pfPushPrompt[hidden]{display:none!important}` +
+      `#pfPushPrompt .pf-push-top{display:flex;align-items:flex-start;gap:12px}` +
+      `#pfPushPrompt .pf-push-ico{width:40px;height:40px;border-radius:12px;flex:none;display:grid;place-items:center;background:var(--pf-st-expiring-bg,rgba(245,197,24,.15));color:var(--pf-st-expiring-fg,#F5C518);border:1px solid var(--pf-st-expiring-bd,rgba(245,197,24,.32));font-size:16px}` +
+      `#pfPushPrompt .pf-push-copy{flex:1 1 auto;min-width:0}` +
+      `#pfPushPrompt .pf-push-copy strong{display:block;font-size:14px;font-weight:700;line-height:1.3;color:var(--pf-text,var(--text,#F4F6FB));margin:0 0 3px}` +
+      `#pfPushPrompt .pf-push-copy span{display:block;font-size:12.5px;line-height:1.45;color:var(--pf-muted,var(--muted,#9FB0D6))}` +
+      `#pfPushPrompt .pf-push-copy span.is-error{color:#f87171}` +
+      `#pfPushPrompt button.pf-push-close{flex:none;width:30px;height:30px;min-height:30px;padding:0;margin:-4px -4px 0 0;border:0;border-radius:8px;background:transparent;color:var(--pf-muted,var(--muted,#9FB0D6));display:grid;place-items:center;font-size:18px;line-height:1;cursor:pointer;box-shadow:none;transform:none;filter:none;transition:background var(--pf-state-ease,150ms ease),color var(--pf-state-ease,150ms ease)}` +
+      `#pfPushPrompt button.pf-push-close:hover{background:var(--pf-state-hover-neutral,rgba(255,255,255,.08));color:var(--pf-text,var(--text,#F4F6FB));filter:none}` +
+      `#pfPushPrompt .pf-push-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}` +
+      `#pfPushPrompt .pf-push-actions button{min-height:40px;padding:0 16px;border-radius:10px;font:700 13px/1 "Plus Jakarta Sans",Inter,system-ui,sans-serif;cursor:pointer;border:1px solid transparent;box-shadow:none;transform:none;filter:none;transition:background var(--pf-state-ease,150ms ease),border-color var(--pf-state-ease,150ms ease),color var(--pf-state-ease,150ms ease)}` +
+      `#pfPushPrompt button.pf-push-later{background:transparent;color:var(--pf-muted,var(--muted,#9FB0D6));border-color:var(--pf-border,var(--border,rgba(148,163,184,.35)))}` +
+      `#pfPushPrompt button.pf-push-later:hover{background:var(--pf-state-hover-neutral,rgba(255,255,255,.06));color:var(--pf-text,var(--text,#F4F6FB));filter:none}` +
+      `#pfPushPrompt button.pf-push-later:active{background:var(--pf-state-pressed-bg,rgba(255,255,255,.11));transform:none}` +
+      `#pfPushPrompt button.pf-push-yes{background:var(--pf-state-gold,#F5C518);color:var(--pf-state-gold-ink,#0B1530);border-color:transparent}` +
+      `#pfPushPrompt button.pf-push-yes:hover:not(:disabled){background:var(--pf-state-gold-hover,#FAD03C);filter:none}` +
+      `#pfPushPrompt button.pf-push-yes:active:not(:disabled){background:var(--pf-state-gold-pressed,#8A6A00);color:#fff;transform:none}` +
+      `#pfPushPrompt button:focus-visible{outline:2px solid var(--pf-state-focus-ring,#F5C518);outline-offset:2px}` +
+      `#pfPushPrompt button:disabled{opacity:var(--pf-state-disabled-opacity,.48);cursor:not-allowed;pointer-events:none}` +
+      `@media (max-width:768px){#pfPushPrompt{left:12px;right:12px;width:auto;max-width:none;bottom:calc(82px + env(safe-area-inset-bottom,0px))}#pfPushPrompt .pf-push-actions button{flex:1 1 0;min-height:42px}}` +
+      `@media (prefers-reduced-motion:reduce){#pfPushPrompt{animation:none}}`;
+    document.head.appendChild(st);
+  }
 
   function ensureNetBanner() {
     if (!document.body) return null;
-    if (!netStyleAdded && document.head) {
-      netStyleAdded = true;
-      const st = document.createElement("style");
-      st.textContent = `#pfNetBanner{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:99998;display:flex;align-items:center;gap:10px;max-width:min(540px,calc(100vw - 24px));padding:10px 14px;border-radius:12px;background:#1e293b;color:#f8fafc;border:1px solid rgba(232,185,58,.55);box-shadow:0 10px 28px rgba(0,0,0,.32);font:600 13px/1.35 "Plus Jakarta Sans",Inter,system-ui,sans-serif}#pfNetBanner[hidden]{display:none!important}#pfNetBanner.is-offline{background:#7f1d1d;border-color:#f87171}#pfNetBanner.is-ok{background:#14532d;border-color:#4ade80}#pfNetBanner .pf-net-copy{flex:1 1 auto;min-width:0}#pfNetBanner .pf-net-copy small{display:block;font-weight:500;opacity:.9;font-size:12px}#pfNetBanner .pf-net-action{border:0;background:rgba(255,255,255,.2);color:inherit;height:28px;padding:0 11px;border-radius:999px;cursor:pointer;font:700 12px/1 inherit;flex:none}#pfNetBanner .pf-net-action[hidden]{display:none!important}#pfNetBanner #pfNetClose{border:0;background:rgba(255,255,255,.14);color:inherit;width:26px;height:26px;border-radius:50%;cursor:pointer;display:grid;place-items:center;flex:none;font-size:13px}` +
-        `.pf-sync-badge{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:700;letter-spacing:.02em;background:rgba(245,197,24,.16);color:#facc15;border:1px solid rgba(245,197,24,.45);white-space:nowrap;vertical-align:middle}` +
-        `.pf-sync-badge i{font-size:10px}` +
-        `#pfPushPrompt{position:fixed;right:16px;bottom:84px;z-index:99997;max-width:min(380px,calc(100vw - 24px));display:flex;flex-direction:column;gap:10px;padding:14px 16px;border-radius:16px;background:var(--card,#111827);color:var(--text,#f8fafc);border:1px solid rgba(245,197,24,.45);box-shadow:0 14px 36px rgba(0,0,0,.42);font:500 13px/1.45 "Plus Jakarta Sans",Inter,system-ui,sans-serif}#pfPushPrompt[hidden]{display:none!important}#pfPushPrompt .pf-push-top{display:flex;align-items:flex-start;gap:11px}#pfPushPrompt .pf-push-ico{width:36px;height:36px;border-radius:10px;flex:none;display:grid;place-items:center;background:rgba(245,197,24,.15);color:#f5c518;font-size:16px}#pfPushPrompt .pf-push-copy strong{display:block;font-size:14px;font-weight:700;margin-bottom:2px}#pfPushPrompt .pf-push-copy span{display:block;font-size:12.5px;opacity:.85}#pfPushPrompt .pf-push-actions{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}#pfPushPrompt button{min-height:36px;padding:0 14px;border-radius:10px;font:700 12.5px/1 inherit;cursor:pointer;border:1px solid transparent}#pfPushPrompt .pf-push-later{background:transparent;color:inherit;border-color:rgba(148,163,184,.35)}#pfPushPrompt .pf-push-yes{background:#f5c518;color:#0b1530}`;
-      document.head.appendChild(st);
-    }
+    ensureGlobalStyles();
     if (!netBanner) {
       netBanner = document.createElement("div");
       netBanner.id = "pfNetBanner";
@@ -1030,6 +1070,7 @@
       try { cfg = await pushApi.getConfig(); } catch (_) { return; }
       if (!cfg || !cfg.enabled || cfg.subscribed) return;
       if (document.getElementById("pfPushPrompt") || !document.body) return;
+      ensureGlobalStyles();
 
       const isTl = getStoredLang() === "tl";
       const box = document.createElement("aside");
@@ -1038,31 +1079,38 @@
       box.setAttribute("aria-label", "Enable ProFit notifications");
       box.innerHTML =
         `<div class="pf-push-top">` +
-        `<span class="pf-push-ico" aria-hidden="true"><i class="fa-regular fa-bell"></i></span>` +
+        `<span class="pf-push-ico" aria-hidden="true"><i class="fa-solid fa-bell"></i></span>` +
         `<div class="pf-push-copy"><strong>${isTl ? "I-on ang ProFit notifications?" : "Turn on ProFit notifications?"}</strong>` +
         `<span>${isTl ? "Makakuha ng alerts para sa membership, bayad, schedule, at announcements." : "Get alerts for membership expiry, payments, announcements, and schedule changes."}</span></div>` +
+        `<button type="button" class="pf-push-close" aria-label="${isTl ? "Isara" : "Dismiss"}">&times;</button>` +
         `</div>` +
         `<div class="pf-push-actions">` +
         `<button type="button" class="pf-push-later">${isTl ? "Mamaya na" : "Not now"}</button>` +
         `<button type="button" class="pf-push-yes">${isTl ? "I-enable" : "Allow alerts"}</button>` +
         `</div>`;
       document.body.appendChild(box);
-      box.querySelector(".pf-push-later").addEventListener("click", () => {
+      const dismissPrompt = () => {
         try { localStorage.setItem("profit-push-prompt-dismissed", "1"); } catch (_) {}
         box.remove();
-      });
+      };
+      box.querySelector(".pf-push-later").addEventListener("click", dismissPrompt);
+      box.querySelector(".pf-push-close").addEventListener("click", dismissPrompt);
       const yesBtn = box.querySelector(".pf-push-yes");
       yesBtn.addEventListener("click", async () => {
         yesBtn.disabled = true;
         yesBtn.textContent = isTl ? "Sinisave..." : "Enabling...";
+        const copy = box.querySelector(".pf-push-copy span");
+        if (copy) copy.classList.remove("is-error");
         try {
           await pushApi.subscribe();
           box.remove();
         } catch (err) {
           yesBtn.disabled = false;
           yesBtn.textContent = isTl ? "Subukan uli" : "Try again";
-          const copy = box.querySelector(".pf-push-copy span");
-          if (copy && err && err.message) copy.textContent = err.message;
+          if (copy && err && err.message) {
+            copy.textContent = err.message;
+            copy.classList.add("is-error");
+          }
         }
       });
     }
@@ -1154,5 +1202,77 @@
     document.addEventListener("DOMContentLoaded", loadLiveGcashQr);
   } else {
     loadLiveGcashQr();
+  }
+})();
+
+// Standard +63 | 9XX XXX XXXX phone input helper shared across all forms.
+(function () {
+  if (typeof window === "undefined") return;
+  const formatLocal = raw => {
+    let d = String(raw || "").replace(/\D/g, "");
+    if (d.startsWith("63")) d = d.slice(2);
+    if (d.startsWith("0")) d = d.slice(1);
+    d = d.slice(0, 10);
+    if (d.length <= 3) return d;
+    if (d.length <= 6) return d.slice(0, 3) + " " + d.slice(3);
+    return d.slice(0, 3) + " " + d.slice(3, 6) + " " + d.slice(6);
+  };
+  const digitsOf = raw => formatLocal(raw).replace(/\D/g, "");
+  const toStored = raw => {
+    const d = digitsOf(raw);
+    return d ? ("+63" + d) : "";
+  };
+  const isValid = (raw, required = false) => {
+    const d = digitsOf(raw);
+    if (!d) return !required;
+    return d.length === 10;
+  };
+  const enhance = input => {
+    if (!input) return input;
+    if (!input.closest(".pf-phone-wrap") && !input.closest(".jn-phone-wrap")) {
+      const wrap = document.createElement("div");
+      wrap.className = "pf-phone-wrap";
+      const prefix = document.createElement("span");
+      prefix.className = "pf-phone-prefix";
+      prefix.setAttribute("aria-hidden", "true");
+      prefix.textContent = "+63";
+      input.parentNode.insertBefore(wrap, input);
+      wrap.append(prefix, input);
+    }
+    input.type = "tel";
+    input.inputMode = "numeric";
+    input.maxLength = 12;
+    input.placeholder = "9XX XXX XXXX";
+    if (input.value) input.value = formatLocal(input.value);
+    if (!input.dataset.pfPhoneBound) {
+      input.dataset.pfPhoneBound = "1";
+      input.addEventListener("input", () => {
+        const raw = input.value;
+        const caret = input.selectionStart ?? raw.length;
+        const before = raw.slice(0, caret).replace(/\D/g, "").length;
+        const formatted = formatLocal(raw);
+        if (formatted !== raw) input.value = formatted;
+        if (document.activeElement === input && typeof input.setSelectionRange === "function") {
+          let pos = 0;
+          let seen = 0;
+          while (pos < formatted.length && seen < before) {
+            if (/\d/.test(formatted[pos])) seen++;
+            pos++;
+          }
+          input.setSelectionRange(pos, pos);
+        }
+      });
+    }
+    return input;
+  };
+  const enhanceAll = (root = document) => {
+    if (!root || typeof root.querySelectorAll !== "function") return;
+    root.querySelectorAll("#ePhone, #eePhone, #eeEmgPhone, #pfPhone, #pfEmgPhone, #profilePhone, #trPhone, #inpPhone").forEach(enhance);
+  };
+  window.ProFitPhone = { formatLocal, digitsOf, toStored, isValid, enhance, enhanceAll };
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => enhanceAll(document));
+  } else {
+    enhanceAll(document);
   }
 })();

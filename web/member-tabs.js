@@ -22,7 +22,8 @@
   const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
   const emptyBlock = (icon, title, text) => `<div class="pp-empty"><i class="fa-solid ${icon}" aria-hidden="true"></i><strong>${esc(title)}</strong><p>${esc(text)}</p></div>`;
   const bmiCategory = b => (b < 18.5 ? "Underweight range" : b < 25 ? "Healthy range" : b < 30 ? "Overweight range" : "Obesity range");
-  const validPhone = v => !v || /^[0-9+()\-\s]{7,20}$/.test(v);
+  const validPhone = v => window.ProFitPhone ? window.ProFitPhone.isValid(v) : (!v || /^[0-9+()\-\s]{7,20}$/.test(v));
+  const storedPhone = v => window.ProFitPhone ? window.ProFitPhone.toStored(v) : String(v || "").trim();
   const validEmail = v => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v);
 
   // ---------- Who is signed in ----------
@@ -674,6 +675,48 @@
       ? state.goals.map(g => `<li class="pp-goal ${g.done ? "done" : ""}" data-goal="${esc(g.id)}"><label><input type="checkbox" data-toggle ${g.done ? "checked" : ""}><span>${esc(g.text)}</span></label>${g.due ? `<small>${esc(fmt(g.due))}</small>` : ""}<button type="button" class="pp-icon-btn" data-remove aria-label="Remove goal"><i class="fa-solid fa-trash-can"></i></button></li>`).join("")
       : '<li class="pp-muted">No goals yet. Add your first one above.</li>';
     drawChart(weights.slice(-30));
+    renderOverviewHealth({ latest, bmi, pct });
+  }
+  function renderOverviewHealth({ latest, bmi, pct }) {
+    if (!$("overviewHealthCard")) return;
+    if ($("ovHealthBmi")) $("ovHealthBmi").textContent = bmi ? bmi.toFixed(1) : "—";
+    if ($("ovHealthBmiCat")) $("ovHealthBmiCat").textContent = bmi ? bmiCategory(bmi) : "Add height & weight";
+    if ($("ovHealthWeight")) {
+      const curStr = latest ? `${round1(kgTo(latest.kg, units.logWeight))} ${units.logWeight}` : null;
+      const goalStr = state.goalWeight ? `${round1(kgTo(state.goalWeight, units.weight))} ${units.weight}` : null;
+      $("ovHealthWeight").textContent = curStr && goalStr ? `${curStr} → ${goalStr}` : (goalStr || curStr || "—");
+    }
+    if ($("ovHealthBar")) $("ovHealthBar").style.width = `${pct ?? 0}%`;
+    if ($("ovHealthPct")) {
+      $("ovHealthPct").textContent = pct !== null
+        ? `${Math.round(pct)}% of goal`
+        : (state.goalWeight ? "Log 2 weights for %" : "Set goal weight");
+    }
+    if ($("ovHealthDays") && $("ovHealthTarget")) {
+      if (state.targetDate) {
+        const d = dayDiff(new Date(), parseISO(state.targetDate));
+        $("ovHealthDays").textContent = d > 0 ? `${d} day${d === 1 ? "" : "s"}` : d === 0 ? "Today" : "Passed";
+        $("ovHealthTarget").textContent = fmt(state.targetDate);
+      } else {
+        $("ovHealthDays").textContent = "—";
+        $("ovHealthTarget").textContent = "Set a target date";
+      }
+    }
+    const goals = Array.isArray(state.goals) ? state.goals : [];
+    const activeCount = goals.filter(g => !g.done).length;
+    if ($("ovHealthGoalCount")) {
+      $("ovHealthGoalCount").textContent = goals.length ? `${activeCount} active · ${goals.length} total` : "0 goals";
+    }
+    const listEl = $("ovHealthGoalList");
+    if (listEl) {
+      if (!goals.length) {
+        listEl.innerHTML = `<li class="mb-hg-empty"><span>No health goals set yet.</span><button type="button" class="mb-hg-set-btn" data-member-goto="health">Set a goal</button></li>`;
+      } else {
+        listEl.innerHTML = goals.slice(0, 4).map(g =>
+          `<li class="mb-hg-item${g.done ? " is-done" : ""}" data-ov-goal="${esc(g.id)}"><label><input type="checkbox" ${g.done ? "checked" : ""}><span>${esc(g.text)}</span></label>${g.due ? `<small>${esc(fmt(g.due))}</small>` : ""}</li>`
+        ).join("");
+      }
+    }
   }
   function initHealth() {
     if (!$("healthForm")) return;
@@ -857,6 +900,14 @@
       if (!goal) return;
       if (e.target.closest("[data-toggle]")) goal.done = !goal.done;
       if (e.target.closest("[data-remove]")) state.goals = state.goals.filter(g => g.id !== goal.id);
+      if (persist()) renderHealth();
+    });
+    $("ovHealthGoalList")?.addEventListener("change", e => {
+      const row = e.target.closest("[data-ov-goal]");
+      if (!row) return;
+      const goal = state.goals.find(g => g.id === row.dataset.ovGoal);
+      if (!goal) return;
+      goal.done = !goal.done;
       if (persist()) renderHealth();
     });
     renderHealth();
@@ -1102,6 +1153,7 @@
       </div>
     </div>`;
     hydrate(root);
+    window.ProFitPhone?.enhanceAll(root);
     bindProfile(root);
     root.querySelector("#mbProfChangePwBtn")?.addEventListener("click", () => {
       if (window.PFChangePassword && typeof window.PFChangePassword.open === "function") {
@@ -1145,10 +1197,10 @@
     const draftProf = window.ProFitAPI?.drafts?.load("member-profile");
     if (draftProf) {
       if (draftProf.name != null && form.pfName) form.pfName.value = draftProf.name;
-      if (draftProf.phone != null && form.pfPhone) form.pfPhone.value = draftProf.phone;
+      if (draftProf.phone != null && form.pfPhone) form.pfPhone.value = window.ProFitPhone ? window.ProFitPhone.formatLocal(draftProf.phone) : draftProf.phone;
       if (draftProf.address != null && form.pfAddress) form.pfAddress.value = draftProf.address;
       if (draftProf.emergencyName != null && form.pfEmgName) form.pfEmgName.value = draftProf.emergencyName;
-      if (draftProf.emergencyPhone != null && form.pfEmgPhone) form.pfEmgPhone.value = draftProf.emergencyPhone;
+      if (draftProf.emergencyPhone != null && form.pfEmgPhone) form.pfEmgPhone.value = window.ProFitPhone ? window.ProFitPhone.formatLocal(draftProf.emergencyPhone) : draftProf.emergencyPhone;
       dirty.hidden = false;
     }
     form.addEventListener("input", () => {
@@ -1169,9 +1221,10 @@
       e.preventDefault();
       const m = profileMember();
       if (!m) return;
+      const rawPhone = form.pfPhone.value.trim(), rawEmgPhone = form.pfEmgPhone.value.trim();
       const v = {
-        name: form.pfName.value.trim(), email: form.pfEmail.value.trim(), phone: form.pfPhone.value.trim(),
-        address: form.pfAddress.value.trim(), emergencyName: form.pfEmgName.value.trim(), emergencyPhone: form.pfEmgPhone.value.trim()
+        name: form.pfName.value.trim(), email: form.pfEmail.value.trim(), phone: storedPhone(rawPhone),
+        address: form.pfAddress.value.trim(), emergencyName: form.pfEmgName.value.trim(), emergencyPhone: storedPhone(rawEmgPhone)
       };
       root.querySelectorAll(".pp-err").forEach(el => { el.hidden = true; el.textContent = ""; });
       const fail = (id, msg) => { const el = root.querySelector(`#${id}-err`); el.textContent = msg; el.hidden = false; };
@@ -1179,8 +1232,8 @@
       if (v.name.split(/\s+/).filter(Boolean).length < 2) { fail("pfName", "Enter your first and last name."); ok = false; }
       if (!validEmail(v.email)) { fail("pfEmail", "Enter a valid email address."); ok = false; }
       else if (hasDB && DB.members.some(x => x.id !== m.id && x.email.toLowerCase() === v.email.toLowerCase())) { fail("pfEmail", "Another account already uses this email."); ok = false; }
-      if (!validPhone(v.phone)) { fail("pfPhone", "Enter a valid mobile number."); ok = false; }
-      if (!validPhone(v.emergencyPhone)) { fail("pfEmgPhone", "Enter a valid phone number."); ok = false; }
+      if (!validPhone(rawPhone)) { fail("pfPhone", "Enter a 10-digit PH mobile number (e.g. 917 123 4567)."); ok = false; }
+      if (!validPhone(rawEmgPhone)) { fail("pfEmgPhone", "Enter a 10-digit PH mobile number (e.g. 917 123 4567)."); ok = false; }
       if (!ok) return toast("Please fix the highlighted fields.", true);
 
       const submitBtn = form.querySelector('button[type="submit"]');
@@ -1374,7 +1427,7 @@
   };
   const DOW_LABEL = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
-  const memberTrainerState = { loaded: false, trainer: null, pending: null, sessions: [] };
+  const memberTrainerState = { loaded: false, trainer: null, pending: null, sessions: [], bookings: [] };
   async function loadMemberTrainer(force = false) {
     if (memberTrainerState.loaded && !force) return memberTrainerState;
     if (!window.ProFitAPI || typeof window.ProFitAPI.get !== "function") return memberTrainerState;
@@ -1383,6 +1436,7 @@
       memberTrainerState.trainer = res?.trainer || null;
       memberTrainerState.pending = res?.pending_request || null;
       memberTrainerState.sessions = Array.isArray(res?.sessions) ? res.sessions : [];
+      memberTrainerState.bookings = Array.isArray(res?.bookings) ? res.bookings : [];
       memberTrainerState.loaded = true;
       window.__pfRedrawSchedule?.();
       initMemberCalendar();
@@ -1394,20 +1448,30 @@
   const trainerSessionsOn = dateISO => {
     const dow = parseISO(dateISO).getDay();
     return (memberTrainerState.sessions || [])
-      .filter(s => Number(s.dow) === dow)
-      .map(s => ({
-        id: s.id,
-        dow: Number(s.dow),
-        time: s.time || "09:00",
-        mins: Number(s.mins) || 60,
-        name: s.name || "Training Session",
-        coach: s.coach || memberTrainerState.trainer?.name || "Your Coach",
-        room: s.room || "Main Floor",
-        cap: Number(s.cap) || 12,
-        notes: s.notes || "",
-        emoji: "🏋️",
-        fromCoach: true,
-      }))
+      .filter(s => (s.date ? s.date === dateISO : Number(s.dow) === dow))
+      .map(s => {
+        const isBookedOnServer = (memberTrainerState.bookings || []).some(
+          b => String(b.session_id) === String(s.id) && b.date === dateISO
+        );
+        return {
+          id: s.id,
+          dow: Number(s.dow),
+          date: s.date || null,
+          time: s.time || "09:00",
+          mins: Number(s.mins) || 60,
+          name: s.name || "Training Session",
+          session_type: s.session_type || (Number(s.cap) === 1 ? "one_on_one" : "group"),
+          status: s.status || "scheduled",
+          coach: s.coach || memberTrainerState.trainer?.name || "Your Coach",
+          room: s.room || "Main Floor",
+          cap: Number(s.cap) || 12,
+          spots_left: s.spots_left !== undefined ? Number(s.spots_left) : (Number(s.cap) || 12),
+          is_booked_server: Boolean(s.is_booked || isBookedOnServer),
+          notes: s.notes || "",
+          emoji: "🏋️",
+          fromCoach: true,
+        };
+      })
       .sort((a, b) => a.time.localeCompare(b.time));
   };
 
@@ -1614,13 +1678,121 @@
         box.innerHTML = `<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
           <div>
             <strong>No trainer assigned yet</strong>
-            <p class="pp-muted" style="margin:2px 0 0;font-size:12.5px">Request a personal trainer from your Profile tab to see their weekly coaching sessions here.</p>
+            <p class="pp-muted" style="margin:2px 0 0;font-size:12.5px">Pick a recommended trainer matched to your health goals to see their weekly coaching sessions here.</p>
           </div>
-          <button type="button" class="pp-btn pp-btn-primary" data-go-profile-trainer>Choose a trainer</button>
+          <button type="button" class="pp-btn pp-btn-primary" data-open-trainer-picker>Choose a trainer</button>
         </div>`;
       }
       box.querySelector("[data-go-profile-trainer]")?.addEventListener("click", () => {
         document.querySelector('.member-sidebar .nav-link[data-tab="profile"]')?.click();
+        setTimeout(() => {
+          document.getElementById("trainerCard")?.scrollIntoView({ behavior: "smooth", block: "start" });
+        }, 120);
+      });
+      box.querySelector("[data-open-trainer-picker]")?.addEventListener("click", async () => {
+        let modal = document.getElementById("schedTrainerPickerModal");
+        if (!modal) {
+          modal = document.createElement("div");
+          modal.id = "schedTrainerPickerModal";
+          modal.className = "pay-modal";
+          modal.setAttribute("role", "dialog");
+          modal.setAttribute("aria-modal", "true");
+          modal.setAttribute("aria-labelledby", "schedTrModalTitle");
+          modal.innerHTML = `<div class="pay-modal-card" style="width:min(540px,100%);max-height:85vh;overflow-y:auto;display:grid;gap:14px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+              <h3 id="schedTrModalTitle" style="margin:0;">Recommended Trainers</h3>
+              <button type="button" id="schedTrModalClose" aria-label="Close" style="background:none;border:0;color:inherit;font-size:20px;cursor:pointer;padding:4px 8px;">&times;</button>
+            </div>
+            <div id="schedTrModalBody" style="display:grid;gap:12px;"><p class="pp-muted" style="margin:0;">Loading recommended trainers...</p></div>
+          </div>`;
+          document.body.appendChild(modal);
+          modal.addEventListener("click", ev => { if (ev.target === modal) modal.hidden = true; });
+          modal.querySelector("#schedTrModalClose")?.addEventListener("click", () => { modal.hidden = true; });
+        }
+        modal.hidden = false;
+        const bodyEl = modal.querySelector("#schedTrModalBody");
+        const GOAL_KW = {
+          strength: ["strength", "muscle", "bulk", "hypertrophy", "lift", "barbell", "weight training", "power"],
+          hiit: ["hiit", "fat loss", "weight loss", "burn", "lean", "cardio", "slim", "cut", "toning"],
+          conditioning: ["conditioning", "endurance", "stamina", "cardio", "running", "marathon", "athletic"],
+          boxing: ["boxing", "punch", "combat", "bag", "sparring", "fight"],
+          crossfit: ["crossfit", "wod", "olympic", "metcon"],
+          functional: ["functional", "core", "posture", "daily", "agility", "balance"],
+          flexibility: ["flexibility", "stretch", "yoga", "split"],
+          mobility: ["mobility", "rehab", "injury", "recovery", "joint"],
+          hirox: ["hirox", "hyrox", "race", "sled"],
+        };
+        const gText = (Array.isArray(state.goals) ? state.goals.filter(g => !g.done).map(g => String(g.text || "")) : []).join(" ").toLowerCase();
+        try {
+          const data = await window.ProFitAPI.get("/trainer/me/");
+          const ranked = (data.options || []).map(o => {
+            const spec = String(o.specialization || "").toLowerCase();
+            let score = 0;
+            let matched = false;
+            if (gText && spec) {
+              Object.keys(GOAL_KW).forEach(k => {
+                if (spec.includes(k) && GOAL_KW[k].some(kw => gText.includes(kw))) { score += 2; matched = true; }
+              });
+            }
+            if (!o.is_full) score += 0.5;
+            return { ...o, _score: score, _matched: matched };
+          }).sort((a, b) => b._score - a._score);
+          const avail = ranked.filter(o => !o.is_full);
+          const hasMatch = avail.some(o => o._matched);
+          bodyEl.innerHTML = `<p class="pp-muted" style="margin:0;font-size:13px;">${hasMatch ? "Sorted to match your active health goals." : "Choose an available trainer below and the Owner will confirm your match."}</p>
+            <div style="display:grid;gap:8px;">
+              ${avail.length ? avail.map(o => `<button type="button" data-sched-pick="${o.id}" style="text-align:left;padding:12px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04);color:inherit;cursor:pointer;display:grid;gap:3px;">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                  <strong>${esc(o.name)}</strong>
+                  ${o._matched ? `<span style="font-size:10px;font-weight:800;padding:2px 8px;border-radius:999px;background:#F5C518;color:#0B1530;">Match</span>` : ""}
+                </div>
+                <small style="opacity:.78;">${esc(o.specialization || "Personal Trainer")}</small>
+              </button>`).join("") : `<p class="pp-muted" style="margin:0;">All trainers are currently full. You can still submit a general request below.</p>`}
+            </div>
+            <form id="schedTrReqForm" style="display:grid;gap:10px;padding-top:6px;border-top:1px solid rgba(255,255,255,.1);">
+              <input type="hidden" id="schedTrPickId" value="">
+              <label for="schedTrNote" style="font-size:12px;font-weight:700;">Note for the trainer (optional)</label>
+              <input id="schedTrNote" maxlength="500" placeholder="Your goals, preferred time, anything helpful" style="width:100%;box-sizing:border-box;padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.04);color:inherit;">
+              <p id="schedTrMsg" class="pp-muted" style="margin:0;font-size:12.5px;" role="status"></p>
+              <div style="display:flex;justify-content:flex-end;gap:8px;">
+                <button type="button" class="pp-btn pp-btn-soft" id="schedTrCancelBtn">Cancel</button>
+                <button type="submit" class="pp-btn pp-btn-primary" id="schedTrSubmitBtn">Request trainer</button>
+              </div>
+            </form>`;
+          bodyEl.querySelector("#schedTrCancelBtn")?.addEventListener("click", () => { modal.hidden = true; });
+          bodyEl.querySelectorAll("[data-sched-pick]").forEach(btn => {
+            btn.addEventListener("click", () => {
+              bodyEl.querySelector("#schedTrPickId").value = btn.dataset.schedPick;
+              bodyEl.querySelectorAll("[data-sched-pick]").forEach(b => {
+                const on = b === btn;
+                b.style.borderColor = on ? "#F5C518" : "rgba(255,255,255,.14)";
+                b.style.background = on ? "rgba(245,197,24,.12)" : "rgba(255,255,255,.04)";
+              });
+            });
+          });
+          bodyEl.querySelector("#schedTrReqForm")?.addEventListener("submit", async ev => {
+            ev.preventDefault();
+            const msgEl = bodyEl.querySelector("#schedTrMsg");
+            const subBtn = bodyEl.querySelector("#schedTrSubmitBtn");
+            const picked = bodyEl.querySelector("#schedTrPickId")?.value;
+            const payload = { note: (bodyEl.querySelector("#schedTrNote")?.value || "").trim() };
+            if (picked) payload.trainer_id = Number(picked);
+            if (subBtn) subBtn.disabled = true;
+            try {
+              await window.ProFitAPI.post("/trainer-requests/", payload);
+              modal.hidden = true;
+              if (typeof window.__pfRedrawSchedule === "function") window.__pfRedrawSchedule();
+              document.dispatchEvent(new CustomEvent("profit:trainer-updated"));
+              location.reload();
+            } catch (err) {
+              if (msgEl) msgEl.textContent = err.message || "Could not send request.";
+            } finally {
+              if (subBtn) subBtn.disabled = false;
+            }
+          });
+        } catch (err) {
+          bodyEl.innerHTML = `<p class="pp-muted" style="margin:0;">${esc(err.message || "Could not load trainers right now.")}</p>`;
+        }
       });
     };
 
@@ -1644,19 +1816,24 @@
             <button class="pp-btn pp-btn-soft" type="button" data-del-plan="${esc(p.id)}" aria-label="Remove ${esc(p.title)}"><i class="fa-solid fa-trash-can"></i></button>
           </div>`).join("")}</div>` : "") +
         (list.length ? `<div class="pp-class-list">${list.map(c => {
-          const on = isBooked(selected, c.time);
-          const coachBadge = c.fromCoach ? ` <span class="pp-chip pp-chip-gold" style="font-size:10.5px;padding:1px 7px;margin-left:6px">Your Coach</span>` : "";
+          const on = c.fromCoach ? Boolean(c.is_booked_server) : isBooked(selected, c.time);
+          const coachBadge = c.fromCoach ? ` <span class="pp-chip pp-chip-gold" style="font-size:10.5px;padding:1px 7px;margin-left:6px">${c.session_type === "one_on_one" ? "1-on-1 Coach" : "Your Coach"}</span>` : "";
+          const statusBadge = c.status && c.status !== "scheduled" ? ` <span class="pp-chip" style="font-size:10.5px;padding:1px 7px;margin-left:4px">${esc(c.status)}</span>` : "";
           const roomTxt = c.room ? ` · ${esc(c.room)}` : "";
+          const spotsTxt = c.fromCoach && c.spots_left !== undefined
+            ? (c.session_type === "one_on_one" ? (c.spots_left > 0 ? "1-on-1 open" : (on ? "Booked by you" : "Booked")) : `${c.spots_left} / ${c.cap} spots left`)
+            : `${c.cap} spots`;
+          const disabledFull = c.fromCoach && !on && (c.spots_left === 0 || c.status === "cancelled");
           return `<div class="pp-class-row ${on ? "is-booked" : ""}${c.fromCoach ? " is-coach" : ""}">
             <span class="pp-class-emoji" aria-hidden="true">${c.emoji}</span>
-            <div class="pp-class-copy"><strong>${esc(c.name)}${coachBadge}</strong><small>${esc(c.time)} · ${c.mins} min · ${esc(c.coach)}${roomTxt} · ${c.cap} spots</small></div>
-            <button class="pp-btn ${on ? "pp-btn-soft" : "pp-btn-primary"}" type="button" data-book="${esc(c.time)}">${on ? "Cancel" : "Book"}</button>
+            <div class="pp-class-copy"><strong>${esc(c.name)}${coachBadge}${statusBadge}</strong><small>${esc(c.time)} · ${c.mins} min · ${esc(c.coach)}${roomTxt} · ${spotsTxt}</small></div>
+            <button class="pp-btn ${on ? "pp-btn-soft" : "pp-btn-primary"}" type="button" data-book="${esc(c.time)}" data-session-id="${c.fromCoach ? esc(c.id) : ""}" ${disabledFull ? "disabled" : ""}>${on ? "Cancel" : (disabledFull ? "Full" : "Book")}</button>
           </div>`;
         }).join("")}</div>`
           : (!personal.length ? `<p class="pp-muted">No classes scheduled on this day. Try another date, book the gym floor below, or add something of your own.</p>` : "")) +
         (booked.length ? `<p class="pp-muted pp-small">Booked today: ${esc(booked.map(b => b.name).join(", "))}</p>` : "");
     };
-    card.addEventListener("click", e => {
+    card.addEventListener("click", async e => {
       const del = e.target.closest("[data-del-plan]");
       if (del) {
         state.plans = (state.plans || []).filter(p => p.id !== del.dataset.delPlan);
@@ -1664,10 +1841,32 @@
         return toast("Removed from your schedule.");
       }
       const b = e.target.closest("[data-book]");
-      if (!b) return;
+      if (!b || b.disabled) return;
       const time = b.dataset.book;
-      const cls = classesOn(selected).find(c => c.time === time);
+      const sessId = b.dataset.sessionId;
+      const cls = classesOn(selected).find(c => c.time === time && (!sessId || String(c.id) === String(sessId)));
       if (!cls) return;
+      if (cls.fromCoach && sessId && window.ProFitAPI) {
+        b.disabled = true;
+        try {
+          if (cls.is_booked_server) {
+            await window.ProFitAPI.request(`/trainer/sessions/${encodeURIComponent(sessId)}/book/?date=${encodeURIComponent(selected)}`, { method: "DELETE" });
+            toast("Booking cancelled.");
+          } else {
+            await window.ProFitAPI.post(`/trainer/sessions/${encodeURIComponent(sessId)}/book/`, { date: selected });
+            toast(`${cls.name} booked for ${fmt(selected)} at ${time}.`);
+          }
+          await loadMemberTrainer(true);
+          drawCal(); drawDay();
+        } catch (err) {
+          toast(err.message || "Could not update booking.", true);
+        } finally {
+          b.disabled = false;
+        }
+        renderUpNext();
+        initScheduleList();
+        return;
+      }
       if (isBooked(selected, time)) {
         state.bookings = state.bookings.filter(x => !(x.date === selected && x.time === time));
         persist(); drawDay(); toast("Booking cancelled.");

@@ -76,9 +76,14 @@
     const displayName = (cashier.name || "").trim() || "Name not set";
     const canResend = cashier.status_key !== "active";
     const canDeactivate = cashier.status_key !== "deactivated";
-    const items = [];
+    const items = [
+      `<button type="button" role="menuitem" class="csh-menu-item" data-action="view" data-id="${cashier.id}"><i class="fa-regular fa-id-card" aria-hidden="true"></i> View profile</button>`
+    ];
     if (canResend) {
       items.push(`<button type="button" role="menuitem" class="csh-menu-item" data-action="resend" data-id="${cashier.id}"><i class="fa-regular fa-paper-plane" aria-hidden="true"></i> Resend invite</button>`);
+    }
+    if (cashier.status_key === "pending") {
+      items.push(`<button type="button" role="menuitem" class="csh-menu-item is-danger" data-action="cancel-invite" data-id="${cashier.id}" data-name="${esc(displayName)}"><i class="fa-solid fa-ban" aria-hidden="true"></i> Cancel invite</button>`);
     }
     if (canDeactivate) {
       items.push(`<button type="button" role="menuitem" class="csh-menu-item is-danger" data-action="deactivate" data-id="${cashier.id}" data-name="${esc(displayName)}"><i class="fa-solid fa-user-slash" aria-hidden="true"></i> Deactivate</button>`);
@@ -406,22 +411,94 @@
     }
   });
 
-  tbody?.addEventListener("click", e => {
-    const trigger = e.target.closest("button[data-row-menu]");
-    if (!trigger) return;
-    e.stopPropagation();
-    const cashier = cashiersById.get(String(trigger.dataset.rowMenu));
-    openRowMenu(trigger, cashier);
+  function fmtDate(iso) {
+    if (!iso) return "—";
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return "—";
+    return d.toLocaleDateString("en-PH", { year: "numeric", month: "short", day: "numeric" });
+  }
+
+  function openProfileModal(cashier) {
+    const bd = $("cshProfileBackdrop");
+    const bodyEl = $("cshProfBody");
+    const actEl = $("cshProfActions");
+    if (!bd || !bodyEl || !cashier) return;
+    closeRowMenu();
+    const displayName = (cashier.name || "").trim() || "Name not set";
+    const avaSrc = window.ProFitAvatar ? window.ProFitAvatar.resolve(cashier.photo, cashier.email || displayName) : "";
+    const cellStyle = "padding:11px 13px;border-radius:12px;border:1px solid var(--border,rgba(255,255,255,.1));background:rgba(255,255,255,.03);display:grid;gap:3px;min-width:0;";
+    const lblStyle = "font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted,#94a3b8);";
+    const valStyle = "font-size:13.5px;font-weight:600;color:var(--text,#f8fafc);overflow-wrap:anywhere;";
+
+    bodyEl.innerHTML = `
+      <div style="display:flex;align-items:center;gap:14px;padding:14px;border-radius:14px;border:1px solid var(--border,rgba(255,255,255,.1));background:rgba(255,255,255,.03);">
+        <div class="csh-avatar" style="width:54px;height:54px;flex:none;">
+          ${avaSrc ? `<img src="${esc(avaSrc)}" alt="${esc(displayName)}">` : ""}
+        </div>
+        <div style="min-width:0;flex:1;display:grid;gap:4px;">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <strong style="font-size:16.5px;font-weight:800;color:var(--text,#f8fafc);">${esc(displayName)}</strong>
+            <span class="csh-badge ${badgeClass(cashier.status_key)}">${esc(cashier.status)}</span>
+          </div>
+          <span style="font-size:12.5px;color:var(--muted,#94a3b8);">Front-Desk Cashier</span>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+        <div style="${cellStyle}grid-column:1 / -1;"><span style="${lblStyle}">Email</span><span style="${valStyle}">${esc(cashier.email || "—")}</span></div>
+        <div style="${cellStyle}"><span style="${lblStyle}">Username</span><span style="${valStyle}">${esc(cashier.username && !String(cashier.username).includes("@") ? cashier.username : "Not set yet")}</span></div>
+        <div style="${cellStyle}"><span style="${lblStyle}">Mobile number</span><span style="${valStyle}">${esc(cashier.phone || "Not set")}</span></div>
+        <div style="${cellStyle}"><span style="${lblStyle}">Shift</span><span style="${valStyle}">${esc(cashier.shift || "Not set")}</span></div>
+        <div style="${cellStyle}"><span style="${lblStyle}">Date added</span><span style="${valStyle}">${esc(fmtDate(cashier.date_joined))}</span></div>
+        <div style="${cellStyle}grid-column:1 / -1;"><span style="${lblStyle}">Last sign-in</span><span style="${valStyle}">${esc(cashier.last_login ? fmtDate(cashier.last_login) : "Never")}</span></div>
+      </div>
+    `;
+
+    if (actEl) {
+      const btns = [];
+      if (cashier.status_key !== "active") {
+        btns.push(`<button type="button" class="csh-btn-secondary" data-prof-action="resend" data-id="${cashier.id}"><i class="fa-regular fa-paper-plane" aria-hidden="true"></i> Resend invite</button>`);
+      }
+      if (cashier.status_key === "pending") {
+        btns.push(`<button type="button" class="csh-btn-secondary" style="color:#f87171;" data-prof-action="cancel-invite" data-id="${cashier.id}" data-name="${esc(displayName)}"><i class="fa-solid fa-ban" aria-hidden="true"></i> Cancel invite</button>`);
+      }
+      if (cashier.status_key !== "deactivated") {
+        btns.push(`<button type="button" class="csh-btn-secondary" style="color:#f87171;" data-prof-action="deactivate" data-id="${cashier.id}" data-name="${esc(displayName)}"><i class="fa-solid fa-user-slash" aria-hidden="true"></i> Deactivate</button>`);
+      }
+      btns.push(`<button type="button" class="csh-btn-gold" id="cshProfDoneBtn">Close</button>`);
+      actEl.innerHTML = btns.join("");
+      actEl.querySelector("#cshProfDoneBtn")?.addEventListener("click", closeProfileModal);
+      actEl.querySelectorAll("[data-prof-action]").forEach(b => {
+        b.addEventListener("click", async () => {
+          closeProfileModal();
+          await runRowAction(b.dataset.profAction, b.dataset.id, b.dataset.name || displayName);
+        });
+      });
+    }
+
+    bd.hidden = false;
+    bd.setAttribute("aria-hidden", "false");
+    document.body.style.overflow = "hidden";
+  }
+
+  function closeProfileModal() {
+    const bd = $("cshProfileBackdrop");
+    if (!bd) return;
+    bd.hidden = true;
+    bd.setAttribute("aria-hidden", "true");
+    document.body.style.overflow = "";
+  }
+
+  $("closeCshProfileModal")?.addEventListener("click", closeProfileModal);
+  $("cshProfileBackdrop")?.addEventListener("click", e => {
+    if (e.target === $("cshProfileBackdrop")) closeProfileModal();
   });
 
-  rowMenu?.addEventListener("click", async e => {
-    const btn = e.target.closest("button[data-action]");
-    if (!btn || btn.disabled) return;
-    const action = btn.dataset.action;
-    const id = btn.dataset.id;
-    const who = btn.dataset.name || "this cashier";
-    closeRowMenu();
-
+  async function runRowAction(action, id, who) {
+    if (action === "view") {
+      const cashier = cashiersById.get(String(id));
+      if (cashier) openProfileModal(cashier);
+      return;
+    }
     if (action === "deactivate") {
       if (!window.confirm(`Deactivate ${who}? They will no longer be able to sign in. Their past records will stay intact.`)) {
         return;
@@ -436,6 +513,20 @@
       return;
     }
 
+    if (action === "cancel-invite") {
+      if (!window.confirm(`Cancel the pending invitation for ${who}? The link will stop working right away.`)) {
+        return;
+      }
+      try {
+        await window.ProFitAPI.post(`/staff/cashiers/${id}/cancel-invite`, {});
+        setStatus("Invitation cancelled.");
+        await loadCashiers();
+      } catch (err) {
+        setStatus(err.message || "Could not cancel invite.", true);
+      }
+      return;
+    }
+
     if (action === "resend") {
       try {
         const res = await window.ProFitAPI.post(`/staff/cashiers/${id}/resend-invite`, {});
@@ -446,6 +537,32 @@
         setStatus(err.message || "Could not resend invite.", true);
       }
     }
+  }
+
+  tbody?.addEventListener("click", e => {
+    const trigger = e.target.closest("button[data-row-menu]");
+    if (trigger) {
+      e.stopPropagation();
+      const cashier = cashiersById.get(String(trigger.dataset.rowMenu));
+      openRowMenu(trigger, cashier);
+      return;
+    }
+    const tr = e.target.closest("tr");
+    const rowBtn = tr?.querySelector("button[data-row-menu]");
+    if (rowBtn) {
+      const cashier = cashiersById.get(String(rowBtn.dataset.rowMenu));
+      if (cashier) openProfileModal(cashier);
+    }
+  });
+
+  rowMenu?.addEventListener("click", async e => {
+    const btn = e.target.closest("button[data-action]");
+    if (!btn || btn.disabled) return;
+    const action = btn.dataset.action;
+    const id = btn.dataset.id;
+    const who = btn.dataset.name || "this cashier";
+    closeRowMenu();
+    await runRowAction(action, id, who);
   });
 
   statusSelect?.addEventListener("change", () => {

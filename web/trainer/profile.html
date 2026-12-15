@@ -25,7 +25,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="ProFit">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <link rel="stylesheet" href="../pf-system.css?v=51">
+  <link rel="stylesheet" href="../pf-system.css?v=52">
   <link rel="stylesheet" href="/mobile.css?v=52">
 </head>
 
@@ -200,7 +200,7 @@
   </div>
 
   <script src="../config.js?v=11"></script>
-  <script src="../api.js?v=10"></script>
+  <script src="../api.js?v=12"></script>
   <script src="../auth.js?v=9"></script>
   <script src="../change-password.js?v=4"></script>
   <script src="../assets/js/staff-icons.js?v=6"></script>
@@ -301,7 +301,7 @@
 
         activeToggle.checked = currentProf.is_active !== false;
         inpName.value = currentProf.name || '';
-        inpPhone.value = currentProf.phone || '';
+        inpPhone.value = window.ProFitPhone ? window.ProFitPhone.formatLocal(currentProf.phone) : (currentProf.phone || '');
         inpSpec.value = currentProf.specialization || '';
         inpAvail.value = currentProf.availability || '';
         inpBio.value = currentProf.bio || '';
@@ -387,12 +387,18 @@
           inpName.focus();
           return;
         }
+        const rawPhone = inpPhone.value.trim();
+        if (window.ProFitPhone && !window.ProFitPhone.isValid(rawPhone)) {
+          PF.toast('Enter a 10-digit PH mobile number (e.g. 917 123 4567).', 'error');
+          inpPhone.focus();
+          return;
+        }
         const saveBtn = $('saveProfBtn');
         saveBtn.disabled = true;
         try {
           const payload = {
             full_name: fullName,
-            phone: inpPhone.value.trim(),
+            phone: window.ProFitPhone ? window.ProFitPhone.toStored(rawPhone) : rawPhone,
             specialization: inpSpec.value.trim(),
             availability: inpAvail.value.trim(),
             bio: inpBio.value.trim(),

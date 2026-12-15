@@ -144,12 +144,12 @@
   </div>
 
   <script src="../config.js?v=11"></script>
-  <script src="../api.js?v=10"></script>
+  <script src="../api.js?v=12"></script>
   <script src="../auth.js?v=9"></script>
   <script src="../assets/js/staff-icons.js?v=6"></script>
   <script src="../assets/js/staff-data.js?v=12"></script>
   <script src="../assets/js/staff.js?v=23"></script>
-  <script src="trainer.js?v=14"></script>
+  <script src="trainer.js?v=15"></script>
   <script>
     PF.ready(async () => {
       let allMembers = [];
@@ -417,8 +417,68 @@
           </table>
         </div>
       ` : '<p style="font-size:13px;color:var(--muted)">No attendance records yet for this member.</p>'}
+
+      <div class="tw-section-label" style="margin-top:16px">Workout Feedback</div>
+      <div id="mdFeedbackList" style="display:grid;gap:8px;margin-bottom:10px;font-size:13px;color:var(--muted)">Loading feedback...</div>
+      <form id="mdFeedbackForm" style="display:grid;gap:8px">
+        <label for="mdFeedbackInput" style="font-size:12px;font-weight:700;color:var(--text)">Send feedback to ${PF.esc(d.name)}</label>
+        <textarea id="mdFeedbackInput" rows="2" maxlength="1000" placeholder="Share workout notes, progress, or reminders..." style="width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--text);font:inherit;resize:vertical"></textarea>
+        <div style="display:flex;justify-content:flex-end">
+          <button type="submit" class="tw-btn-primary" id="mdFeedbackSend" style="height:34px;padding:0 14px;font-size:12.5px">Send Feedback</button>
+        </div>
+      </form>
     `;
         PF.openModal('memberDetailModal');
+        const fbList = document.getElementById('mdFeedbackList');
+        const fbForm = document.getElementById('mdFeedbackForm');
+        const fbInput = document.getElementById('mdFeedbackInput');
+        const fbSend = document.getElementById('mdFeedbackSend');
+        const renderFb = (items) => {
+          if (!fbList) return;
+          if (!items.length) {
+            fbList.innerHTML = '<div style="font-size:12.5px;color:var(--muted)">No feedback exchanged yet.</div>';
+            return;
+          }
+          fbList.innerHTML = items.map(f => {
+            const isFromTrainer = f.direction === 'trainer_to_member';
+            const stars = f.rating ? '★'.repeat(f.rating) + '☆'.repeat(5 - f.rating) : '';
+            const who = isFromTrainer ? 'You → Athlete' : 'Athlete → You';
+            return `<div style="padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--surface-2,rgba(255,255,255,.03))">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px">
+                <strong style="font-size:12px;color:${isFromTrainer ? 'var(--accent,#F5C518)' : 'var(--text)'}">${who}${stars ? ` · <span style="color:#F5C518">${stars}</span>` : ''}</strong>
+                <span style="font-size:11px;color:var(--muted)">${Trainer.format.date(f.created_at)}</span>
+              </div>
+              <div style="font-size:13px;color:var(--text);white-space:pre-wrap">${PF.esc(f.comment)}</div>
+            </div>`;
+          }).join('');
+        };
+        const loadFb = async () => {
+          try {
+            const items = await Trainer.api.getFeedback(d.id);
+            renderFb(items);
+          } catch (err) {
+            if (fbList) fbList.textContent = err.message || 'Could not load feedback.';
+          }
+        };
+        if (fbForm) {
+          fbForm.addEventListener('submit', async (ev) => {
+            ev.preventDefault();
+            const text = (fbInput?.value || '').trim();
+            if (!text) { PF.toast('Please write a feedback message.', 'error'); return; }
+            if (fbSend) fbSend.disabled = true;
+            try {
+              await Trainer.api.postFeedback(d.id, text);
+              if (fbInput) fbInput.value = '';
+              PF.toast('Feedback sent!', 'success');
+              await loadFb();
+            } catch (err) {
+              PF.toast(err.message || 'Could not send feedback.', 'error');
+            } finally {
+              if (fbSend) fbSend.disabled = false;
+            }
+          });
+        }
+        loadFb();
       }
 
       async function loadMembers() {

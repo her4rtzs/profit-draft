@@ -15,7 +15,7 @@
     rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
   <link rel="stylesheet" href="../assets/css/staff.css?v=12">
-  <link rel="stylesheet" href="trainer.css?v=43">
+  <link rel="stylesheet" href="trainer.css?v=47">
   <link rel="manifest" href="/manifest.webmanifest">
   <meta name="theme-color" content="#0a0e17">
   <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F7F8FC">
@@ -58,43 +58,100 @@
           </div>
         </section>
 
-        <!-- 7-Day Selector Strip -->
-        <section class="tw-dow-strip tw-anim" style="--i:2" id="dowStrip" role="tablist"
-          aria-label="Select day of week"></section>
+        <!-- Calendar Toolbar -->
+        <section class="tc-bar tw-anim" style="--i:1" aria-label="Calendar controls">
+          <div class="tc-bar-group">
+            <div class="tc-seg" id="calViewTabs" role="group" aria-label="Calendar view">
+              <button type="button" class="active" data-cal-view="week">Week</button>
+              <button type="button" data-cal-view="month">Month</button>
+              <button type="button" data-cal-view="day">Day</button>
+            </div>
+            <div class="tc-stepper">
+              <button type="button" id="calPrevBtn" aria-label="Previous"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></button>
+              <span id="calRangeLabel">This Week</span>
+              <button type="button" id="calNextBtn" aria-label="Next"><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
+            </div>
+            <button type="button" class="tw-btn tc-today-btn" id="calTodayBtn">Today</button>
+          </div>
+          <div class="tc-seg" id="schedScopeTabs" role="group" aria-label="Class scope">
+            <button type="button" class="active" data-scope="all">All Classes</button>
+            <button type="button" data-scope="mine">My Classes</button>
+          </div>
+        </section>
 
-        <!-- Main Schedule Layout -->
-        <section class="tw-sched-layout tw-anim" style="--i:3">
-          <!-- Left Column: Sessions List -->
-          <article class="tw-card">
-            <div class="tw-card-head" style="flex-wrap:wrap">
-              <div>
-                <h2 class="tw-card-title" id="schedDayHeading">Sessions</h2>
-                <p class="tw-card-sub">Gold cards are your classes (edit, remove, or notify athletes anytime).</p>
+        <!-- Main Calendar + Sidebar Layout -->
+        <section class="tc-layout tw-anim" style="--i:2">
+          <!-- Left: Week Calendar Grid OR Day List View -->
+          <div class="tc-main">
+            <!-- Compact Mobile Calendar (<= 768px) -->
+            <div class="tcm-wrap" id="mobCalWrap">
+              <div class="tcm-head">
+                <button type="button" id="mobPrevMonth" aria-label="Previous month"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></button>
+                <strong id="mobMonthTitle">December 2026</strong>
+                <button type="button" id="mobNextMonth" aria-label="Next month"><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
               </div>
-              <div class="tw-filter-pills" id="schedScopeTabs">
-                <button type="button" class="tw-filter-pill active" data-scope="all">All Classes</button>
-                <button type="button" class="tw-filter-pill" data-scope="mine">My Classes</button>
+              <div class="tcm-dow"><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span></div>
+              <div class="tcm-grid" id="mobCalGrid"></div>
+
+              <div class="tcm-day-bar">
+                <strong id="mobSelectedTitle">Today</strong>
+                <span class="tcm-count-pill" id="mobSelectedCount">0 Classes</span>
+              </div>
+              <div class="tcm-cards" id="mobDayCards"></div>
+            </div>
+
+            <div class="tc-week-card" id="weekViewCard">
+              <div class="tc-week-scroll">
+                <div class="tc-week-grid" id="weekGrid"></div>
+              </div>
+              <div class="tc-legend" aria-label="Calendar legend">
+                <span><i class="tc-dot is-1on1"></i> One-on-One</span>
+                <span><i class="tc-dot is-group"></i> Group Class</span>
+                <span><i class="tc-dot is-completed"></i> Completed</span>
+                <span><i class="tc-dot is-cancelled"></i> Cancelled</span>
               </div>
             </div>
-            <div id="schedList" class="tw-list">
-              <span class="tw-skel tw-skel-row"></span>
-              <span class="tw-skel tw-skel-row"></span>
-            </div>
-          </article>
 
-          <!-- Right Column: Availability & Assigned Roster Quick View -->
-          <div style="display:grid;gap:20px;align-content:start">
+            <div class="tc-month-card" id="monthViewCard" hidden>
+              <div class="tc-month-head">
+                <span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span>
+              </div>
+              <div class="tc-month-grid" id="monthGrid"></div>
+              <div class="tc-legend" aria-label="Calendar legend">
+                <span><i class="tc-dot is-1on1"></i> One-on-One</span>
+                <span><i class="tc-dot is-group"></i> Group Class</span>
+                <span><i class="tc-dot is-completed"></i> Completed</span>
+                <span><i class="tc-dot is-cancelled"></i> Cancelled</span>
+              </div>
+            </div>
+
+            <div id="dayViewWrap" hidden>
+              <section class="tw-dow-strip" id="dowStrip" role="tablist" aria-label="Select day of week" style="margin-bottom:14px"></section>
+              <article class="tw-card">
+                <div class="tw-card-head" style="flex-wrap:wrap">
+                  <div>
+                    <h2 class="tw-card-title" id="schedDayHeading">Sessions</h2>
+                    <p class="tw-card-sub">Gold-accented cards are your classes (edit, remove, or notify athletes anytime).</p>
+                  </div>
+                </div>
+                <div id="schedList" class="tw-list">
+                  <span class="tw-skel tw-skel-row"></span>
+                  <span class="tw-skel tw-skel-row"></span>
+                </div>
+              </article>
+            </div>
+          </div>
+
+          <!-- Right Sidebar: Coaching Hours + Upcoming + Athletes -->
+          <aside class="tc-side">
             <article class="tw-card">
               <div class="tw-card-head">
                 <div>
-                  <h2 class="tw-card-title">My Coaching Hours</h2>
-                  <p class="tw-card-sub">Displayed to members on the trainer directory.</p>
+                  <h2 class="tw-card-title">Coaching hours</h2>
                 </div>
                 <a href="/trainer/profile" class="tw-link">Update →</a>
               </div>
-              <div
-                style="padding:14px 16px;border-radius:12px;border:1px solid var(--line);background:var(--card-2);font-size:13.5px;color:var(--text);line-height:1.55"
-                id="coachAvailBox">
+              <div class="tc-avail-box" id="coachAvailBox">
                 Loading coaching hours...
               </div>
             </article>
@@ -102,8 +159,18 @@
             <article class="tw-card">
               <div class="tw-card-head">
                 <div>
-                  <h2 class="tw-card-title">Assigned Athletes</h2>
-                  <p class="tw-card-sub">Message an individual athlete about a session.</p>
+                  <h2 class="tw-card-title">Upcoming</h2>
+                </div>
+              </div>
+              <div class="tc-upcoming" id="upcomingList">
+                <span class="tw-skel tw-skel-row"></span>
+              </div>
+            </article>
+
+            <article class="tw-card">
+              <div class="tw-card-head">
+                <div>
+                  <h2 class="tw-card-title">Athletes</h2>
                 </div>
                 <a href="/trainer/members" class="tw-link">Roster →</a>
               </div>
@@ -111,12 +178,44 @@
                 <span class="tw-skel tw-skel-row"></span>
               </div>
             </article>
-          </div>
+          </aside>
         </section>
 
       </main>
     </div>
     <nav class="bottom-nav" id="bottomNav" aria-label="Quick navigation"></nav>
+  </div>
+
+  <!-- Class Detail Modal -->
+  <div class="modal-backdrop" id="classDetailModal" role="dialog" aria-modal="true" aria-labelledby="detName">
+    <div class="modal" style="max-width:440px">
+      <div class="modal-head">
+        <div>
+          <h3 id="detName" style="margin:0">Class</h3>
+          <p id="detSub" style="margin:2px 0 0;font-size:12.5px;color:var(--muted)">Group training</p>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px">
+          <span class="tw-pill is-gray" id="detStatusPill">Scheduled</span>
+          <button type="button" class="modal-close" data-close-modal="classDetailModal" aria-label="Close">&times;</button>
+        </div>
+      </div>
+      <div class="modal-body" style="padding-top:12px">
+        <dl class="tc-detail-kv">
+          <div><dt>Date</dt><dd id="detDate">—</dd></div>
+          <div><dt>Time</dt><dd id="detTime">—</dd></div>
+          <div><dt>Room</dt><dd id="detRoom">—</dd></div>
+          <div><dt>Capacity</dt><dd id="detCap">—</dd></div>
+          <div id="detMemberRow" hidden><dt>Member</dt><dd id="detMember">—</dd></div>
+          <div id="detCoachRow"><dt>Coach</dt><dd id="detCoach">—</dd></div>
+        </dl>
+        <p class="tc-detail-notes" id="detNotes" hidden></p>
+      </div>
+      <div class="modal-foot" style="display:flex;gap:8px">
+        <button type="button" class="tw-btn-primary" id="detEditBtn" style="flex:1;justify-content:center">Edit</button>
+        <button type="button" class="tw-btn" id="detNotifyBtn" style="flex:1;justify-content:center">Notify</button>
+        <button type="button" class="tw-btn tc-del-btn" id="detDeleteBtn" style="flex:1;justify-content:center">Delete</button>
+      </div>
+    </div>
   </div>
 
   <!-- Add / Edit Coaching Session Modal -->
@@ -127,13 +226,37 @@
         <button type="button" class="modal-close" data-close-modal="sessionFormModal"
           aria-label="Close">&times;</button>
       </div>
-      <form id="sessionForm">
+      <form id="sessionForm" style="display:flex;flex-direction:column;flex:1;min-height:0;overflow:hidden">
         <input type="hidden" id="sessEditId" value="">
-        <div class="modal-body">
+        <div class="modal-body" style="flex:1;min-height:0;overflow-y:auto">
           <div class="tw-form-grid">
             <div class="tw-field span-2">
-              <label for="sessName">Class / Session Name</label>
-              <input type="text" id="sessName" maxlength="120" required placeholder="e.g. Sunrise HIIT">
+              <label for="sessName">Class / Session Name <span style="font-weight:500;opacity:.75;font-size:11.5px">(assigned by Owner)</span></label>
+              <select id="sessName" required></select>
+              <small id="sessSpecHint" style="display:block;margin-top:4px;font-size:12px;color:var(--muted)" hidden></small>
+            </div>
+            <div class="tw-field">
+              <label for="sessType">Session Type</label>
+              <select id="sessType" required>
+                <option value="group">Group Training</option>
+                <option value="one_on_one">One-on-One (1 member)</option>
+              </select>
+            </div>
+            <div class="tw-field">
+              <label for="sessStatus">Class Status</label>
+              <select id="sessStatus">
+                <option value="scheduled">Scheduled</option>
+                <option value="delayed">Delayed</option>
+                <option value="completed">Completed</option>
+                <option value="cancelled">Cancelled</option>
+              </select>
+            </div>
+            <div class="tw-field span-2" id="sessMemberWrap" hidden>
+              <label for="sessMember">Assign Member <span style="font-weight:500;opacity:.75;font-size:11.5px">(optional — 1-on-1 only)</span></label>
+              <select id="sessMember">
+                <option value="">Open slot (let any assigned member book)</option>
+              </select>
+              <small style="display:block;margin-top:4px;font-size:12px;color:var(--muted)">Pick a student from your roster to book them immediately, or leave open for self-booking.</small>
             </div>
             <div class="tw-field">
               <label for="sessDow">Day of Week</label>
@@ -148,6 +271,10 @@
               </select>
             </div>
             <div class="tw-field">
+              <label for="sessDate">Date <span aria-hidden="true" style="color:#f59e0b">*</span></label>
+              <input type="date" id="sessDate" required>
+            </div>
+            <div class="tw-field">
               <label for="sessTime">Start Time</label>
               <input type="time" id="sessTime" required value="07:00">
             </div>
@@ -156,8 +283,11 @@
               <input type="number" id="sessMins" min="15" max="240" required value="45">
             </div>
             <div class="tw-field">
-              <label for="sessCap">Max Athletes</label>
+              <label for="sessCap" id="sessCapLabel">Max Athletes</label>
               <input type="number" id="sessCap" min="1" max="100" required value="12">
+            </div>
+            <div class="tw-field span-2">
+              <small id="sessAvailHint" style="display:block;font-size:12px;color:var(--muted)"></small>
             </div>
             <div class="tw-field span-2">
               <label for="sessRoom">Room / Gym Zone</label>
@@ -213,7 +343,7 @@
   </div>
 
   <script src="../config.js?v=11"></script>
-  <script src="../api.js?v=10"></script>
+  <script src="../api.js?v=12"></script>
   <script src="../auth.js?v=9"></script>
   <script src="../assets/js/staff-icons.js?v=6"></script>
   <script src="../assets/js/staff-data.js?v=12"></script>
@@ -223,8 +353,127 @@
     PF.ready(async () => {
       const DAYS_FULL = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
       const DAYS_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+      const sessNameEl = document.getElementById('sessName');
+      const sessSpecHint = document.getElementById('sessSpecHint');
+      const sessTypeEl = document.getElementById('sessType');
+      const sessMemberWrap = document.getElementById('sessMemberWrap');
+      const sessMemberEl = document.getElementById('sessMember');
+      const sessStatusEl = document.getElementById('sessStatus');
+      const sessCapEl = document.getElementById('sessCap');
+      const sessCapLbl = document.getElementById('sessCapLabel');
+      const sessAvailHint = document.getElementById('sessAvailHint');
+      const sessDowEl = document.getElementById('sessDow');
+      const sessDateEl = document.getElementById('sessDate');
+      let trainerConfig = {
+        specializations: [],
+        available_days: [],
+        available_start: '',
+        available_end: '',
+        offers_one_on_one: true,
+        offers_group: true,
+        session_capacity: 20,
+      };
+
+      const toLocalISO = dt => `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+      const nextDateForDow = dow => {
+        const today = new Date();
+        const diff = (Number(dow) - today.getDay() + 7) % 7;
+        const next = new Date(today.getFullYear(), today.getMonth(), today.getDate() + diff);
+        return toLocalISO(next);
+      };
+      const fmtSessionDate = iso => {
+        if (!iso) return 'Weekly recurring';
+        const parts = String(iso).split('-').map(Number);
+        if (parts.length !== 3 || parts.some(isNaN)) return iso;
+        return new Date(parts[0], parts[1] - 1, parts[2]).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+      };
+      const syncClassOptions = (preferredVal = '') => {
+        const assigned = Array.isArray(trainerConfig.specializations) ? trainerConfig.specializations : [];
+        const opts = [...assigned];
+        const pref = String(preferredVal || '').trim();
+        if (pref && !opts.includes(pref)) opts.push(pref);
+        if (opts.length) {
+          sessNameEl.innerHTML = opts.map(c => `<option value="${PF.esc(c)}">${PF.esc(c)}</option>`).join('');
+          sessNameEl.disabled = false;
+          if (sessSpecHint) {
+            sessSpecHint.hidden = !assigned.length;
+            if (assigned.length) sessSpecHint.textContent = `Classes based on your Owner-assigned specializations (${assigned.join(', ')}).`;
+          }
+          sessNameEl.value = pref && opts.includes(pref) ? pref : opts[0];
+        } else {
+          sessNameEl.innerHTML = '<option value="">No specializations assigned yet</option>';
+          sessNameEl.disabled = true;
+          if (sessSpecHint) {
+            sessSpecHint.hidden = false;
+            sessSpecHint.textContent = 'Ask the gym Owner to assign your specializations in Trainers Management before adding classes.';
+          }
+        }
+      };
+      const syncMemberOptions = (selectedId = '') => {
+        if (!sessMemberEl) return;
+        const list = Array.isArray(roster) ? roster : [];
+        sessMemberEl.innerHTML = [
+          '<option value="">Open slot (let any assigned member book)</option>',
+          ...list.map(m => `<option value="${PF.esc(m.id)}">${PF.esc(m.name)}</option>`),
+        ].join('');
+        sessMemberEl.value = selectedId ? String(selectedId) : '';
+      };
+      const syncSessionTypeUI = (keepCap = false) => {
+        const allow1on1 = trainerConfig.offers_one_on_one !== false;
+        const allowGroup = trainerConfig.offers_group !== false;
+        const typeOpts = [];
+        if (allowGroup) typeOpts.push('<option value="group">Group Training</option>');
+        if (allow1on1) typeOpts.push('<option value="one_on_one">One-on-One (1 member)</option>');
+        const curType = sessTypeEl.value;
+        sessTypeEl.innerHTML = typeOpts.join('');
+        if ([...sessTypeEl.options].some(o => o.value === curType)) sessTypeEl.value = curType;
+        const is1on1 = sessTypeEl.value === 'one_on_one';
+        if (sessMemberWrap) sessMemberWrap.hidden = !is1on1;
+        const maxGroupCap = Number(trainerConfig.session_capacity) || 20;
+        if (is1on1) {
+          sessCapEl.value = '1';
+          sessCapEl.min = '1';
+          sessCapEl.max = '1';
+          sessCapEl.readOnly = true;
+          if (sessCapLbl) sessCapLbl.textContent = 'Max Athletes (1-on-1 locked)';
+        } else {
+          sessCapEl.readOnly = false;
+          sessCapEl.min = '1';
+          sessCapEl.max = String(maxGroupCap);
+          if (!keepCap || Number(sessCapEl.value) > maxGroupCap || Number(sessCapEl.value) < 1) {
+            sessCapEl.value = String(maxGroupCap);
+          }
+          if (sessCapLbl) sessCapLbl.textContent = `Max Athletes (up to ${maxGroupCap})`;
+        }
+      };
+      const selectedClassName = () => (sessNameEl.disabled ? '' : sessNameEl.value.trim());
+
+      sessTypeEl.addEventListener('change', () => syncSessionTypeUI(false));
+      sessDateEl.addEventListener('change', () => {
+        if (!sessDateEl.value) return;
+        const p = sessDateEl.value.split('-').map(Number);
+        if (p.length === 3 && !p.some(isNaN)) {
+          sessDowEl.value = String(new Date(p[0], p[1] - 1, p[2]).getDay());
+        }
+      });
+      sessDowEl.addEventListener('change', () => {
+        sessDateEl.value = nextDateForDow(sessDowEl.value);
+      });
+
       let activeDow = new Date().getDay();
       let scopeFilter = 'all';
+      let calView = window.innerWidth <= 768 ? 'day' : 'week';
+      const START_HOUR = 6;
+      const END_HOUR = 22;
+      const HOUR_PX = 48;
+      const getMondayOf = dt => {
+        const d = new Date(dt.getFullYear(), dt.getMonth(), dt.getDate());
+        const diff = (d.getDay() + 6) % 7;
+        d.setDate(d.getDate() - diff);
+        return d;
+      };
+      let weekStart = getMondayOf(new Date());
+      let selectedSessionId = null;
       let sessions = [];
       let roster = [];
 
@@ -232,6 +481,387 @@
       const availBox = document.getElementById('coachAvailBox');
       const listEl = document.getElementById('schedList');
       const rosterEl = document.getElementById('schedRosterList');
+      const weekViewCard = document.getElementById('weekViewCard');
+      const monthViewCard = document.getElementById('monthViewCard');
+      const monthGrid = document.getElementById('monthGrid');
+      const dayViewWrap = document.getElementById('dayViewWrap');
+      const weekGrid = document.getElementById('weekGrid');
+      const calRangeLabel = document.getElementById('calRangeLabel');
+      const upcomingList = document.getElementById('upcomingList');
+      let monthCursor = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+
+      const sessionColorCls = s => {
+        if (s.status === 'cancelled') return 'is-cancelled';
+        if (s.status === 'completed') return 'is-completed';
+        return s.session_type === 'one_on_one' ? 'is-1on1' : 'is-group';
+      };
+
+      const parseMinutes = hhmm => {
+        const p = String(hhmm || '07:00').split(':').map(Number);
+        return (isNaN(p[0]) ? 7 : p[0]) * 60 + (isNaN(p[1]) ? 0 : p[1]);
+      };
+      const fmtMonthDay = dt => dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+      const filteredSessions = () => sessions.filter(s => scopeFilter === 'all' || s.is_mine);
+
+      function renderCalendarHeader() {
+        document.querySelectorAll('#calViewTabs [data-cal-view]').forEach(b => {
+          b.classList.toggle('active', b.dataset.calView === calView);
+        });
+        if (weekViewCard) weekViewCard.hidden = calView !== 'week';
+        if (monthViewCard) monthViewCard.hidden = calView !== 'month';
+        if (dayViewWrap) dayViewWrap.hidden = calView !== 'day';
+        if (!calRangeLabel) return;
+        if (calView === 'week') {
+          const end = new Date(weekStart.getFullYear(), weekStart.getMonth(), weekStart.getDate() + 6);
+          calRangeLabel.textContent = `${fmtMonthDay(weekStart)} – ${fmtMonthDay(end)}, ${end.getFullYear()}`;
+        } else if (calView === 'month') {
+          calRangeLabel.textContent = monthCursor.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+        } else {
+          const dowOffset = (activeDow + 6) % 7;
+          const d = new Date(weekStart.getFullYear(), weekStart.getMonth(), weekStart.getDate() + dowOffset);
+          calRangeLabel.textContent = d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+        }
+      }
+
+      function renderDetailPanel() {
+        /* Detail panel now opens in #classDetailModal on click. */
+      }
+
+      function openDetailModal(s) {
+        if (!s) return;
+        selectedSessionId = s.id;
+        document.getElementById('detName').textContent = s.name;
+        document.getElementById('detSub').textContent = s.session_type === 'one_on_one' ? 'One-on-one' : 'Group training';
+        const stPill = document.getElementById('detStatusPill');
+        if (stPill) {
+          const st = s.status || 'scheduled';
+          stPill.textContent = st.charAt(0).toUpperCase() + st.slice(1);
+          stPill.className = `tw-pill ${st === 'cancelled' ? 'is-red' : 'is-gray'}`;
+        }
+        document.getElementById('detDate').textContent = s.date ? fmtSessionDate(s.date) : DAYS_FULL[s.dow];
+        document.getElementById('detTime').textContent = `${Trainer.format.time(s.time)} · ${s.mins} min`;
+        document.getElementById('detRoom').textContent = s.room || 'Main Floor';
+        document.getElementById('detCap').textContent = s.session_type === 'one_on_one' ? '1 of 1' : `${s.cap} athletes max`;
+        const memRow = document.getElementById('detMemberRow');
+        if (memRow) {
+          memRow.hidden = s.session_type !== 'one_on_one';
+          document.getElementById('detMember').textContent = s.assigned_member_name || 'Open slot';
+        }
+        const coachRow = document.getElementById('detCoachRow');
+        if (coachRow) {
+          coachRow.hidden = Boolean(s.is_mine);
+          document.getElementById('detCoach').textContent = s.coach || '—';
+        }
+        const notesEl = document.getElementById('detNotes');
+        if (notesEl) {
+          notesEl.hidden = !s.notes;
+          notesEl.textContent = s.notes || '';
+        }
+        const editBtn = document.getElementById('detEditBtn');
+        const delBtn = document.getElementById('detDeleteBtn');
+        if (editBtn) editBtn.hidden = !s.is_mine;
+        if (delBtn) delBtn.hidden = !s.is_mine;
+        PF.openModal('classDetailModal');
+      }
+
+      const nextOccurrenceDate = s => {
+        const now = new Date();
+        const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        if (s.date) {
+          const p = String(s.date).split('-').map(Number);
+          if (p.length === 3 && !p.some(isNaN)) return new Date(p[0], p[1] - 1, p[2]);
+        }
+        const diff = (Number(s.dow) - today.getDay() + 7) % 7;
+        return new Date(today.getFullYear(), today.getMonth(), today.getDate() + diff);
+      };
+      const fmtUpcomingDate = dt => dt.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+
+      function renderUpcoming() {
+        if (!upcomingList) return;
+        const vis = filteredSessions()
+          .map(s => ({ s, occ: nextOccurrenceDate(s) }))
+          .sort((a, b) => {
+            const diff = a.occ.getTime() - b.occ.getTime();
+            if (diff !== 0) return diff;
+            return String(a.s.time || '').localeCompare(String(b.s.time || ''));
+          })
+          .slice(0, 4);
+        if (!vis.length) {
+          upcomingList.innerHTML = `<p style="margin:0;font-size:13px;color:var(--muted)">No classes scheduled yet.</p>`;
+          return;
+        }
+        upcomingList.innerHTML = vis.map(({ s, occ }) => {
+          const cCls = sessionColorCls(s);
+          const typeTxt = s.session_type === 'one_on_one'
+            ? (s.assigned_member_name ? `1-on-1 · ${s.assigned_member_name}` : 'One-on-One (Open)')
+            : `Group Class (${s.cap} max)`;
+          return `
+          <button type="button" class="tc-up-item ${cCls} ${String(s.id) === String(selectedSessionId) ? 'is-sel' : ''}" data-pick-session="${s.id}">
+            <div class="tc-up-date">
+              <strong>${PF.esc(fmtUpcomingDate(occ))}</strong>
+              <span>${PF.esc(Trainer.format.time(s.time))}</span>
+            </div>
+            <div class="tc-up-body">
+              <strong>${PF.esc(s.name)}</strong>
+              <span>${PF.esc(typeTxt)}</span>
+            </div>
+            <i class="fa-solid fa-chevron-right tc-up-chev" aria-hidden="true"></i>
+          </button>`;
+        }).join('');
+        upcomingList.querySelectorAll('[data-pick-session]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const target = sessions.find(x => String(x.id) === String(btn.dataset.pickSession));
+            if (!target) return;
+            selectedSessionId = target.id;
+            weekStart = getMondayOf(nextOccurrenceDate(target));
+            activeDow = target.dow;
+            renderAllCalendar();
+            openDetailModal(target);
+          });
+        });
+      }
+
+      function renderWeekGrid() {
+        if (!weekGrid) return;
+        const todayISO = toLocalISO(new Date());
+        const now = new Date();
+        const nowMins = now.getHours() * 60 + now.getMinutes();
+        const availDays = Array.isArray(trainerConfig.available_days) ? trainerConfig.available_days : [];
+        const totalHours = END_HOUR - START_HOUR + 1;
+        const gridH = totalHours * HOUR_PX;
+
+        const days = Array.from({ length: 7 }, (_, i) => {
+          const dt = new Date(weekStart.getFullYear(), weekStart.getMonth(), weekStart.getDate() + i);
+          const short = DAYS_SHORT[dt.getDay()];
+          const iso = toLocalISO(dt);
+          return { dt, dow: dt.getDay(), short, iso, isToday: iso === todayISO, isOff: availDays.length > 0 && !availDays.includes(short) };
+        });
+
+        const vis = filteredSessions();
+        const timeRows = Array.from({ length: totalHours }, (_, i) => {
+          const hr = START_HOUR + i;
+          const lbl = hr === 12 ? '12 PM' : hr > 12 ? `${hr - 12} PM` : `${hr} AM`;
+          return `<div class="tc-hour-lbl" style="height:${HOUR_PX}px">${lbl}</div>`;
+        }).join('');
+
+        const headCols = `<div class="tc-corner"></div>` + days.map(d => `
+          <div class="tc-day-head ${d.isToday ? 'is-today' : ''} ${d.isOff ? 'is-off' : ''}">
+            ${d.isToday ? '<span class="tc-today-badge">Today</span>' : ''}
+            <span class="tc-day-name">${d.short}</span>
+            <strong class="tc-day-num">${d.dt.getDate()}</strong>
+            ${d.isOff ? '<small class="tc-off-tag">Off</small>' : ''}
+          </div>
+        `).join('');
+
+        const dayCols = days.map(d => {
+          const daySessions = vis.filter(s => {
+            if (s.date) return s.date === d.iso;
+            return s.dow === d.dow;
+          });
+          const slots = Array.from({ length: totalHours }, (_, i) => {
+            const hr = START_HOUR + i;
+            const hh = `${String(hr).padStart(2, '0')}:00`;
+            return `<button type="button" class="tc-slot" style="top:${i * HOUR_PX}px;height:${HOUR_PX}px" data-slot-date="${d.iso}" data-slot-dow="${d.dow}" data-slot-time="${hh}" aria-label="Add class ${d.short} ${d.dt.getDate()} at ${hh}"></button>`;
+          }).join('');
+
+          const blocks = daySessions.map(s => {
+            const startM = parseMinutes(s.time);
+            const dur = Math.max(30, Number(s.mins) || 45);
+            const topPx = Math.max(0, ((startM - START_HOUR * 60) / 60) * HOUR_PX);
+            const hPx = Math.max(36, (dur / 60) * HOUR_PX - 3);
+            const isSel = String(s.id) === String(selectedSessionId);
+            const capTxt = s.session_type === 'one_on_one'
+              ? (s.assigned_member_name ? `1-on-1 · ${s.assigned_member_name}` : '1-on-1 · Open')
+              : `Group · ${s.cap} max`;
+            const cCls = sessionColorCls(s);
+            return `
+              <button type="button" class="tc-event ${cCls} ${s.is_mine ? 'is-mine' : ''} ${isSel ? 'is-sel' : ''}" style="top:${topPx}px;height:${hPx}px" data-ev-id="${s.id}">
+                <strong>${PF.esc(s.name)}</strong>
+                <span>${PF.esc(Trainer.format.time(s.time))} · ${PF.esc(capTxt)}</span>
+              </button>
+            `;
+          }).join('');
+
+          const nowLine = d.isToday && nowMins >= START_HOUR * 60 && nowMins <= (END_HOUR + 1) * 60
+            ? `<div class="tc-now-line" style="top:${((nowMins - START_HOUR * 60) / 60) * HOUR_PX}px"></div>`
+            : '';
+
+          return `<div class="tc-day-col ${d.isToday ? 'is-today' : ''} ${d.isOff ? 'is-off' : ''}" style="height:${gridH}px">${slots}${blocks}${nowLine}</div>`;
+        }).join('');
+
+        weekGrid.innerHTML = `<div class="tc-head-row">${headCols}</div><div class="tc-body-row"><div class="tc-time-col" style="height:${gridH}px">${timeRows}</div>${dayCols}</div>`;
+
+        weekGrid.querySelectorAll('[data-ev-id]').forEach(btn => {
+          btn.addEventListener('click', e => {
+            e.stopPropagation();
+            selectedSessionId = btn.dataset.evId;
+            renderWeekGrid();
+            renderUpcoming();
+            const target = sessions.find(x => String(x.id) === String(selectedSessionId));
+            if (target) openDetailModal(target);
+          });
+        });
+
+        weekGrid.querySelectorAll('[data-slot-date]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            openSessionModal(null);
+            sessDowEl.value = btn.dataset.slotDow;
+            sessDateEl.value = btn.dataset.slotDate;
+            document.getElementById('sessTime').value = btn.dataset.slotTime;
+          });
+        });
+      }
+
+      function renderMonthGrid() {
+        if (!monthGrid) return;
+        const yr = monthCursor.getFullYear();
+        const mo = monthCursor.getMonth();
+        const first = new Date(yr, mo, 1);
+        const startOffset = (first.getDay() + 6) % 7;
+        const gridStart = new Date(yr, mo, 1 - startOffset);
+        const todayISO = toLocalISO(new Date());
+        const vis = filteredSessions();
+
+        monthGrid.innerHTML = Array.from({ length: 42 }, (_, idx) => {
+          const dt = new Date(gridStart.getFullYear(), gridStart.getMonth(), gridStart.getDate() + idx);
+          const iso = toLocalISO(dt);
+          const inMonth = dt.getMonth() === mo;
+          const isToday = iso === todayISO;
+          const daySess = vis.filter(s => s.date ? s.date === iso : s.dow === dt.getDay());
+          const pills = daySess.slice(0, 3).map(s => `
+            <button type="button" class="tc-mpill ${sessionColorCls(s)}" data-mev-id="${s.id}">
+              ${PF.esc(Trainer.format.time(s.time))} ${PF.esc(s.name)}
+            </button>
+          `).join('');
+          const more = daySess.length > 3 ? `<span class="tc-mmore">+${daySess.length - 3} more</span>` : '';
+          return `
+            <div class="tc-mcell ${inMonth ? '' : 'is-out'} ${isToday ? 'is-today' : ''}" data-mday-iso="${iso}" data-mday-dow="${dt.getDay()}">
+              <div class="tc-mnum">${dt.getDate()}</div>
+              <div class="tc-mpills">${pills}${more}</div>
+            </div>
+          `;
+        }).join('');
+
+        monthGrid.querySelectorAll('[data-mev-id]').forEach(btn => {
+          btn.addEventListener('click', e => {
+            e.stopPropagation();
+            selectedSessionId = btn.dataset.mevId;
+            renderUpcoming();
+            const target = sessions.find(x => String(x.id) === String(selectedSessionId));
+            if (target) openDetailModal(target);
+          });
+        });
+        monthGrid.querySelectorAll('[data-mday-iso]').forEach(cell => {
+          cell.addEventListener('click', () => {
+            const p = cell.dataset.mdayIso.split('-').map(Number);
+            if (p.length === 3) weekStart = getMondayOf(new Date(p[0], p[1] - 1, p[2]));
+            activeDow = Number(cell.dataset.mdayDow);
+            calView = 'day';
+            renderAllCalendar();
+          });
+        });
+      }
+
+      let mobMonthCursor = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+      let mobSelectedISO = toLocalISO(new Date());
+
+      function renderMobileCalendar() {
+        const grid = document.getElementById('mobCalGrid');
+        const mTitle = document.getElementById('mobMonthTitle');
+        const dTitle = document.getElementById('mobSelectedTitle');
+        const dCount = document.getElementById('mobSelectedCount');
+        const cardsEl = document.getElementById('mobDayCards');
+        if (!grid || !cardsEl) return;
+
+        const yr = mobMonthCursor.getFullYear();
+        const mo = mobMonthCursor.getMonth();
+        if (mTitle) mTitle.textContent = mobMonthCursor.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+
+        const first = new Date(yr, mo, 1);
+        const startOffset = (first.getDay() + 6) % 7;
+        const daysInMonth = new Date(yr, mo + 1, 0).getDate();
+        const vis = filteredSessions();
+
+        const cells = [];
+        for (let i = 0; i < startOffset; i++) {
+          cells.push('<span class="tcm-blank"></span>');
+        }
+        for (let d = 1; d <= daysInMonth; d++) {
+          const dt = new Date(yr, mo, d);
+          const iso = toLocalISO(dt);
+          const hasSess = vis.some(s => s.date ? s.date === iso : s.dow === dt.getDay());
+          const isSel = iso === mobSelectedISO;
+          cells.push(`<button type="button" class="tcm-day ${isSel ? 'is-sel' : ''}" data-mob-iso="${iso}"><span>${d}</span>${hasSess ? '<i class="tcm-dot"></i>' : ''}</button>`);
+        }
+        grid.innerHTML = cells.join('');
+
+        grid.querySelectorAll('[data-mob-iso]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            mobSelectedISO = btn.dataset.mobIso;
+            renderMobileCalendar();
+          });
+        });
+
+        const sp = mobSelectedISO.split('-').map(Number);
+        const selDt = (sp.length === 3 && !sp.some(isNaN)) ? new Date(sp[0], sp[1] - 1, sp[2]) : new Date();
+        if (dTitle) {
+          dTitle.textContent = `${selDt.toLocaleDateString('en-US', { month: 'long', day: 'numeric' })} · ${DAYS_FULL[selDt.getDay()]}`;
+        }
+        const daySess = vis
+          .filter(s => s.date ? s.date === mobSelectedISO : s.dow === selDt.getDay())
+          .sort((a, b) => String(a.time || '').localeCompare(String(b.time || '')));
+
+        if (dCount) dCount.textContent = `${daySess.length} ${daySess.length === 1 ? 'Class' : 'Classes'}`;
+
+        if (!daySess.length) {
+          cardsEl.innerHTML = `<div class="tcm-empty">No classes scheduled for this day.</div>`;
+          return;
+        }
+        cardsEl.innerHTML = daySess.map(s => {
+          const cCls = sessionColorCls(s);
+          const badgeTxt = s.status === 'cancelled' ? 'Cancelled' : s.status === 'completed' ? 'Completed' : s.session_type === 'one_on_one' ? 'One-on-One' : 'Group Class';
+          const capTxt = s.session_type === 'one_on_one'
+            ? (s.assigned_member_name ? `1-on-1 · ${s.assigned_member_name}` : '1 / 1 athlete (Open)')
+            : `Capacity: ${s.cap} athletes`;
+          return `<button type="button" class="tcm-card" data-mob-ev="${s.id}">
+            <div class="tcm-card-top">
+              <span class="tcm-badge ${cCls}">${PF.esc(badgeTxt)}</span>
+              <span class="tcm-time">${PF.esc(Trainer.format.time(s.time))}</span>
+            </div>
+            <strong>${PF.esc(s.name)}</strong>
+            <div class="tcm-card-foot">
+              <span>${PF.esc(capTxt)}</span>
+              <span class="tcm-link">View details →</span>
+            </div>
+          </button>`;
+        }).join('');
+
+        cardsEl.querySelectorAll('[data-mob-ev]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const target = sessions.find(x => String(x.id) === String(btn.dataset.mobEv));
+            if (target) openDetailModal(target);
+          });
+        });
+      }
+
+      document.getElementById('mobPrevMonth')?.addEventListener('click', () => {
+        mobMonthCursor = new Date(mobMonthCursor.getFullYear(), mobMonthCursor.getMonth() - 1, 1);
+        renderMobileCalendar();
+      });
+      document.getElementById('mobNextMonth')?.addEventListener('click', () => {
+        mobMonthCursor = new Date(mobMonthCursor.getFullYear(), mobMonthCursor.getMonth() + 1, 1);
+        renderMobileCalendar();
+      });
+
+      function renderAllCalendar() {
+        renderCalendarHeader();
+        if (calView === 'week') renderWeekGrid();
+        else if (calView === 'month') renderMonthGrid();
+        else { renderDowStrip(); renderSessions(); }
+        renderMobileCalendar();
+        renderDetailPanel();
+        renderUpcoming();
+      }
 
       function openBroadcastModal({ recipient = 'all', sessionName = 'General Schedule Update' } = {}) {
         recSelect.value = String(recipient);
@@ -244,13 +874,32 @@
         document.getElementById('sessEditId').value = existing ? String(existing.id) : '';
         document.getElementById('sessModalTitle').textContent = existing ? 'Edit Coaching Class' : 'Add Coaching Class';
         document.getElementById('saveSessionBtn').textContent = existing ? 'Save Changes' : 'Save Class';
-        document.getElementById('sessName').value = existing ? (existing.name || '') : '';
-        document.getElementById('sessDow').value = String(existing ? existing.dow : activeDow);
-        document.getElementById('sessTime').value = existing ? (existing.time || '07:00') : '07:00';
+        syncClassOptions(existing ? (existing.name || '') : '');
+        syncSessionTypeUI(true);
+        if (existing && existing.session_type && [...sessTypeEl.options].some(o => o.value === existing.session_type)) {
+          sessTypeEl.value = existing.session_type;
+        }
+        if (sessStatusEl) sessStatusEl.value = existing ? (existing.status || 'scheduled') : 'scheduled';
+        const dowVal = String(existing ? existing.dow : activeDow);
+        sessDowEl.value = dowVal;
+        sessDateEl.value = existing ? (existing.date || nextDateForDow(dowVal)) : nextDateForDow(dowVal);
+        document.getElementById('sessTime').value = existing ? (existing.time || '07:00') : (trainerConfig.available_start || '07:00');
         document.getElementById('sessMins').value = String(existing ? (existing.mins || 45) : 45);
-        document.getElementById('sessCap').value = String(existing ? (existing.cap || 12) : 12);
+        sessCapEl.value = String(existing ? (existing.cap || trainerConfig.session_capacity || 12) : (trainerConfig.session_capacity || 12));
+        syncMemberOptions(existing ? (existing.assigned_member_id || '') : '');
+        syncSessionTypeUI(Boolean(existing));
+        if (sessAvailHint) {
+          const daysTxt = Array.isArray(trainerConfig.available_days) && trainerConfig.available_days.length
+            ? trainerConfig.available_days.join(', ')
+            : 'All days';
+          const hrsTxt = trainerConfig.available_start && trainerConfig.available_end
+            ? `${Trainer.format.time(trainerConfig.available_start)} – ${Trainer.format.time(trainerConfig.available_end)}`
+            : 'Any hours';
+          sessAvailHint.textContent = `Your Owner-configured schedule window: ${daysTxt} · ${hrsTxt}`;
+        }
         document.getElementById('sessRoom').value = existing ? (existing.room || 'Main Floor') : 'Main Floor';
         document.getElementById('sessNotes').value = existing ? (existing.notes || '') : '';
+        document.getElementById('saveSessionBtn').disabled = sessNameEl.disabled;
         PF.openModal('sessionFormModal');
       }
 
@@ -302,11 +951,14 @@
           <div class="tw-session-text">
             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
               <strong style="font-size:15px">${PF.esc(s.name)}</strong>
+              ${s.session_type === 'one_on_one' ? '<span class="tw-pill is-blue">One-on-One</span>' : '<span class="tw-pill is-gray">Group Training</span>'}
+              ${s.status && s.status !== 'scheduled' ? `<span class="tw-pill ${s.status === 'delayed' ? 'is-amber' : s.status === 'cancelled' ? 'is-red' : 'is-green'}">${PF.esc(s.status.charAt(0).toUpperCase() + s.status.slice(1))}</span>` : ''}
               ${s.is_mine ? '<span class="tw-pill is-amber">Your Class</span>' : `<span class="tw-pill is-gray">${PF.esc(s.coach)}</span>`}
             </div>
             <div class="tw-session-meta">
+              <span>${PF.icon('calendar')} ${PF.esc(fmtSessionDate(s.date))}</span>
               <span>${PF.icon('layers')} ${PF.esc(s.room || 'Main Floor')}</span>
-              <span>${PF.icon('users')} Capacity: ${s.cap} athletes</span>
+              <span>${PF.icon('users')} ${s.session_type === 'one_on_one' ? `1-on-1 · ${s.assigned_member_name ? PF.esc(s.assigned_member_name) : 'Open slot'}` : `Capacity: ${s.cap} athletes`}</span>
               <span>${PF.icon('clock')} ${s.mins} mins</span>
             </div>
             ${s.notes ? `<p style="margin:6px 0 0;font-size:12.5px;color:var(--muted)">${PF.esc(s.notes)}</p>` : ''}
@@ -374,17 +1026,19 @@
         }
 
         rosterEl.innerHTML = roster.map(m => `
-      <div class="tw-person">
-        <div class="tw-person-main">
+      <div class="tw-person tc-athlete-row">
+        <div class="tw-person-main tc-athlete-main">
           ${PF.avatar(m.name, '', m.photo)}
-          <div class="tw-person-text">
+          <div class="tw-person-text tc-athlete-text">
             <strong>${PF.esc(m.name)}</strong>
-            <small class="${m.today_checked_in ? 'is-in' : ''}">
-              ${m.today_checked_in ? 'Checked in today' : 'Subscribed to schedule alerts'}
+            <small class="${m.today_checked_in ? 'is-in' : 'is-out'}">
+              ${m.today_checked_in ? 'Checked in today' : 'Not checked in'}
             </small>
           </div>
         </div>
-        <button type="button" class="tw-btn" data-msg-member="${m.id}" data-msg-name="${PF.esc(m.name)}">Message</button>
+        <button type="button" class="tw-btn tc-msg-btn" data-msg-member="${m.id}" data-msg-name="${PF.esc(m.name)}" aria-label="Message ${PF.esc(m.name)}">
+          ${PF.icon('megaphone')}
+        </button>
       </div>
     `).join('');
 
@@ -403,16 +1057,31 @@
           const data = await Trainer.api.getSchedule();
           sessions = Array.isArray(data.sessions) ? data.sessions : [];
           roster = Array.isArray(data.assigned_members) ? data.assigned_members : [];
+          if (data.trainer_config) {
+            trainerConfig = { ...trainerConfig, ...data.trainer_config };
+          }
 
-          availBox.textContent = (data.availability && data.availability.trim())
-            ? data.availability.trim()
-            : 'No availability hours set yet. Click "Update" above to add your coaching hours.';
+          const cfgDays = Array.isArray(trainerConfig.available_days) && trainerConfig.available_days.length
+            ? trainerConfig.available_days.join(', ')
+            : '';
+          const cfgHrs = trainerConfig.available_start && trainerConfig.available_end
+            ? `${Trainer.format.time(trainerConfig.available_start)} – ${Trainer.format.time(trainerConfig.available_end)}`
+            : '';
+          if (cfgDays || cfgHrs) {
+            availBox.innerHTML = `<strong>${PF.esc(cfgDays || 'All days')}</strong><br><span style="color:var(--muted)">${PF.esc(cfgHrs || 'Hours not set')}</span>`;
+          } else {
+            availBox.textContent = 'No structured coaching hours set yet. Ask the Owner to configure your schedule window.';
+          }
 
           recSelect.innerHTML = `<option value="all">All Assigned Athletes (${roster.length})</option>` +
             roster.map(m => `<option value="${m.id}">${PF.esc(m.name)}</option>`).join('');
 
-          renderDowStrip();
-          renderSessions();
+          if (!selectedSessionId && sessions.length) {
+            selectedSessionId = sessions[0].id;
+          } else if (selectedSessionId && !sessions.some(s => String(s.id) === String(selectedSessionId))) {
+            selectedSessionId = sessions.length ? sessions[0].id : null;
+          }
+          renderAllCalendar();
           renderRoster();
         } catch (err) {
           availBox.textContent = 'Could not load coaching hours.';
@@ -428,13 +1097,85 @@
         }
       }
 
+      document.querySelectorAll('#calViewTabs [data-cal-view]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          calView = btn.dataset.calView;
+          renderAllCalendar();
+        });
+      });
+
+      document.getElementById('calPrevBtn')?.addEventListener('click', () => {
+        if (calView === 'week') {
+          weekStart = new Date(weekStart.getFullYear(), weekStart.getMonth(), weekStart.getDate() - 7);
+        } else if (calView === 'month') {
+          monthCursor = new Date(monthCursor.getFullYear(), monthCursor.getMonth() - 1, 1);
+        } else {
+          activeDow = (activeDow + 6) % 7;
+        }
+        renderAllCalendar();
+      });
+
+      document.getElementById('calNextBtn')?.addEventListener('click', () => {
+        if (calView === 'week') {
+          weekStart = new Date(weekStart.getFullYear(), weekStart.getMonth(), weekStart.getDate() + 7);
+        } else if (calView === 'month') {
+          monthCursor = new Date(monthCursor.getFullYear(), monthCursor.getMonth() + 1, 1);
+        } else {
+          activeDow = (activeDow + 1) % 7;
+        }
+        renderAllCalendar();
+      });
+
+      document.getElementById('calTodayBtn')?.addEventListener('click', () => {
+        const now = new Date();
+        weekStart = getMondayOf(now);
+        activeDow = now.getDay();
+        renderAllCalendar();
+      });
+
+      document.getElementById('detEditBtn')?.addEventListener('click', () => {
+        const target = sessions.find(x => String(x.id) === String(selectedSessionId));
+        PF.closeModal('classDetailModal');
+        if (target) openSessionModal(target);
+      });
+
+      document.getElementById('detNotifyBtn')?.addEventListener('click', () => {
+        const target = sessions.find(x => String(x.id) === String(selectedSessionId));
+        PF.closeModal('classDetailModal');
+        if (target) openBroadcastModal({ recipient: 'all', sessionName: `${target.name} (${target.day} ${Trainer.format.time(target.time)})` });
+      });
+
+      document.getElementById('detDeleteBtn')?.addEventListener('click', async () => {
+        const target = sessions.find(x => String(x.id) === String(selectedSessionId));
+        if (!target) return;
+        const ok = await PF.confirm({
+          title: 'Delete coaching class?',
+          message: `Remove "${target.name}" from the schedule?`,
+          confirm: 'Delete',
+          danger: true
+        });
+        if (!ok) return;
+        const btn = document.getElementById('detDeleteBtn');
+        btn.disabled = true;
+        try {
+          await Trainer.api.deleteSession(target.id);
+          selectedSessionId = null;
+          PF.closeModal('classDetailModal');
+          PF.toast('Class removed from schedule.', 'success');
+          await loadSchedule();
+        } catch (err) {
+          PF.toast(err.message || 'Could not remove class.', 'error');
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
       document.querySelectorAll('#schedScopeTabs [data-scope]').forEach(btn => {
         btn.addEventListener('click', () => {
           document.querySelectorAll('#schedScopeTabs [data-scope]').forEach(b => b.classList.remove('active'));
           btn.classList.add('active');
           scopeFilter = btn.dataset.scope;
-          renderDowStrip();
-          renderSessions();
+          renderAllCalendar();
         });
       });
 
@@ -442,11 +1183,16 @@
         openSessionModal(null);
         const draft = window.ProFitAPI?.drafts?.load('trainer-session-form');
         if (draft) {
-          if (draft.name != null) document.getElementById('sessName').value = draft.name;
-          if (draft.day_of_week != null) document.getElementById('sessDow').value = String(draft.day_of_week);
+          if (draft.name != null) syncClassOptions(draft.name);
+          if (draft.session_type && [...sessTypeEl.options].some(o => o.value === draft.session_type)) {
+            sessTypeEl.value = draft.session_type;
+            syncSessionTypeUI(false);
+          }
+          if (draft.day_of_week != null) sessDowEl.value = String(draft.day_of_week);
+          if (draft.session_date !== undefined) sessDateEl.value = draft.session_date || '';
           if (draft.start_time != null) document.getElementById('sessTime').value = draft.start_time;
           if (draft.duration_mins != null) document.getElementById('sessMins').value = String(draft.duration_mins);
-          if (draft.capacity != null) document.getElementById('sessCap').value = String(draft.capacity);
+          if (draft.capacity != null && sessTypeEl.value !== 'one_on_one') sessCapEl.value = String(draft.capacity);
           if (draft.room != null) document.getElementById('sessRoom').value = draft.room;
           if (draft.notes != null) document.getElementById('sessNotes').value = draft.notes;
         }
@@ -463,16 +1209,18 @@
       const sessionDraftHandler = () => {
         if (document.getElementById('sessEditId').value.trim()) return;
         window.ProFitAPI?.drafts?.save('trainer-session-form', {
-          name: document.getElementById('sessName').value,
-          day_of_week: document.getElementById('sessDow').value,
+          name: selectedClassName(),
+          session_type: sessTypeEl.value,
+          day_of_week: sessDowEl.value,
+          session_date: sessDateEl.value,
           start_time: document.getElementById('sessTime').value,
           duration_mins: document.getElementById('sessMins').value,
-          capacity: document.getElementById('sessCap').value,
+          capacity: sessCapEl.value,
           room: document.getElementById('sessRoom').value,
           notes: document.getElementById('sessNotes').value
         });
       };
-      ['sessName', 'sessDow', 'sessTime', 'sessMins', 'sessCap', 'sessRoom', 'sessNotes'].forEach(id => {
+      ['sessName', 'sessType', 'sessStatus', 'sessDow', 'sessDate', 'sessTime', 'sessMins', 'sessCap', 'sessRoom', 'sessNotes'].forEach(id => {
         document.getElementById(id)?.addEventListener('input', sessionDraftHandler);
         document.getElementById(id)?.addEventListener('change', sessionDraftHandler);
       });
@@ -489,16 +1237,25 @@
         e.preventDefault();
         const editId = document.getElementById('sessEditId').value.trim();
         const payload = {
-          name: document.getElementById('sessName').value.trim(),
-          day_of_week: Number(document.getElementById('sessDow').value),
+          name: selectedClassName(),
+          session_type: sessTypeEl.value,
+          status: sessStatusEl ? sessStatusEl.value : 'scheduled',
+          day_of_week: Number(sessDowEl.value),
+          session_date: sessDateEl.value.trim() || null,
           start_time: document.getElementById('sessTime').value.trim(),
           duration_mins: Number(document.getElementById('sessMins').value),
-          capacity: Number(document.getElementById('sessCap').value),
+          capacity: sessTypeEl.value === 'one_on_one' ? 1 : Number(sessCapEl.value),
           room: document.getElementById('sessRoom').value.trim() || 'Main Floor',
-          notes: document.getElementById('sessNotes').value.trim()
+          notes: document.getElementById('sessNotes').value.trim(),
+          assigned_member_id: sessTypeEl.value === 'one_on_one' && sessMemberEl?.value ? Number(sessMemberEl.value) : null
         };
         if (!payload.name) {
           PF.toast('Enter a class name.', 'error');
+          return;
+        }
+        if (!payload.session_date) {
+          PF.toast('Choose a date for this class.', 'error');
+          sessDateEl.focus();
           return;
         }
         const saveBtn = document.getElementById('saveSessionBtn');

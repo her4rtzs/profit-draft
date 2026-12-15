@@ -49,7 +49,8 @@
     return parts.length >= 2 && /[A-Za-z]/.test(parts[0]) && /[A-Za-z]/.test(parts[parts.length - 1]);
   };
   const validEmail = v => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v);
-  const validPhone = v => !v || /^[0-9+()\-\s]{7,20}$/.test(v);
+  const validPhone = v => window.ProFitPhone ? window.ProFitPhone.isValid(v) : (!v || /^[0-9+()\-\s]{7,20}$/.test(v));
+  const storedPhone = v => window.ProFitPhone ? window.ProFitPhone.toStored(v) : String(v || "").trim();
   const findByEmail = (email, exceptId) => DB.members.find(m => m.email.toLowerCase() === String(email).trim().toLowerCase() && m.id !== exceptId);
   const save = () => DB.save();
   // Everything the front desk does lands in the shared activity bell.
@@ -649,7 +650,7 @@
     return `<form class="pp-card" id="editForm" novalidate>
       <div class="pp-form-grid">
         <div class="pp-field"><label for="eeName">Full name</label><input id="eeName" maxlength="80" value="${esc(m.name)}"><small class="pp-err" id="eeName-err" hidden></small></div>
-        <div class="pp-field"><label for="eeEmail">Email (sign-in)</label><input id="eeEmail" type="email" maxlength="120" value="${esc(m.email)}"><small class="pp-err" id="eeEmail-err" hidden></small></div>
+        <div class="pp-field"><label for="eeEmail">Email (sign-in)</label><input id="eeEmail" type="email" maxlength="120" value="${esc(m.email)}" readonly aria-readonly="true" style="opacity:.72;cursor:not-allowed"><small class="pp-muted" style="font-size:11.5px">Sign-in email cannot be changed by staff.</small></div>
         <div class="pp-field"><label for="eePhone">Mobile number</label><input id="eePhone" type="tel" maxlength="20" value="${esc(m.phone)}"><small class="pp-err" id="eePhone-err" hidden></small></div>
         <div class="pp-field"><label for="eePlan">Plan</label><select id="eePlan">${PLAN_KEYS.map(opt).join("")}</select></div>
         <div class="pp-field pp-span-2"><label for="eeAddress">Home address</label><input id="eeAddress" maxlength="160" value="${esc(m.address)}"></div>
@@ -731,6 +732,7 @@
           <div class="pp-subtab-body">${body}</div>
         </div>
       </div>`;
+    window.ProFitPhone?.enhanceAll(root);
   }
   function renewalDialog(m) {
     const base = m.end >= today() ? m.end : today();
@@ -776,21 +778,18 @@
     if (!m) return;
     clearErrors(form);
     const v = {
-      name: form.eeName.value.trim(), email: form.eeEmail.value.trim(), phone: form.eePhone.value.trim(),
+      name: form.eeName.value.trim(), phone: storedPhone(form.eePhone.value),
       address: form.eeAddress.value.trim(), emergencyName: form.eeEmgName.value.trim(),
-      emergencyPhone: form.eeEmgPhone.value.trim(), end: form.eeEnd.value, plan: form.eePlan.value
+      emergencyPhone: storedPhone(form.eeEmgPhone.value), end: form.eeEnd.value, plan: form.eePlan.value
     };
     let ok = true;
     if (!validFullName(v.name)) { setErr("eeName", "Enter your first and last name."); ok = false; }
-    if (!validEmail(v.email)) { setErr("eeEmail", "Enter a valid email address."); ok = false; }
-    else if (findByEmail(v.email, m.id)) { setErr("eeEmail", "Another member already uses this email."); ok = false; }
-    if (!validPhone(v.phone)) { setErr("eePhone", "Enter a valid mobile number."); ok = false; }
-    if (!validPhone(v.emergencyPhone)) { setErr("eeEmgPhone", "Enter a valid phone number."); ok = false; }
+    if (!validPhone(form.eePhone.value)) { setErr("eePhone", "Enter a 10-digit PH mobile number (e.g. 917 123 4567)."); ok = false; }
+    if (!validPhone(form.eeEmgPhone.value)) { setErr("eeEmgPhone", "Enter a 10-digit PH mobile number (e.g. 917 123 4567)."); ok = false; }
     if (!v.end) { setErr("eeEnd", "Choose the membership end date."); ok = false; }
     if (!ok) return toast("Please fix the highlighted fields.", true);
     // The server stores name, phone and address only. Say so when other fields were changed.
     const notSaved = [];
-    if (v.email.toLowerCase() !== (m.email || "").toLowerCase()) notSaved.push("email");
     if (v.emergencyName !== (m.emergencyName || "") || v.emergencyPhone !== (m.emergencyPhone || "")) notSaved.push("emergency contact");
     if (v.plan !== m.plan) notSaved.push("plan");
     if (v.end !== iso(m.end)) notSaved.push("end date");
@@ -1057,7 +1056,7 @@
     e.preventDefault();
     const form = e.currentTarget;
     clearErrors(form);
-    const name = $("eName").value.trim(), email = $("eEmail").value.trim(), phone = $("ePhone").value.trim();
+    const name = $("eName").value.trim(), email = $("eEmail").value.trim(), rawPhone = $("ePhone").value.trim(), phone = storedPhone(rawPhone);
     const address = $("eAddress").value.trim(), start = $("eStart").value, method = $("eMethod").value;
     const plan = document.querySelector('input[name="ePlan"]:checked')?.value;
     const record = $("eRecord").checked;
@@ -1067,7 +1066,7 @@
     if (!validFullName(name)) { setErr("eName", "Enter your first and last name."); ok = false; }
     if (!validEmail(email)) { setErr("eEmail", "Enter a valid email address."); ok = false; }
     else if (findByEmail(email)) { setErr("eEmail", "A member with this email already exists."); ok = false; }
-    if (!validPhone(phone)) { setErr("ePhone", "Enter a valid mobile number."); ok = false; }
+    if (!validPhone(rawPhone)) { setErr("ePhone", "Enter a 10-digit PH mobile number (e.g. 917 123 4567)."); ok = false; }
     if (!start) { setErr("eStart", "Choose a start date."); ok = false; }
     if (!plan) { setErr("ePlan", "Choose a plan."); ok = false; }
     if (record && isGcash && !ref) { setErr("eRef", "Enter the 10 to 13 digit GCash reference number."); ok = false; }

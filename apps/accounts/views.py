@@ -432,6 +432,7 @@ def accept_invite_view(request, invite_id, token):
                     raw_token=token,
                     invite_id=invite_id,
                     password=form.cleaned_data["password"],
+                    username=form.cleaned_data["username"],
                 )
             except InvalidInviteError:
                 http_status = 400
@@ -442,7 +443,11 @@ def accept_invite_view(request, invite_id, token):
                 )
             except ValidationError as exc:
                 http_status = 400
-                form.add_error("password", exc)
+                msg = " ".join(exc.messages)
+                if "username" in msg.lower():
+                    form.add_error("username", exc)
+                else:
+                    form.add_error("password", exc)
             else:
                 login(request, user)
                 if getattr(user, "role", "") in ("CASHIER", "TRAINER") and not (

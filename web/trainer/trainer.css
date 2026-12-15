@@ -7140,3 +7140,883 @@ html[data-theme="light"] body[data-portal="trainer"] .tr-st-toggle-row input[typ
     box-sizing: border-box !important;
   }
 }
+
+/* ============================================================================
+   Clean Minimal Week Calendar (Single ProFit Yellow Accent) — /trainer/schedule
+   ============================================================================ */
+body[data-portal="trainer"] .tc-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+
+body[data-portal="trainer"] .tc-bar-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+body[data-portal="trainer"] .tc-seg {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--card, #0f1a33);
+  border: 1px solid var(--line, rgba(255, 255, 255, .1));
+}
+
+body[data-portal="trainer"] .tc-seg button {
+  border: 0;
+  background: transparent;
+  color: var(--muted, #94a3b8);
+  font: 600 12.5px/1 Inter, sans-serif;
+  padding: 8px 14px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background-color .14s ease, color .14s ease;
+}
+
+body[data-portal="trainer"] .tc-seg button.active {
+  background: #F5C518;
+  color: #0B1530;
+}
+
+body[data-portal="trainer"] .tc-stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px;
+  border-radius: 10px;
+  background: var(--card, #0f1a33);
+  border: 1px solid var(--line, rgba(255, 255, 255, .1));
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text, #f4f6fb);
+}
+
+body[data-portal="trainer"] .tc-stepper button {
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--muted, #94a3b8);
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+
+body[data-portal="trainer"] .tc-stepper button:hover {
+  background: rgba(255, 255, 255, .07);
+  color: var(--text, #f4f6fb);
+}
+
+body[data-portal="trainer"] .tc-today-btn {
+  height: 36px;
+  padding: 0 14px;
+  font-size: 12.5px;
+}
+
+body[data-portal="trainer"] .tc-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 18px;
+  align-items: start;
+}
+
+body[data-portal="trainer"] .tc-main {
+  min-width: 0;
+}
+
+body[data-portal="trainer"] .tc-side {
+  display: grid;
+  gap: 16px;
+  align-content: start;
+}
+
+body[data-portal="trainer"] .tc-week-card {
+  background: var(--card, #0f1a33);
+  border: 1px solid var(--line, rgba(255, 255, 255, .1));
+  border-radius: 16px;
+  overflow: hidden;
+}
+
+body[data-portal="trainer"] .tc-week-scroll {
+  overflow-x: auto;
+  overflow-y: auto;
+  max-height: 700px;
+}
+
+body[data-portal="trainer"] .tc-week-grid {
+  min-width: 680px;
+}
+
+body[data-portal="trainer"] .tc-head-row {
+  position: sticky;
+  top: 0;
+  z-index: 6;
+  display: grid;
+  grid-template-columns: 56px repeat(7, minmax(0, 1fr));
+  background: var(--card, #0f1a33);
+  border-bottom: 1px solid var(--line, rgba(255, 255, 255, .1));
+}
+
+body[data-portal="trainer"] .tc-day-head {
+  padding: 10px 6px;
+  text-align: center;
+  border-left: 1px solid var(--line, rgba(255, 255, 255, .06));
+}
+
+body[data-portal="trainer"] .tc-day-head.is-today {
+  background: rgba(245, 197, 24, .12);
+  box-shadow: inset 0 -2px 0 #F5C518;
+}
+
+body[data-portal="trainer"] .tc-day-head.is-off {
+  opacity: .55;
+}
+
+body[data-portal="trainer"] .tc-day-name {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted, #94a3b8);
+}
+
+body[data-portal="trainer"] .tc-day-head.is-today .tc-day-name {
+  color: #F5C518;
+}
+
+body[data-portal="trainer"] .tc-day-num {
+  display: block;
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--text, #f4f6fb);
+  margin-top: 2px;
+}
+
+body[data-portal="trainer"] .tc-off-tag {
+  display: inline-block;
+  font-size: 10px;
+  color: var(--muted, #94a3b8);
+}
+
+body[data-portal="trainer"] .tc-body-row {
+  display: grid;
+  grid-template-columns: 56px repeat(7, minmax(0, 1fr));
+}
+
+body[data-portal="trainer"] .tc-time-col {
+  position: relative;
+}
+
+body[data-portal="trainer"] .tc-hour-lbl {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--muted, #94a3b8);
+  text-align: right;
+  padding: 2px 8px 0 0;
+  box-sizing: border-box;
+}
+
+body[data-portal="trainer"] .tc-day-col {
+  position: relative;
+  border-left: 1px solid var(--line, rgba(255, 255, 255, .06));
+}
+
+body[data-portal="trainer"] .tc-day-col.is-today {
+  background: rgba(245, 197, 24, .03);
+}
+
+body[data-portal="trainer"] .tc-day-col.is-off {
+  background: rgba(255, 255, 255, .015);
+}
+
+body[data-portal="trainer"] .tc-slot {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border: 0;
+  border-top: 1px solid var(--line, rgba(255, 255, 255, .055));
+  background: transparent;
+  cursor: pointer;
+  padding: 0;
+}
+
+body[data-portal="trainer"] .tc-slot:hover {
+  background: rgba(245, 197, 24, .06);
+}
+
+body[data-portal="trainer"] .tc-event {
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 2px;
+  padding: 5px 8px;
+  border-radius: 9px;
+  border: 1px solid rgba(255, 255, 255, .14);
+  background: #17233f;
+  color: #f4f6fb;
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+  box-sizing: border-box;
+  transition: border-color .14s ease, background-color .14s ease;
+}
+
+body[data-portal="trainer"] .tc-event.is-mine {
+  border-left: 3px solid #F5C518;
+}
+
+body[data-portal="trainer"] .tc-event.is-sel {
+  border-color: #F5C518;
+  background: rgba(245, 197, 24, .14);
+}
+
+body[data-portal="trainer"] .tc-event strong {
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  width: 100%;
+}
+
+body[data-portal="trainer"] .tc-event span {
+  font-size: 10.5px;
+  color: var(--muted, #94a3b8);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  width: 100%;
+}
+
+body[data-portal="trainer"] .tc-now-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: #F5C518;
+  z-index: 4;
+  pointer-events: none;
+}
+
+body[data-portal="trainer"] .tc-detail-empty strong {
+  display: block;
+  font-size: 14px;
+  margin-bottom: 4px;
+}
+
+body[data-portal="trainer"] .tc-detail-empty p {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--muted, #94a3b8);
+  line-height: 1.45;
+}
+
+body[data-portal="trainer"] .tc-detail-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+body[data-portal="trainer"] .tc-detail-kv {
+  margin: 0;
+  display: grid;
+  gap: 8px;
+}
+
+body[data-portal="trainer"] .tc-detail-kv > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 12.5px;
+}
+
+body[data-portal="trainer"] .tc-detail-kv dt {
+  color: var(--muted, #94a3b8);
+}
+
+body[data-portal="trainer"] .tc-detail-kv dd {
+  margin: 0;
+  font-weight: 700;
+  text-align: right;
+  color: var(--text, #f4f6fb);
+}
+
+body[data-portal="trainer"] .tc-detail-notes {
+  margin: 10px 0 0;
+  padding-top: 10px;
+  border-top: 1px solid var(--line, rgba(255, 255, 255, .08));
+  font-size: 12.5px;
+  color: var(--muted, #94a3b8);
+}
+
+body[data-portal="trainer"] .tc-detail-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+}
+
+body[data-portal="trainer"] .tc-detail-actions > button {
+  flex: 1 1 auto;
+  justify-content: center;
+  min-width: 0 !important;
+  height: 36px !important;
+  min-height: 36px !important;
+  font-size: 12.5px;
+}
+
+body[data-portal="trainer"] .tc-avail-box {
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--line, rgba(255, 255, 255, .08));
+  background: var(--card-2, rgba(255, 255, 255, .03));
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text, #f4f6fb);
+}
+
+body[data-portal="trainer"] .tc-upcoming {
+  display: grid;
+  gap: 8px;
+}
+
+body[data-portal="trainer"] .tc-up-item {
+  width: 100%;
+  text-align: left;
+  padding: 9px 11px;
+  border-radius: 10px;
+  border: 1px solid var(--line, rgba(255, 255, 255, .08));
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  display: grid;
+  gap: 2px;
+}
+
+body[data-portal="trainer"] .tc-up-item:hover,
+body[data-portal="trainer"] .tc-up-item.is-sel {
+  border-color: rgba(245, 197, 24, .6);
+  background: rgba(245, 197, 24, .08);
+}
+
+body[data-portal="trainer"] .tc-up-item strong {
+  font-size: 13px;
+}
+
+body[data-portal="trainer"] .tc-up-item span {
+  font-size: 11.5px;
+  color: var(--muted, #94a3b8);
+}
+
+/* Light mode — Clean minimal calendar */
+html[data-theme="light"] body[data-portal="trainer"] .tc-event {
+  background: #F8FAFC;
+  border-color: #CBD5E1;
+  color: #0F172A;
+}
+
+html[data-theme="light"] body[data-portal="trainer"] .tc-event.is-sel {
+  background: #FFF6DD;
+  border-color: #D4A017;
+}
+
+html[data-theme="light"] body[data-portal="trainer"] .tc-day-head.is-today .tc-day-name {
+  color: #7A5300;
+}
+
+html[data-theme="light"] body[data-portal="trainer"] .tc-day-head.is-today {
+  background: #FFF6DD;
+}
+
+@media (max-width: 1040px) {
+  body[data-portal="trainer"] .tc-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Uniform compact Athletes rows inside calendar sidebar */
+body[data-portal="trainer"] .tc-athlete-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  min-height: 58px;
+}
+
+body[data-portal="trainer"] .tc-athlete-main {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+body[data-portal="trainer"] .tc-athlete-text {
+  min-width: 0;
+}
+
+body[data-portal="trainer"] .tc-athlete-text strong {
+  display: block;
+  font-size: 13px;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+body[data-portal="trainer"] .tc-athlete-text small {
+  display: block;
+  font-size: 11.5px;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+body[data-portal="trainer"] .tc-athlete-text small.is-out {
+  color: var(--muted, #94a3b8);
+}
+
+body[data-portal="trainer"] .tc-msg-btn {
+  flex: none;
+  width: 34px !important;
+  min-width: 34px !important;
+  height: 34px !important;
+  min-height: 34px !important;
+  padding: 0 !important;
+  display: grid;
+  place-items: center;
+  border-radius: 9px;
+}
+
+/* Color-coded Session Blocks, Today Pill, Legend, Month Grid & Structured Upcoming Cards */
+body[data-portal="trainer"] .tc-today-badge {
+  display: inline-block;
+  margin-bottom: 3px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #F5C518;
+  color: #0B1530;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .02em;
+}
+
+body[data-portal="trainer"] .tc-event.is-1on1 {
+  background: rgba(37, 99, 235, .28);
+  border-color: rgba(96, 165, 250, .55);
+  border-left: 3px solid #60a5fa;
+}
+
+body[data-portal="trainer"] .tc-event.is-group {
+  background: rgba(245, 197, 24, .16);
+  border-color: rgba(245, 197, 24, .55);
+  border-left: 3px solid #F5C518;
+}
+
+body[data-portal="trainer"] .tc-event.is-completed {
+  background: rgba(16, 185, 129, .2);
+  border-color: rgba(52, 211, 153, .55);
+  border-left: 3px solid #34d399;
+}
+
+body[data-portal="trainer"] .tc-event.is-cancelled {
+  background: rgba(148, 163, 184, .14);
+  border-color: rgba(148, 163, 184, .4);
+  border-left: 3px solid #94a3b8;
+  opacity: .72;
+}
+
+body[data-portal="trainer"] .tc-event.is-sel {
+  box-shadow: 0 0 0 2px #F5C518;
+}
+
+body[data-portal="trainer"] .tc-legend {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding: 10px 14px;
+  border-top: 1px solid var(--line, rgba(255, 255, 255, .08));
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--muted, #94a3b8);
+}
+
+body[data-portal="trainer"] .tc-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+body[data-portal="trainer"] .tc-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+body[data-portal="trainer"] .tc-dot.is-1on1 { background: #3b82f6; }
+body[data-portal="trainer"] .tc-dot.is-group { background: #F5C518; }
+body[data-portal="trainer"] .tc-dot.is-completed { background: #10b981; }
+body[data-portal="trainer"] .tc-dot.is-cancelled { background: #94a3b8; }
+
+/* Month View */
+body[data-portal="trainer"] .tc-month-card {
+  background: var(--card, #0f1a33);
+  border: 1px solid var(--line, rgba(255, 255, 255, .1));
+  border-radius: 16px;
+  overflow: hidden;
+}
+
+body[data-portal="trainer"] .tc-month-head {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  border-bottom: 1px solid var(--line, rgba(255, 255, 255, .1));
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--muted, #94a3b8);
+  text-align: center;
+}
+
+body[data-portal="trainer"] .tc-month-head span {
+  padding: 10px 4px;
+}
+
+body[data-portal="trainer"] .tc-month-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+body[data-portal="trainer"] .tc-mcell {
+  min-height: 96px;
+  padding: 6px;
+  border-right: 1px solid var(--line, rgba(255, 255, 255, .06));
+  border-bottom: 1px solid var(--line, rgba(255, 255, 255, .06));
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  box-sizing: border-box;
+}
+
+body[data-portal="trainer"] .tc-mcell:hover {
+  background: rgba(245, 197, 24, .05);
+}
+
+body[data-portal="trainer"] .tc-mcell.is-out {
+  opacity: .42;
+}
+
+body[data-portal="trainer"] .tc-mcell.is-today {
+  background: rgba(245, 197, 24, .08);
+}
+
+body[data-portal="trainer"] .tc-mnum {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text, #f4f6fb);
+}
+
+body[data-portal="trainer"] .tc-mcell.is-today .tc-mnum {
+  color: #F5C518;
+}
+
+body[data-portal="trainer"] .tc-mpills {
+  display: grid;
+  gap: 3px;
+}
+
+body[data-portal="trainer"] .tc-mpill {
+  border: 0;
+  border-radius: 6px;
+  padding: 3px 6px;
+  font-size: 10.5px;
+  font-weight: 600;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  color: #f4f6fb;
+}
+
+body[data-portal="trainer"] .tc-mpill.is-1on1 { background: rgba(37, 99, 235, .45); }
+body[data-portal="trainer"] .tc-mpill.is-group { background: rgba(245, 197, 24, .28); color: #fef08a; }
+body[data-portal="trainer"] .tc-mpill.is-completed { background: rgba(16, 185, 129, .35); }
+body[data-portal="trainer"] .tc-mpill.is-cancelled { background: rgba(148, 163, 184, .28); }
+
+body[data-portal="trainer"] .tc-mmore {
+  font-size: 10px;
+  color: var(--muted, #94a3b8);
+}
+
+/* Structured Upcoming Session Rows */
+body[data-portal="trainer"] .tc-up-item {
+  display: grid;
+  grid-template-columns: 78px minmax(0, 1fr) 14px;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 11px;
+  border-radius: 11px;
+  border: 1px solid var(--line, rgba(255, 255, 255, .09));
+  border-left: 3px solid #F5C518;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+body[data-portal="trainer"] .tc-up-item.is-1on1 { border-left-color: #3b82f6; }
+body[data-portal="trainer"] .tc-up-item.is-group { border-left-color: #F5C518; }
+body[data-portal="trainer"] .tc-up-item.is-completed { border-left-color: #10b981; }
+body[data-portal="trainer"] .tc-up-item.is-cancelled { border-left-color: #94a3b8; }
+
+body[data-portal="trainer"] .tc-up-date strong,
+body[data-portal="trainer"] .tc-up-body strong {
+  display: block;
+  font-size: 12.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+body[data-portal="trainer"] .tc-up-date span,
+body[data-portal="trainer"] .tc-up-body span {
+  display: block;
+  font-size: 11px;
+  color: var(--muted, #94a3b8);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+body[data-portal="trainer"] .tc-up-chev {
+  font-size: 11px;
+  color: var(--muted, #94a3b8);
+}
+
+/* Light mode — color-coded blocks & pills */
+html[data-theme="light"] body[data-portal="trainer"] .tc-event.is-1on1 {
+  background: #EFF6FF;
+  border-color: #93C5FD;
+  border-left-color: #2563EB;
+  color: #1E3A8A;
+}
+
+html[data-theme="light"] body[data-portal="trainer"] .tc-event.is-group {
+  background: #FFF6DD;
+  border-color: #F1DC9C;
+  border-left-color: #D4A017;
+  color: #5C3D00;
+}
+
+html[data-theme="light"] body[data-portal="trainer"] .tc-event.is-completed {
+  background: #ECFDF5;
+  border-color: #A7F3D0;
+  border-left-color: #059669;
+  color: #065F46;
+}
+
+html[data-theme="light"] body[data-portal="trainer"] .tc-event.is-cancelled {
+  background: #F1F5F9;
+  border-color: #CBD5E1;
+  border-left-color: #64748B;
+  color: #475569;
+}
+
+html[data-theme="light"] body[data-portal="trainer"] .tc-mpill.is-1on1 { background: #DBEAFE; color: #1E40AF; }
+html[data-theme="light"] body[data-portal="trainer"] .tc-mpill.is-group { background: #FFF6DD; color: #7A5300; }
+html[data-theme="light"] body[data-portal="trainer"] .tc-mpill.is-completed { background: #D1FAE5; color: #065F46; }
+html[data-theme="light"] body[data-portal="trainer"] .tc-mpill.is-cancelled { background: #E2E8F0; color: #475569; }
+
+/* Compact Mobile Calendar (<= 768px) */
+body[data-portal="trainer"] .tcm-wrap {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  body[data-portal="trainer"] .tc-bar,
+  body[data-portal="trainer"] #weekViewCard,
+  body[data-portal="trainer"] #monthViewCard,
+  body[data-portal="trainer"] #dayViewWrap {
+    display: none !important;
+  }
+
+  body[data-portal="trainer"] .tcm-wrap {
+    display: grid;
+    gap: 14px;
+  }
+
+  body[data-portal="trainer"] .tcm-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 4px 2px;
+  }
+
+  body[data-portal="trainer"] .tcm-head strong {
+    font-size: 16px;
+    font-weight: 800;
+  }
+
+  body[data-portal="trainer"] .tcm-head button {
+    width: 38px;
+    height: 38px;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--text, #f4f6fb);
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+  }
+
+  body[data-portal="trainer"] .tcm-dow {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    text-align: center;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--muted, #94a3b8);
+  }
+
+  body[data-portal="trainer"] .tcm-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 4px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--line, rgba(255, 255, 255, .1));
+  }
+
+  body[data-portal="trainer"] .tcm-day {
+    position: relative;
+    height: 44px;
+    border: 0;
+    border-radius: 11px;
+    background: transparent;
+    color: var(--text, #f4f6fb);
+    font: 700 14px/1 Inter, sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    cursor: pointer;
+  }
+
+  body[data-portal="trainer"] .tcm-day.is-sel {
+    background: #F5C518;
+    color: #0B1530;
+  }
+
+  body[data-portal="trainer"] .tcm-dot {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: #F5C518;
+    display: block;
+  }
+
+  body[data-portal="trainer"] .tcm-day.is-sel .tcm-dot {
+    background: #0B1530;
+  }
+
+  body[data-portal="trainer"] .tcm-day-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  body[data-portal="trainer"] .tcm-day-bar strong {
+    font-size: 15px;
+    font-weight: 800;
+  }
+
+  body[data-portal="trainer"] .tcm-count-pill {
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(37, 99, 235, .24);
+    color: #93c5fd;
+    font-size: 11.5px;
+    font-weight: 700;
+  }
+
+  body[data-portal="trainer"] .tcm-cards {
+    display: grid;
+    gap: 10px;
+  }
+
+  body[data-portal="trainer"] .tcm-card {
+    width: 100%;
+    text-align: left;
+    padding: 14px;
+    border-radius: 14px;
+    border: 1px solid var(--line, rgba(255, 255, 255, .12));
+    background: var(--card, #0f1a33);
+    color: inherit;
+    display: grid;
+    gap: 8px;
+    cursor: pointer;
+  }
+
+  body[data-portal="trainer"] .tcm-card-top,
+  body[data-portal="trainer"] .tcm-card-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  body[data-portal="trainer"] .tcm-card strong {
+    font-size: 15.5px;
+    font-weight: 800;
+  }
+
+  body[data-portal="trainer"] .tcm-badge {
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+  }
+
+  body[data-portal="trainer"] .tcm-badge.is-1on1 { background: rgba(37, 99, 235, .28); color: #93c5fd; }
+  body[data-portal="trainer"] .tcm-badge.is-group { background: rgba(245, 197, 24, .2); color: #F5C518; }
+  body[data-portal="trainer"] .tcm-badge.is-completed { background: rgba(16, 185, 129, .24); color: #6ee7b7; }
+  body[data-portal="trainer"] .tcm-badge.is-cancelled { background: rgba(148, 163, 184, .22); color: #cbd5e1; }
+
+  body[data-portal="trainer"] .tcm-time,
+  body[data-portal="trainer"] .tcm-card-foot {
+    font-size: 12.5px;
+    color: var(--muted, #94a3b8);
+  }
+
+  body[data-portal="trainer"] .tcm-link {
+    color: #F5C518;
+    font-weight: 700;
+  }
+
+  body[data-portal="trainer"] .tcm-empty {
+    padding: 20px 14px;
+    text-align: center;
+    font-size: 13px;
+    color: var(--muted, #94a3b8);
+    border-radius: 12px;
+    border: 1px dashed var(--line, rgba(255, 255, 255, .12));
+  }
+
+  html[data-theme="light"] body[data-portal="trainer"] .tcm-count-pill { background: #DBEAFE; color: #1E40AF; }
+  html[data-theme="light"] body[data-portal="trainer"] .tcm-badge.is-1on1 { background: #DBEAFE; color: #1E40AF; }
+  html[data-theme="light"] body[data-portal="trainer"] .tcm-badge.is-group { background: #FFF6DD; color: #7A5300; }
+  html[data-theme="light"] body[data-portal="trainer"] .tcm-link { color: #7A5300; }
+}

@@ -14,10 +14,10 @@
     <link rel="stylesheet"
         href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Figtree:wght@400;500;600;700;800;900&family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
-    <link rel="stylesheet" href="dashboard.css?v=20">
+    <link rel="stylesheet" href="dashboard.css?v=26">
     <link rel="stylesheet" href="announcements.css?v=12">
     <script src="config.js?v=11"></script>
-    <script src="api.js?v=10"></script>
+    <script src="api.js?v=12"></script>
     <script src="auth.js?v=9"></script>
     <script>document.documentElement.dataset.accent = 'gold'</script>
     <script
@@ -31,7 +31,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-title" content="ProFit">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
-    <link rel="stylesheet" href="pf-system.css?v=51">
+    <link rel="stylesheet" href="pf-system.css?v=55">
     <link rel="stylesheet" href="/mobile.css?v=52">
 </head>
 
@@ -278,58 +278,207 @@
             <form class="tr-modal-form" id="trForm" novalidate>
                 <input type="hidden" id="trId">
 
+                <!-- 1. Trainer Information -->
                 <div class="tr-modal-section">
-                    <div class="tr-modal-sec-title">Trainer Information</div>
+                    <div class="tr-msec-head">
+                        <div class="tr-msec-head-text">
+                            <h4 class="tr-modal-sec-title">Trainer information</h4>
+                            <p class="tr-sec-sub">Basic contact details and coaching bio shown on the trainer profile.</p>
+                        </div>
+                    </div>
                     <div id="trCreateFields" class="tr-modal-grid-2">
                         <div class="tr-field">
-                            <label for="trFullName">Full Name <span class="tr-req">*</span></label>
+                            <label for="trFullName">Full name <span class="tr-req">*</span></label>
                             <input id="trFullName" maxlength="150" placeholder="e.g. Marcus Tan" required>
                         </div>
                         <div class="tr-field">
-                            <label for="trEmail">Email Address <span class="tr-req">*</span></label>
+                            <label for="trEmail">Email address <span class="tr-req">*</span></label>
                             <input id="trEmail" type="email" maxlength="254" placeholder="trainer@profitgym.ph"
                                 required>
                         </div>
                     </div>
-                    <div class="tr-modal-grid-2">
+                    <div class="tr-modal-grid-2 tr-info-grid">
                         <div class="tr-field">
-                            <label for="trPhone">Phone Number</label>
-                            <input id="trPhone" type="tel" maxlength="40" placeholder="09XX XXX XXXX">
+                            <label for="trPhone">Phone number</label>
+                            <input id="trPhone" type="tel" maxlength="40" placeholder="9XX XXX XXXX">
                         </div>
                         <div class="tr-field">
-                            <label for="trSpec">Specializations</label>
-                            <input id="trSpec" maxlength="120" placeholder="e.g. Strength, HIIT, Conditioning" required>
+                            <div class="tr-label-row">
+                                <label for="trBio">Bio <span class="tr-opt-lbl">(optional)</span></label>
+                                <small class="tr-bio-count"><span id="trBioCount">0</span>/500</small>
+                            </div>
+                            <textarea id="trBio" rows="2" maxlength="500"
+                                placeholder="Short coach bio or coaching focus"></textarea>
                         </div>
                     </div>
-                    <div class="tr-modal-row">
-                        <div class="tr-field">
-                            <label for="trAvail">Availability Schedule</label>
-                            <input id="trAvail" maxlength="160" placeholder="e.g. Mon-Sat, 6AM-10PM">
+                </div>
+
+                <!-- 2. Specializations (searchable multi-select) -->
+                <div class="tr-modal-section tr-sec-specs">
+                    <div class="tr-msec-head tr-msec-head-between">
+                        <div class="tr-msec-head-text">
+                            <h4 class="tr-modal-sec-title">Specializations <span class="tr-req">*</span></h4>
+                            <p class="tr-sec-sub">Pick from the gym's standard list so class names stay consistent.</p>
                         </div>
-                        <div class="tr-field">
-                            <label for="trCap">Member Capacity</label>
-                            <input id="trCap" type="number" min="1" max="200" value="20" required>
+                        <span class="tr-sec-count" id="trSpecCount">0 selected</span>
+                    </div>
+                    <div class="tr-spec-picker" id="trSpecPicker">
+                        <div class="tr-spec-chips" id="trSpecChips" aria-live="polite"></div>
+                        <div class="tr-spec-input-wrap">
+                            <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+                            <input type="text" id="trSpecSearch" autocomplete="off"
+                                placeholder="Search & select specializations (e.g. Boxing, HIIT, Functional)…"
+                                aria-label="Search specializations" aria-expanded="false" aria-controls="trSpecDropdown">
+                            <button type="button" class="tr-spec-toggle" id="trSpecDropToggle" aria-label="Toggle specializations list">
+                                <i class="fa-solid fa-chevron-down" aria-hidden="true"></i>
+                            </button>
+                        </div>
+                        <div class="tr-spec-dropdown" id="trSpecDropdown" role="listbox" aria-multiselectable="true" hidden></div>
+                    </div>
+                </div>
+
+                <!-- 3. Availability -->
+                <div class="tr-modal-section">
+                    <div class="tr-msec-head">
+                        <div class="tr-msec-head-text">
+                            <h4 class="tr-modal-sec-title">Availability</h4>
+                            <p class="tr-sec-sub">Days and hours when this trainer can take sessions.</p>
                         </div>
                     </div>
                     <div class="tr-field">
-                        <label for="trBio">Bio / Notes</label>
-                        <textarea id="trBio" rows="2" maxlength="500"
-                            placeholder="Short coach bio or coaching focus..."></textarea>
+                        <label id="trDaysLbl">Available days</label>
+                        <div class="tr-day-pills" id="trAvailDays" role="group" aria-labelledby="trDaysLbl">
+                            <button type="button" class="tr-day-pill" data-day="Mon" aria-pressed="true">Mon</button>
+                            <button type="button" class="tr-day-pill" data-day="Tue" aria-pressed="true">Tue</button>
+                            <button type="button" class="tr-day-pill" data-day="Wed" aria-pressed="true">Wed</button>
+                            <button type="button" class="tr-day-pill" data-day="Thu" aria-pressed="true">Thu</button>
+                            <button type="button" class="tr-day-pill" data-day="Fri" aria-pressed="true">Fri</button>
+                            <button type="button" class="tr-day-pill" data-day="Sat" aria-pressed="true">Sat</button>
+                            <button type="button" class="tr-day-pill" data-day="Sun" aria-pressed="false">Sun</button>
+                        </div>
                     </div>
-                    <div class="tr-field tr-status-field" id="trEditStatusWrap" hidden>
-                        <label for="trEditStatus">Status &amp; Availability</label>
-                        <select id="trEditStatus">
-                            <option value="active">Active — Accepting new members</option>
-                            <option value="on_leave">On Leave — Temporarily away</option>
-                            <option value="inactive">Inactive — Not accepting members</option>
-                        </select>
-                        <small class="tr-field-hint" id="trStatusHint">Only Active trainers can receive new member
-                            assignments.</small>
+                    <div class="tr-modal-grid-2">
+                        <div class="tr-field">
+                            <label for="trAvailStart">Start time</label>
+                            <input type="time" id="trAvailStart" value="06:00" required>
+                        </div>
+                        <div class="tr-field">
+                            <label for="trAvailEnd">End time</label>
+                            <input type="time" id="trAvailEnd" value="22:00" required>
+                        </div>
+                    </div>
+                    <div class="tr-avail-summary" id="trAvailSummary" aria-live="polite">
+                        <strong>Schedule:</strong> <span>Mon, Tue, Wed, Thu, Fri, Sat · 6:00 AM to 10:00 PM</span>
+                    </div>
+                </div>
+
+                <!-- 4. Training types -->
+                <div class="tr-modal-section">
+                    <div class="tr-msec-head">
+                        <div class="tr-msec-head-text">
+                            <h4 class="tr-modal-sec-title">Training types</h4>
+                            <p class="tr-sec-sub">Choose one or both. Most trainers offer at least one.</p>
+                        </div>
+                    </div>
+                    <div class="tr-cfg-grid">
+                        <label class="tr-cfg-card" for="trOffers1on1">
+                            <input type="checkbox" id="trOffers1on1" checked>
+                            <span class="tr-cfg-tick" aria-hidden="true"><i class="fa-solid fa-check"></i></span>
+                            <div class="tr-cfg-body">
+                                <strong>One-on-one</strong>
+                                <small>One member per session (capacity: 1).</small>
+                            </div>
+                        </label>
+                        <label class="tr-cfg-card" for="trOffersGroup">
+                            <input type="checkbox" id="trOffersGroup" checked>
+                            <span class="tr-cfg-tick" aria-hidden="true"><i class="fa-solid fa-check"></i></span>
+                            <div class="tr-cfg-body">
+                                <strong>Group training</strong>
+                                <small>Several members in one class up to the session limit.</small>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- 5. Capacity -->
+                <div class="tr-modal-section">
+                    <div class="tr-msec-head">
+                        <div class="tr-msec-head-text">
+                            <h4 class="tr-modal-sec-title">Capacity</h4>
+                            <p class="tr-sec-sub">Two separate limits. One is for the trainer's whole roster, the other is for each class.</p>
+                        </div>
+                    </div>
+                    <div class="tr-modal-grid-2">
+                        <div class="tr-field">
+                            <label for="trCap">Maximum members on roster</label>
+                            <input id="trCap" type="number" min="1" max="200" value="20" required>
+                            <small class="tr-field-hint">Total members this trainer can be assigned.</small>
+                        </div>
+                        <div class="tr-field" id="trSessCapWrap">
+                            <label for="trSessCap">Group class capacity</label>
+                            <input id="trSessCap" type="number" min="1" max="100" value="12" required>
+                            <small class="tr-field-hint" id="trSessCapHint">Maximum participants in one group class.</small>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 6. Status & Account Access (Edit mode) -->
+                <div class="tr-modal-section" id="trEditStatusWrap" hidden>
+                    <div class="tr-msec-head">
+                        <div class="tr-msec-head-text">
+                            <h4 class="tr-modal-sec-title">Status &amp; account access</h4>
+                            <p class="tr-sec-sub">Manage coaching availability separately from portal login access.</p>
+                        </div>
+                    </div>
+                    <input type="hidden" id="trEditStatus" value="active">
+                    <div class="tr-field">
+                        <label id="trStatusCardsLbl">Coaching availability status</label>
+                        <div class="tr-status-cards" id="trStatusCards" role="radiogroup" aria-labelledby="trStatusCardsLbl">
+                            <div class="tr-status-card is-active" data-tr-status="active" role="radio" aria-checked="true" aria-disabled="false" tabindex="0">
+                                <span class="tr-status-radio" aria-hidden="true"></span>
+                                <div class="tr-status-card-body">
+                                    <strong>Active</strong>
+                                    <small>Receiving members and handling schedules.</small>
+                                </div>
+                            </div>
+                            <div class="tr-status-card" data-tr-status="on_leave" role="radio" aria-checked="false" aria-disabled="false" tabindex="0">
+                                <span class="tr-status-radio" aria-hidden="true"></span>
+                                <div class="tr-status-card-body">
+                                    <strong>On Leave</strong>
+                                    <small>Temporarily away (vacation or medical leave).</small>
+                                </div>
+                            </div>
+                            <div class="tr-status-card" data-tr-status="inactive" role="radio" aria-checked="false" aria-disabled="false" tabindex="0">
+                                <span class="tr-status-radio" aria-hidden="true"></span>
+                                <div class="tr-status-card-body">
+                                    <strong>Inactive</strong>
+                                    <small>Not taking new members; login stays active.</small>
+                                </div>
+                            </div>
+                        </div>
+                        <small class="tr-field-hint" id="trStatusHint">Inactive trainers keep login access to view records, but cannot receive new assignments.</small>
+                    </div>
+                    <div class="tr-sys-acc-box">
+                        <div class="tr-sys-acc-info">
+                            <div class="tr-sys-acc-title">
+                                <span>System account access</span>
+                                <span class="tr-status is-active" id="trAccBadge">Active Login</span>
+                            </div>
+                            <small class="tr-field-hint">Deactivated accounts cannot log in, while preserving all historical assignments and records.</small>
+                        </div>
+                        <button type="button" class="tr-btn-danger-outline" id="trDeactivateBtn">
+                            <i class="fa-solid fa-user-slash" aria-hidden="true"></i> <span>Deactivate Account</span>
+                        </button>
                     </div>
                 </div>
 
                 <div class="tr-modal-section" id="trAccessSection">
-                    <div class="tr-modal-sec-title">Account Access for Trainer</div>
+                    <div class="tr-msec-head">
+                        <div class="tr-msec-head-text">
+                            <h4 class="tr-modal-sec-title">Account access</h4>
+                            <p class="tr-sec-sub">How should the trainer get their login?</p>
+                        </div>
+                    </div>
                     <div class="tr-access-options" role="radiogroup" aria-label="Account access setup">
                         <label class="tr-access-card is-selected">
                             <input type="radio" name="trAccessMode" value="invite" checked>
@@ -370,9 +519,7 @@
 
                 <p class="ann-msg" id="trModalMsg" role="alert"></p>
                 <div class="tr-modal-actions">
-                    <button type="button" class="tr-btn-danger-outline" id="trDeactivateBtn" hidden>
-                        <i class="fa-solid fa-user-slash" aria-hidden="true"></i> <span>Deactivate Account</span>
-                    </button>
+                    <div></div>
                     <div class="tr-modal-actions-right">
                         <button class="tr-btn-secondary" type="button" id="trReset">Cancel</button>
                         <button class="tr-btn-gold" type="submit" id="trSave">Add Trainer</button>
@@ -429,57 +576,95 @@
 
     <!-- View Trainer Profile Modal -->
     <div class="tr-modal-backdrop" id="trProfileModal" hidden aria-hidden="true">
-        <div class="tr-modal tr-modal-wide" role="dialog" aria-modal="true" aria-labelledby="trProfName">
-            <div class="tr-modal-head">
+        <div class="tr-modal tr-modal-wide tr-prof-modal" role="dialog" aria-modal="true" aria-labelledby="trProfName">
+            <div class="tr-prof-modal-head">
                 <div class="tr-prof-head-wrap">
                     <div class="tr-prof-avatar" id="trProfAvatar">TR</div>
-                    <div>
-                        <div class="tr-prof-title-row">
-                            <h3 id="trProfName">Trainer Profile</h3>
-                            <span class="tr-status is-active" id="trProfStatusPill">Active</span>
-                        </div>
-                        <p id="trProfSpec">Specialization</p>
+                    <div class="tr-prof-head-info">
+                        <h3 id="trProfName">Trainer Profile</h3>
+                        <p id="trProfEmailSub" class="tr-prof-sub"></p>
+                        <div class="tr-prof-spec-chips" id="trProfSpecChips"></div>
                     </div>
                 </div>
-                <button type="button" class="tr-modal-close" id="closeProfModal" aria-label="Close profile">
-                    <i class="fa-solid fa-xmark" aria-hidden="true"></i>
-                </button>
+                <div class="tr-prof-head-right">
+                    <span class="tr-status is-active" id="trProfStatusPill">Active</span>
+                    <button type="button" class="tr-modal-close" id="closeProfModal" aria-label="Close profile">
+                        <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                    </button>
+                </div>
             </div>
 
             <div class="tr-prof-body">
-                <div class="tr-prof-card">
-                    <div class="tr-prof-row"><span>Email</span><strong id="trProfEmail">—</strong></div>
-                    <div class="tr-prof-row"><span>Phone</span><strong id="trProfPhone">—</strong></div>
-                    <div class="tr-prof-row"><span>Capacity</span><strong id="trProfLoad">0 / 20 members</strong></div>
-                    <div class="tr-prof-row"><span>Schedule</span><strong id="trProfAvail">—</strong></div>
-                    <div class="tr-prof-row">
-                        <span>Account Access</span>
-                        <div class="tr-prof-acc-actions">
-                            <strong id="trProfAccStatus">Active</strong>
-                            <button type="button" class="tr-btn-edit tr-btn-xs" id="trProfResendBtn" hidden>
-                                <i class="fa-solid fa-paper-plane" aria-hidden="true"></i> Resend Invite
-                            </button>
+                <!-- Invite Expired / Pending Banner -->
+                <div class="tr-prof-alert" id="trProfInviteBanner" hidden>
+                    <span id="trProfInviteBannerText">The invitation link expired, so the trainer cannot sign in yet.</span>
+                    <button type="button" class="tr-btn-gold tr-btn-sm" id="trProfResendBtn">Resend invitation</button>
+                </div>
+                <p class="ann-msg" id="trProfInviteMsg" role="status" style="margin:0"></p>
+
+                <!-- Overview Card -->
+                <section class="tr-prof-card">
+                    <h4>Overview</h4>
+                    <div class="tr-prof-grid-2">
+                        <div class="tr-prof-kv">
+                            <span>Coaching status</span>
+                            <strong id="trProfCoachStatus">Active</strong>
+                        </div>
+                        <div class="tr-prof-kv">
+                            <span>Schedule</span>
+                            <strong id="trProfAvail">Not set</strong>
+                        </div>
+                        <div class="tr-prof-kv">
+                            <span>Training types</span>
+                            <strong id="trProfTypes">One-on-one and group</strong>
+                        </div>
+                        <div class="tr-prof-kv">
+                            <span>Group class capacity</span>
+                            <strong id="trProfGroupCap">12 per class</strong>
                         </div>
                     </div>
-                    <p class="ann-msg" id="trProfInviteMsg" role="status" style="margin:6px 0 0"></p>
-                </div>
+                    <div class="tr-prof-roster">
+                        <div class="tr-prof-roster-top">
+                            <span>Roster</span>
+                            <span id="trProfLoad">0 of 20 members · 0%</span>
+                        </div>
+                        <div class="tr-progress-track">
+                            <span class="tr-progress-fill is-cap-low" id="trProfRosterFill" style="width:0%"></span>
+                        </div>
+                    </div>
+                </section>
 
-                <div class="tr-prof-card tr-prof-bio">
-                    <h4>About Coach</h4>
-                    <p id="trProfBio">No bio added yet.</p>
-                </div>
+                <!-- Contact Card -->
+                <section class="tr-prof-card">
+                    <h4>Contact</h4>
+                    <div class="tr-prof-grid-2">
+                        <div class="tr-prof-kv">
+                            <span>Email</span>
+                            <strong id="trProfEmail">—</strong>
+                        </div>
+                        <div class="tr-prof-kv">
+                            <span>Phone</span>
+                            <strong id="trProfPhone">—</strong>
+                        </div>
+                    </div>
+                </section>
 
-                <div class="tr-prof-card tr-prof-members">
-                    <h4>Assigned Members (<span id="trProfMemCount">0</span>)</h4>
+                <!-- About Card -->
+                <section class="tr-prof-card tr-prof-bio">
+                    <h4>About</h4>
+                    <p id="trProfBio">No bio yet. A short note helps members choose a trainer.</p>
+                </section>
+
+                <!-- Assigned Members Card -->
+                <section class="tr-prof-card tr-prof-members">
+                    <h4>Assigned members (<span id="trProfMemCount">0</span>)</h4>
                     <div id="trProfMemList" class="tr-prof-mem-list"></div>
-                </div>
+                </section>
             </div>
 
             <div class="tr-modal-actions">
                 <button class="tr-btn-secondary" type="button" id="closeProfBtn">Close</button>
-                <button class="tr-btn-gold" type="button" id="profEditBtn"><i class="fa-solid fa-pen"
-                        aria-hidden="true"></i>
-                    Edit Trainer</button>
+                <button class="tr-btn-gold" type="button" id="profEditBtn">Edit trainer</button>
             </div>
         </div>
     </div>
@@ -491,7 +676,7 @@
     <script src="portal-fx.js?v=2"></script>
     <script src="change-password.js?v=4" defer></script>
     <script src="notifications-live.js?v=3" defer></script>
-    <script src="trainers-staff.js?v=24" defer></script>
+    <script src="trainers-staff.js?v=30" defer></script>
     <script src="site-footer.js?v=15" defer></script>
 </body>
 

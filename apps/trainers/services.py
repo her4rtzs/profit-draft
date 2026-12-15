@@ -1,5 +1,8 @@
 """Trainer assignment rules: capacity, changes, removal, and requests. Views call these."""
 
+from datetime import date as _date
+import re
+
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.db import connection, transaction
@@ -8,7 +11,15 @@ from django.utils import timezone
 from apps.notifications.models import Notification
 from apps.notifications.services import notify, notify_many
 
-from .models import TrainerAssignment, TrainerProfile, TrainerRequest, TrainerSession
+from .models import (
+    DAY_ABBRS,
+    STANDARD_SPECIALIZATIONS,
+    SessionBooking,
+    TrainerAssignment,
+    TrainerProfile,
+    TrainerRequest,
+    TrainerSession,
+)
 
 KIND = Notification.Kind.TRAINER
 
@@ -66,12 +77,55 @@ def has_trainer_session_table() -> bool:
         return False
 
 
+def has_trainer_session_date_column() -> bool:
+    return _table_has_column(TrainerSession, "session_date", "trainer_session_date")
+
+
+def has_trainer_config_columns() -> bool:
+    return _table_has_column(TrainerProfile, "specializations", "trainer_config_cols")
+
+
+def has_session_type_columns() -> bool:
+    return _table_has_column(TrainerSession, "session_type", "trainer_session_type_cols")
+
+
+def has_session_booking_table() -> bool:
+    key = _db_cache_key("session_booking_table")
+    if _SCHEMA_CACHE.get(key) is True:
+        return True
+    try:
+        with connection.cursor() as cursor:
+            tables = set(connection.introspection.table_names(cursor))
+        exists = SessionBooking._meta.db_table in tables
+        if exists:
+            _SCHEMA_CACHE[key] = True
+        return exists
+    except Exception:
+        return False
+
+
 def defer_missing_trainer_fields(qs, prefix: str = ""):
     deferred = []
     if not has_trainer_phone_column():
         deferred.append(f"{prefix}phone")
     if not has_trainer_status_column():
         deferred.append(f"{prefix}status")
+    if not has_trainer_config_columns():
+        for col in (
+            "specializations",
+            "available_days",
+            "available_start",
+            "available_end",
+            "offers_one_on_one",
+            "offers_group",
+            "session_capacity",
+        ):
+            deferred.append(f"{prefix}{col}")
+    if not prefix and qs.model is TrainerSession:
+        if not has_trainer_session_date_column():
+            deferred.append("session_date")
+        if not has_session_type_columns():
+            deferred.extend(["session_type", "status"])
     return qs.defer(*deferred) if deferred else qs
 
 
@@ -544,4 +598,315 @@ def build_trainer_attendance_series(
         "buckets": buckets,
         "summary": summary_metrics,
     }
+
+
+_SPEC_LOOKUP = {s.lower(): s for s in STANDARD_SPECIALIZATIONS}
+_SPEC_LOOKUP.update({
+    "functional training": "Functional",
+    "functional fitness": "Functional",
+    "cross-training": "CrossFit",
+    "hiirox": "Hyrox",
+})
+_DAY_LOOKUP = {
+    "mon": "Mon", "monday": "Mon",
+    "tue": "Tue", "tuesday": "Tue",
+    "wed": "Wed", "wednesday": "Wed",
+    "thu": "Thu", "thursday": "Thu",
+    "fri": "Fri", "friday": "Fri",
+    "sat": "Sat", "saturday": "Sat",
+    "sun": "Sun", "sunday": "Sun",
+}
+_JS_DOW_TO_ABBR = ("Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat")
+_HHMM_RE = re.compile(r"^([01]\d|2[0-3]):([0-5]\d)$")
+
+
+def _to_mins(hhmm: str) -> int:
+    h, m = hhmm.split(":", 1)
+    return int(h) * 60 + int(m)
+
+
+def _fmt_12h(hhmm: str) -> str:
+    h, m = map(int, hhmm.split(":", 1))
+    ampm = "AM" if h < 12 else "PM"
+    h12 = h % 12 or 12
+    return f"{h12}:{m:02d} {ampm}"
+
+
+def normalize_specializations(raw, *, allow_empty=True):
+    """Normalize standardized trainer specializations and reject non-standard names."""
+    if raw is None:
+        items = []
+    elif isinstance(raw, (list, tuple)):
+        items = [str(x or "").strip() for x in raw if str(x or "").strip()]
+    else:
+        items = [c.strip() for c in re.split(r"[,]+", str(raw or "")) if c.strip()]
+
+    out = []
+    invalid = []
+    for item in items:
+        canon = _SPEC_LOOKUP.get(item.lower())
+        if canon is None:
+            invalid.append(item)
+        elif canon not in out:
+            out.append(canon)
+    if invalid:
+        raise ValidationError(
+            f"Choose standardized specializations only. Invalid: {', '.join(invalid)}."
+        )
+    if not out and not allow_empty:
+        raise ValidationError("Select at least one specialization.")
+    return out
+
+
+def trainer_specializations_list(profile) -> list[str]:
+    """Return canonical list of specializations for a TrainerProfile (safe pre-migration)."""
+    if has_trainer_config_columns():
+        raw_list = getattr(profile, "specializations", None) or []
+        if isinstance(raw_list, list) and raw_list:
+            out = []
+            for x in raw_list:
+                s = str(x or "").strip()
+                if s and s not in out:
+                    out.append(s)
+            if out:
+                return out
+    raw_str = (getattr(profile, "specialization", "") or "").strip()
+    if not raw_str:
+        return []
+    out = []
+    for chunk in re.split(r"[,&/]+", raw_str):
+        t = chunk.strip()
+        if not t:
+            continue
+        canon = _SPEC_LOOKUP.get(t.lower(), t)
+        if canon not in out:
+            out.append(canon)
+    return out
+
+
+def normalize_available_days(raw):
+    """Validate and sort available days in Mon–Sun order."""
+    if raw is None:
+        return []
+    if isinstance(raw, str):
+        items = [x.strip() for x in raw.split(",") if x.strip()]
+    elif isinstance(raw, (list, tuple)):
+        items = [str(x or "").strip() for x in raw if str(x or "").strip()]
+    else:
+        raise ValidationError("Invalid available_days format.")
+    picked = set()
+    for item in items:
+        abbr = _DAY_LOOKUP.get(item.lower())
+        if abbr is None:
+            raise ValidationError(f"Unknown day '{item}'. Use Mon through Sun.")
+        picked.add(abbr)
+    return [d for d in DAY_ABBRS if d in picked]
+
+
+def validate_availability_hours(start_str: str, end_str: str):
+    """Validate available start/end HH:MM window when either side is supplied."""
+    s = (start_str or "").strip()
+    e = (end_str or "").strip()
+    if not s and not e:
+        return "", ""
+    if not _HHMM_RE.match(s) or not _HHMM_RE.match(e):
+        raise ValidationError("Available hours must use 24-hour HH:MM format (e.g. 06:00 and 22:00).")
+    if _to_mins(s) >= _to_mins(e):
+        raise ValidationError("Availability end time must be after start time.")
+    return s, e
+
+
+def format_availability_label(days: list[str], start_str: str, end_str: str) -> str:
+    """Build a concise human-readable summary string from structured availability."""
+    parts = []
+    if days:
+        parts.append(", ".join(days))
+    if start_str and end_str and _HHMM_RE.match(start_str) and _HHMM_RE.match(end_str):
+        parts.append(f"{_fmt_12h(start_str)} - {_fmt_12h(end_str)}")
+    return " · ".join(parts)[:160]
+
+
+def validate_session_against_trainer(trainer, fields: dict, *, existing=None):
+    """Enforce session type, capacity, availability window, and non-overlapping trainer schedules."""
+    session_type = fields.get(
+        "session_type",
+        getattr(existing, "session_type", TrainerSession.SessionType.GROUP)
+        if existing and has_session_type_columns()
+        else TrainerSession.SessionType.GROUP,
+    )
+    if session_type not in (TrainerSession.SessionType.ONE_ON_ONE, TrainerSession.SessionType.GROUP):
+        raise ValidationError("Session type must be One-on-One or Group Training.")
+
+    if has_trainer_config_columns():
+        offers_1on1 = bool(getattr(trainer, "offers_one_on_one", True))
+        offers_group = bool(getattr(trainer, "offers_group", True))
+        trainer_sess_cap = int(getattr(trainer, "session_capacity", 20) or 20)
+        avail_days = list(getattr(trainer, "available_days", None) or [])
+        avail_start = str(getattr(trainer, "available_start", "") or "").strip()
+        avail_end = str(getattr(trainer, "available_end", "") or "").strip()
+    else:
+        offers_1on1 = True
+        offers_group = True
+        trainer_sess_cap = 100
+        avail_days = []
+        avail_start = ""
+        avail_end = ""
+
+    if session_type == TrainerSession.SessionType.ONE_ON_ONE:
+        if not offers_1on1:
+            raise ValidationError("This trainer is not configured for One-on-One sessions.")
+        fields["capacity"] = 1
+    else:
+        if not offers_group:
+            raise ValidationError("This trainer is not configured for Group Training sessions.")
+        cap = fields.get("capacity", getattr(existing, "capacity", trainer_sess_cap))
+        if int(cap) > trainer_sess_cap:
+            raise ValidationError(
+                f"Group session capacity ({cap}) cannot exceed this trainer's limit ({trainer_sess_cap})."
+            )
+
+    dow = fields.get("day_of_week", getattr(existing, "day_of_week", None))
+    s_date = fields.get(
+        "session_date",
+        getattr(existing, "session_date", None) if existing and has_trainer_session_date_column() else None,
+    )
+    start_time = fields.get("start_time", getattr(existing, "start_time", "07:00"))
+    duration_mins = int(fields.get("duration_mins", getattr(existing, "duration_mins", 45)))
+    start_m = _to_mins(start_time)
+    end_m = start_m + duration_mins
+
+    # Availability day & hour checks (when configured by Owner)
+    if avail_days and dow is not None and 0 <= int(dow) <= 6:
+        day_abbr = _JS_DOW_TO_ABBR[int(dow)]
+        if day_abbr not in avail_days:
+            raise ValidationError(
+                f"This trainer is not available on {day_abbr}. Available days: {', '.join(avail_days)}."
+            )
+    if avail_start and avail_end and _HHMM_RE.match(avail_start) and _HHMM_RE.match(avail_end):
+        a_start = _to_mins(avail_start)
+        a_end = _to_mins(avail_end)
+        if start_m < a_start or end_m > a_end:
+            raise ValidationError(
+                f"Session time must fall within trainer hours ({_fmt_12h(avail_start)} – {_fmt_12h(avail_end)})."
+            )
+
+    # Prevent overlapping schedules for the same trainer
+    status_val = fields.get(
+        "status",
+        getattr(existing, "status", TrainerSession.Status.SCHEDULED)
+        if existing and has_session_type_columns()
+        else TrainerSession.Status.SCHEDULED,
+    )
+    if status_val == TrainerSession.Status.CANCELLED:
+        return fields
+
+    qs = defer_missing_trainer_fields(
+        TrainerSession.objects.filter(trainer=trainer, is_active=True)
+    )
+    if existing is not None:
+        qs = qs.exclude(pk=existing.pk)
+    if has_session_type_columns():
+        qs = qs.exclude(status=TrainerSession.Status.CANCELLED)
+
+    for other in qs:
+        other_date = getattr(other, "session_date", None) if has_trainer_session_date_column() else None
+        if s_date is not None and other_date is not None:
+            same_day = s_date == other_date
+        else:
+            same_day = int(other.day_of_week) == int(dow)
+        if not same_day:
+            continue
+        o_start = _to_mins(other.start_time)
+        o_end = o_start + int(other.duration_mins)
+        if start_m < o_end and o_start < end_m:
+            raise ValidationError(
+                f"Schedule overlap: trainer already has '{other.name}' "
+                f"({_fmt_12h(other.start_time)} – {_fmt_12h(f'{o_end // 60:02d}:{o_end % 60:02d}')}) on that day."
+            )
+    return fields
+
+
+def book_member_session(session: TrainerSession, member, booking_date: _date):
+    """Book a member into a TrainerSession on ``booking_date``, enforcing capacity & no overlap."""
+    if not has_session_booking_table():
+        raise ValidationError("Run python manage.py migrate to enable session bookings.")
+    if not isinstance(booking_date, _date):
+        raise ValidationError("A valid booking date is required.")
+
+    js_dow = (booking_date.weekday() + 1) % 7
+    with transaction.atomic():
+        locked = defer_missing_trainer_fields(
+            TrainerSession.objects.select_for_update().filter(pk=session.pk, is_active=True)
+        ).first()
+        if locked is None:
+            raise ValidationError("This session is no longer available.")
+        if has_session_type_columns() and locked.status == TrainerSession.Status.CANCELLED:
+            raise ValidationError("This session has been cancelled.")
+
+        s_date = getattr(locked, "session_date", None) if has_trainer_session_date_column() else None
+        if s_date is not None and s_date != booking_date:
+            raise ValidationError("This class is only scheduled for its specific date.")
+        if s_date is None and int(locked.day_of_week) != js_dow:
+            raise ValidationError("This class is not scheduled on the selected day of the week.")
+
+        if SessionBooking.objects.filter(
+            session=locked,
+            member=member,
+            booking_date=booking_date,
+            status=SessionBooking.Status.BOOKED,
+        ).exists():
+            raise ValidationError("You have already booked this session.")
+
+        # Prevent overlapping bookings for the same member on the same date
+        n_start = _to_mins(locked.start_time)
+        n_end = n_start + int(locked.duration_mins)
+        other_bookings = SessionBooking.objects.filter(
+            member=member,
+            booking_date=booking_date,
+            status=SessionBooking.Status.BOOKED,
+        ).select_related("session")
+        for b in other_bookings:
+            o_start = _to_mins(b.session.start_time)
+            o_end = o_start + int(b.session.duration_mins)
+            if n_start < o_end and o_start < n_end:
+                raise ValidationError(
+                    f"You already have '{b.session.name}' booked at an overlapping time on {booking_date.isoformat()}."
+                )
+
+        # Enforce capacity (One-on-One is always 1; Group Training uses session.capacity)
+        is_1on1 = (
+            has_session_type_columns()
+            and locked.session_type == TrainerSession.SessionType.ONE_ON_ONE
+        )
+        max_cap = 1 if is_1on1 else int(locked.capacity)
+        booked_count = SessionBooking.objects.filter(
+            session=locked,
+            booking_date=booking_date,
+            status=SessionBooking.Status.BOOKED,
+        ).count()
+        if booked_count >= max_cap:
+            if is_1on1 or max_cap == 1:
+                raise ValidationError("This One-on-One session is already booked by another member.")
+            raise ValidationError("This group training session is already full.")
+
+        return SessionBooking.objects.create(
+            session=locked,
+            member=member,
+            booking_date=booking_date,
+            status=SessionBooking.Status.BOOKED,
+        )
+
+
+def cancel_member_session_booking(session: TrainerSession, member, booking_date: _date) -> bool:
+    """Cancel a member's active booking for ``session`` on ``booking_date``."""
+    if not has_session_booking_table():
+        return False
+    updated = SessionBooking.objects.filter(
+        session=session,
+        member=member,
+        booking_date=booking_date,
+        status=SessionBooking.Status.BOOKED,
+    ).update(status=SessionBooking.Status.CANCELLED)
+    return updated > 0
+
 

@@ -77,6 +77,7 @@
   const state = {
     role: "MEMBER",
     email: "",
+    username: "",
     step: 0,
     returnToReview: false,
     avatarId: "av-1",
@@ -238,6 +239,11 @@
           <span class="ob-err" id="obNameErr"></span>
         </div>
         <div class="ob-field">
+          <label for="obUsername">Username</label>
+          <input type="text" id="obUsername" value="${esc(state.username)}" placeholder="e.g. maria.santos" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="30">
+          <span class="ob-err" id="obUsernameErr"></span>
+        </div>
+        <div class="ob-field">
           <label for="obPhone">Mobile number (optional)</label>
           <input type="tel" id="obPhone" value="${esc(state.phone)}" placeholder="e.g. 09171234567" autocomplete="tel">
           <span class="ob-err" id="obPhoneErr"></span>
@@ -246,6 +252,7 @@
       mainEl.querySelectorAll("[data-ava]").forEach(btn => {
         btn.addEventListener("click", () => {
           state.name = $("obName").value.trim();
+          state.username = $("obUsername").value.trim().toLowerCase();
           state.phone = $("obPhone").value.trim();
           state.avatarId = btn.dataset.ava;
           render();
@@ -253,6 +260,7 @@
       });
       $("obNextBtn").addEventListener("click", () => {
         const nameVal = $("obName").value.trim();
+        const unVal = $("obUsername").value.trim().toLowerCase();
         const phoneVal = $("obPhone").value.trim();
         let ok = true;
         if (!validFullName(nameVal)) {
@@ -262,6 +270,16 @@
         } else {
           $("obNameErr").textContent = "";
           $("obName").classList.remove("is-invalid");
+        }
+        if (!unVal || !/^[a-z0-9._]{3,30}$/.test(unVal)) {
+          $("obUsernameErr").textContent = !unVal
+            ? "Enter a username."
+            : "Use 3 to 30 letters, numbers, dot, or underscore.";
+          $("obUsername").classList.add("is-invalid");
+          ok = false;
+        } else {
+          $("obUsernameErr").textContent = "";
+          $("obUsername").classList.remove("is-invalid");
         }
         if (phoneVal && !validPhoneDigits(phoneVal)) {
           $("obPhoneErr").textContent = "Enter a valid mobile number (10 to 13 digits).";
@@ -273,6 +291,7 @@
         }
         if (!ok) return;
         state.name = nameVal;
+        state.username = unVal;
         state.phone = phoneVal;
         advance();
       });
@@ -672,6 +691,7 @@
       } else {
         await window.ProFitAPI.patch("/auth/profile/", {
           name: state.name,
+          username: state.username,
           photo: state.avatarId,
           onboarding: {
             phone: state.phone,
@@ -722,6 +742,7 @@
         state.role = r;
       }
       state.email = u.email || "";
+      if (u.username && !String(u.username).includes("@")) state.username = u.username;
       if (u.name && !u.name.includes("@")) state.name = u.name;
       if (u.photo && /^av-[1-6]$/.test(u.photo)) state.avatarId = u.photo;
 

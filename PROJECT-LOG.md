@@ -3887,11 +3887,19 @@ Move the Membership Type hover tooltip box above the donut instead of below it o
 
 ... [truncated for diff preview]
 
-## 2026-12-15 18:25 (Asia/Manila): Guide creating a live demo Owner account
+## 2026-12-15 22:38 (Asia/Manila): Add View Profile modal on Cashiers page
 ### What I asked for
-Create an extra Owner account on the live production site for user account demo testing.
+Add a View Profile modal on `/cashiers` matching the Trainers View Profile modal.
 ### What the agent decided and why
-- Recommended creating the user via the live portal's **Cashiers -> Add Cashier -> Generate Temporary Password** flow first, then changing `role` from `CASHIER` to `OWNER` (and adjusting name/`must_change_password`) in the **Prod** Supabase `accounts_user` table, instead of signing up via `/join` (which creates an extra trial `MemberProfile`) or inserting a row manually in Supabase (which lacks Argon2 password hashing).
-- Did not touch or run commands against the production database, keeping Prod changes strictly point-and-click by the owner per `AGENTS.md`.
+- Extended `_cashier_json` in `api/cashiers.py` with `username`, `phone`, `shift`, `date_joined`, and `last_login` from real Django fields.
+- Added `#cshProfileBackdrop` modal in `web/cashiers.html` and wired **View profile** (both from the `...` row menu and clicking a table row) in `web/cashiers.js` (`?v=7`) with existing actions (`Resend invite`, `Cancel invite`, `Deactivate`).
 ### Decision-log skill
-To provision an extra `OWNER` account in production without CLI access to Prod or a public UI role selector, create the user via **Add Cashier (Temporary Password)** so Django handles password hashing and avoids creating a `MemberProfile`, then promote `role` to `OWNER` in Supabase Table Editor.
+Extract row actions into a single helper (`runRowAction`) so the row dropdown menu and the View Profile modal share identical confirmation and API handling.
+
+## 2026-12-15 22:39 (Asia/Manila): Align Sign-up QR button far right and highlight it
+### What I asked for
+Move the Sign-up QR button to the far right of the New enrollment header and make it noticeable.
+### What the agent decided and why
+- Styled `#openSignupQrBtn` with `pp-btn pp-btn-primary` (ProFit yellow fill) and added `width:100%` / `flex:1` on the title wrapper / `margin-left:auto` on the button in `web/members.html`.
+### Decision-log skill
+Give the primary walk-in self-service action (`Sign-up QR`) explicit `margin-left: auto` inside flex card headers so it always sits flush right on desktop.

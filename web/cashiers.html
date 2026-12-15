@@ -17,7 +17,7 @@
   <link rel="stylesheet" href="dashboard.css?v=20">
   <link rel="stylesheet" href="announcements.css?v=12">
   <script src="config.js?v=11"></script>
-  <script src="api.js?v=10"></script>
+  <script src="api.js?v=12"></script>
   <script src="auth.js?v=9"></script>
   <script>document.documentElement.dataset.accent = 'gold'</script>
   <link rel="manifest" href="/manifest.webmanifest">
@@ -65,7 +65,7 @@
     }
 
     .csh-kpi.is-pending-kpi {
-      --csh-accent: #f59e0b
+      --csh-accent: #f5c518
     }
 
     .csh-kpi-copy {
@@ -194,7 +194,7 @@
     }
 
     body:not(.dark) .csh-search-wrap i {
-      color: #d97706
+      color: #a16207
     }
 
     .csh-filter-controls {
@@ -291,7 +291,8 @@
     }
 
     .csh-table tbody tr:hover {
-      background: rgba(255, 255, 255, .02)
+      background: rgba(255, 255, 255, .02);
+      cursor: pointer
     }
 
     .csh-person {
@@ -604,7 +605,7 @@
       }
     }
   </style>
-  <link rel="stylesheet" href="pf-system.css?v=51">
+  <link rel="stylesheet" href="pf-system.css?v=56">
   <link rel="stylesheet" href="/mobile.css?v=52">
 </head>
 
@@ -836,6 +837,22 @@
     </div>
   </div>
 
+  <div class="csh-backdrop" id="cshProfileBackdrop" hidden aria-hidden="true">
+    <div class="csh-modal" role="dialog" aria-modal="true" aria-labelledby="cshProfTitle" style="max-width:520px;">
+      <div class="csh-modal-head">
+        <div>
+          <h2 id="cshProfTitle">Cashier Profile</h2>
+          <p>Front-desk account details and access status.</p>
+        </div>
+        <button type="button" class="csh-modal-close" id="closeCshProfileModal" aria-label="Close modal">
+          <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+        </button>
+      </div>
+      <div id="cshProfBody" style="display:grid;gap:14px;padding-top:4px;"></div>
+      <div class="csh-modal-actions" id="cshProfActions" style="margin-top:16px;"></div>
+    </div>
+  </div>
+
   <script src="layout.js?v=28"></script>
   <script src="sidebar.js?v=21"></script>
   <script src="data.js"></script>
@@ -843,7 +860,7 @@
   <script src="portal-fx.js?v=2"></script>
   <script src="change-password.js?v=4" defer></script>
   <script src="notifications-live.js?v=2" defer></script>
-  <script src="cashiers.js?v=5" defer></script>
+  <script src="cashiers.js?v=7" defer></script>
   <script src="site-footer.js?v=15" defer></script>
 </body>
 

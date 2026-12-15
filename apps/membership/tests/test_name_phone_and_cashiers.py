@@ -67,6 +67,7 @@ class FullNameAndPhoneDuplicateTests(TestCase):
         register_trial_member(
             name="Maria Santos",
             email="maria.santos@gmail.com",
+            username="maria.santos",
             password="StrongPassword123!",
             phone="09171234567",
         )
@@ -74,6 +75,7 @@ class FullNameAndPhoneDuplicateTests(TestCase):
             "/api/join/checkout/",
             {
                 "name": "Pedro Reyes",
+                "username": "pedro.reyes",
                 "email": "pedro.reyes@gmail.com",
                 "phone": "+639171234567",
                 "password": "StrongPassword123!",
@@ -153,6 +155,22 @@ class FullNameAndPhoneDuplicateTests(TestCase):
         self.assertEqual(res2.status_code, 201)
         self.assertEqual(MemberProfile.objects.filter(user__email="marco.cruz@gmail.com").count(), 1)
 
+    def test_staff_walkin_rejects_phone_over_12_digits(self):
+        self.client.force_authenticate(user=self.owner)
+        res = self.client.post(
+            "/api/staff/members/",
+            {
+                "name": "Long Phone",
+                "email": "long.phone@gmail.com",
+                "password": "StrongPassword123!",
+                "phone": "0917123456789",
+            },
+            format="json",
+        )
+        self.assertEqual(res.status_code, 400)
+        self.assertIn("12 digits", str(res.json()))
+        self.assertFalse(User.objects.filter(email="long.phone@gmail.com").exists())
+
     def test_session_never_returns_email_as_name_and_profile_patch_updates_name(self):
         blank_owner = User.objects.create_user(
             username="blankowner@gmail.com",
@@ -210,6 +228,7 @@ class FullNameAndPhoneDuplicateTests(TestCase):
     def test_trial_member_can_open_onboarding_and_save_setup(self):
         profile = register_trial_member(
             name="Ana Reyes",
+            username="ana.reyes",
             email="ana.onboard@gmail.com",
             password="StrongPassword123!",
             phone="09172223333",

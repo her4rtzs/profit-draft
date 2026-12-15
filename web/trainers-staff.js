@@ -96,18 +96,142 @@
     return key === "active" || key === "full";
   }
 
-  const BASE_SPECS = [
-    "Conditioning", "CrossFit", "Flexibility", "Functional",
-    "HIIT", "Mobility", "Strength", "Weight Loss", "Yoga",
+  let BASE_SPECS = [
+    "Boxing", "HIIT", "Functional", "CrossFit", "Conditioning",
+    "Flexibility", "Mobility", "Strength", "Weight Loss", "Yoga", "Hyrox",
   ];
+  let selectedModalSpecs = [];
+
+  async function loadStandardOptions() {
+    try {
+      const res = await api.get("/staff/trainers/options/", { silent: true });
+      if (Array.isArray(res?.specializations) && res.specializations.length) {
+        BASE_SPECS = res.specializations;
+      }
+      populateSpecializations();
+      renderSpecPicker();
+    } catch { /* keep built-in standardized list */ }
+  }
+
+  function renderSpecPicker() {
+    const chipsEl = document.getElementById("trSpecChips");
+    const countEl = document.getElementById("trSpecCount");
+    const dropEl = document.getElementById("trSpecDropdown");
+    const searchEl = document.getElementById("trSpecSearch");
+    if (countEl) countEl.textContent = `${selectedModalSpecs.length} selected`;
+    if (chipsEl) {
+      chipsEl.innerHTML = selectedModalSpecs.length
+        ? selectedModalSpecs.map(s => `<span class="tr-spec-chip"><span>${esc(s)}</span><button type="button" data-remove-spec="${esc(s)}" aria-label="Remove ${esc(s)}"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button></span>`).join("")
+        : "";
+    }
+    if (dropEl) {
+      const q = (searchEl?.value || "").trim().toLowerCase();
+      const opts = BASE_SPECS.filter(s => !q || s.toLowerCase().includes(q));
+      dropEl.innerHTML = opts.length
+        ? opts.map(s => {
+          const on = selectedModalSpecs.includes(s);
+          return `<button type="button" class="tr-spec-opt${on ? " is-on" : ""}" role="option" aria-selected="${on}" data-toggle-spec="${esc(s)}"><span class="tr-opt-box" aria-hidden="true">${on ? '<i class="fa-solid fa-check"></i>' : ""}</span><span>${esc(s)}</span></button>`;
+        }).join("")
+        : `<div class="tr-spec-empty">No matching standardized specializations.</div>`;
+    }
+  }
+
+  function formatClockTime(hhmm) {
+    const m = /^(\d{1,2}):(\d{2})$/.exec(String(hhmm || "").trim());
+    if (!m) return hhmm || "--:--";
+    let h = parseInt(m[1], 10);
+    const min = m[2];
+    const ampm = h >= 12 ? "PM" : "AM";
+    h = h % 12 || 12;
+    return `${h}:${min} ${ampm}`;
+  }
+
+  function updateAvailSummary() {
+    const el = document.getElementById("trAvailSummary");
+    if (!el) return;
+    const days = getModalAvailDays();
+    const s = document.getElementById("trAvailStart")?.value || "06:00";
+    const e = document.getElementById("trAvailEnd")?.value || "22:00";
+    const daysText = days.length ? days.join(", ") : "No days selected";
+    const span = el.querySelector("span");
+    if (span) span.textContent = `${daysText} · ${formatClockTime(s)} to ${formatClockTime(e)}`;
+    el.classList.toggle("is-empty", !days.length);
+  }
+
+  function syncBioCount() {
+    const bio = document.getElementById("trBio");
+    const cnt = document.getElementById("trBioCount");
+    if (cnt) cnt.textContent = String((bio?.value || "").length);
+  }
+
+  function statusHintText(statusVal, isDeactivated) {
+    if (isDeactivated) return "Account access is deactivated. Reactivate the account to restore login.";
+    if (statusVal === "active") return "Active trainers can receive new member assignments and handle coaching schedules.";
+    if (statusVal === "on_leave") return "On Leave trainers keep login access but are temporarily unavailable for new sessions.";
+    return "Inactive trainers keep login access to view records, but cannot receive new assignments.";
+  }
+
+  function setModalStatusCard(statusVal, disabled) {
+    const val = ["active", "on_leave", "inactive"].includes(statusVal) ? statusVal : "active";
+    const hidden = document.getElementById("trEditStatus");
+    if (hidden) {
+      hidden.value = val;
+      hidden.disabled = Boolean(disabled);
+    }
+    document.querySelectorAll("#trStatusCards [data-tr-status]").forEach(card => {
+      const on = card.dataset.trStatus === val;
+      card.classList.toggle("is-active", on);
+      card.classList.toggle("is-disabled", Boolean(disabled));
+      card.setAttribute("aria-checked", String(on));
+      card.setAttribute("aria-disabled", String(Boolean(disabled)));
+      card.tabIndex = disabled ? -1 : 0;
+    });
+    const hint = document.getElementById("trStatusHint");
+    if (hint) hint.textContent = statusHintText(val, disabled);
+  }
+
+  function setModalAvailDays(days) {
+    const set = new Set(Array.isArray(days) ? days : []);
+    document.querySelectorAll("#trAvailDays .tr-day-pill").forEach(btn => {
+      const on = set.has(btn.dataset.day);
+      btn.classList.toggle("is-on", on);
+      btn.setAttribute("aria-pressed", String(on));
+    });
+    updateAvailSummary();
+  }
+
+  function getModalAvailDays() {
+    return Array.from(document.querySelectorAll("#trAvailDays .tr-day-pill.is-on")).map(b => b.dataset.day);
+  }
+
+  function syncTrainingConfigUI(e) {
+    const oneEl = document.getElementById("trOffers1on1");
+    const grpEl = document.getElementById("trOffersGroup");
+    if (e?.target && !oneEl?.checked && !grpEl?.checked) {
+      e.target.checked = true;
+      sayModal("At least one training session format must remain enabled.", true);
+    }
+    const gOn = Boolean(grpEl?.checked);
+    const wrap = document.getElementById("trSessCapWrap");
+    const inp = document.getElementById("trSessCap");
+    const hint = document.getElementById("trSessCapHint");
+    if (wrap) wrap.classList.toggle("is-disabled", !gOn);
+    if (inp) inp.disabled = !gOn;
+    if (hint) {
+      hint.textContent = gOn
+        ? "Maximum participants per group class session (1-on-1 is always 1)."
+        : "Group Training is off — 1-on-1 sessions are always limited to 1 member.";
+    }
+  }
 
   function populateSpecializations() {
     const menu = document.getElementById("trSpecMenu");
     const labelEl = document.getElementById("trSpecLabel");
     if (!menu) return;
+    const fromTrainers = trainers.flatMap(t => Array.isArray(t.specializations) && t.specializations.length ? t.specializations : String(t.specialization || "").split(",")).map(s => s.trim()).filter(Boolean);
     const merged = Array.from(new Set([
       ...BASE_SPECS,
-      ...trainers.map(t => String(t.specialization || "").trim()).filter(Boolean),
+      ...fromTrainers,
     ])).sort((a, b) => a.localeCompare(b));
     if (specFilter !== "all" && !merged.includes(specFilter)) specFilter = "all";
     if (labelEl) labelEl.textContent = specFilter === "all" ? "All Specializations" : specFilter;
@@ -181,7 +305,10 @@
       const st = trainerStatus(t).key;
       if (statusFilter === "active" && st !== "active" && st !== "full") return false;
       else if (statusFilter !== "all" && statusFilter !== "active" && st !== statusFilter) return false;
-      if (specFilter !== "all" && !String(t.specialization || "").toLowerCase().includes(specFilter.toLowerCase())) return false;
+      if (specFilter !== "all") {
+        const specsList = Array.isArray(t.specializations) && t.specializations.length ? t.specializations : String(t.specialization || "").split(",").map(s => s.trim());
+        if (!specsList.some(s => s.toLowerCase() === specFilter.toLowerCase())) return false;
+      }
       if (q) {
         const hay = `${t.name} ${t.specialization || ""} ${t.availability || ""}`.toLowerCase();
         if (!hay.includes(q)) return false;
@@ -493,10 +620,24 @@
     document.getElementById("trSuccessView").hidden = true;
     document.getElementById("trCreateFields").hidden = false;
     document.getElementById("trAccessSection").hidden = false;
+    selectedModalSpecs = [];
+    const specSearch = document.getElementById("trSpecSearch");
+    if (specSearch) specSearch.value = "";
+    const specDrop = document.getElementById("trSpecDropdown");
+    if (specDrop) specDrop.hidden = true;
+    renderSpecPicker();
+    setModalAvailDays(["Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]);
+    if (document.getElementById("trAvailStart")) document.getElementById("trAvailStart").value = "06:00";
+    if (document.getElementById("trAvailEnd")) document.getElementById("trAvailEnd").value = "22:00";
+    updateAvailSummary();
+    if (document.getElementById("trOffers1on1")) document.getElementById("trOffers1on1").checked = true;
+    if (document.getElementById("trOffersGroup")) document.getElementById("trOffersGroup").checked = true;
+    if (document.getElementById("trCap")) document.getElementById("trCap").value = 20;
+    if (document.getElementById("trSessCap")) document.getElementById("trSessCap").value = 12;
+    syncTrainingConfigUI();
+    syncBioCount();
     const statusWrap = document.getElementById("trEditStatusWrap");
     if (statusWrap) statusWrap.hidden = true;
-    const deactBtn = document.getElementById("trDeactivateBtn");
-    if (deactBtn) deactBtn.hidden = true;
     document.getElementById("trModalTitle").textContent = "Add Trainer";
     document.getElementById("trModalSub").textContent = "Create a trainer profile and configure their account access.";
     document.getElementById("trSave").textContent = "Add Trainer";
@@ -515,25 +656,34 @@
     document.getElementById("trSuccessView").hidden = true;
     document.getElementById("trCreateFields").hidden = true;
     document.getElementById("trAccessSection").hidden = true;
-    document.getElementById("trPhone").value = t.phone || "";
-    document.getElementById("trSpec").value = t.specialization || "";
-    document.getElementById("trAvail").value = t.availability || "";
-    document.getElementById("trCap").value = t.max_members;
+    document.getElementById("trPhone").value = window.ProFitPhone ? window.ProFitPhone.formatLocal(t.phone) : (t.phone || "");
+    selectedModalSpecs = Array.isArray(t.specializations) && t.specializations.length
+      ? [...t.specializations]
+      : String(t.specialization || "").split(",").map(s => s.trim()).filter(s => BASE_SPECS.includes(s));
+    const specSearch = document.getElementById("trSpecSearch");
+    if (specSearch) specSearch.value = "";
+    const specDrop = document.getElementById("trSpecDropdown");
+    if (specDrop) specDrop.hidden = true;
+    renderSpecPicker();
+    setModalAvailDays(Array.isArray(t.available_days) && t.available_days.length ? t.available_days : ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]);
+    if (document.getElementById("trAvailStart")) document.getElementById("trAvailStart").value = t.available_start || "06:00";
+    if (document.getElementById("trAvailEnd")) document.getElementById("trAvailEnd").value = t.available_end || "22:00";
+    updateAvailSummary();
+    if (document.getElementById("trOffers1on1")) document.getElementById("trOffers1on1").checked = t.offers_one_on_one !== false;
+    if (document.getElementById("trOffersGroup")) document.getElementById("trOffersGroup").checked = t.offers_group !== false;
+    document.getElementById("trCap").value = t.max_members ?? 20;
+    if (document.getElementById("trSessCap")) document.getElementById("trSessCap").value = t.session_capacity ?? 12;
+    syncTrainingConfigUI();
     document.getElementById("trBio").value = t.bio || "";
+    syncBioCount();
     const statusKey = resolvedTrainerStatus(t);
     const isDeactivated = t.invite_status === "DEACTIVATED" || t.account_active === false;
-    const statusSel = document.getElementById("trEditStatus");
     const statusWrap = document.getElementById("trEditStatusWrap");
-    const statusHint = document.getElementById("trStatusHint");
-    if (statusSel) {
-      statusSel.value = isDeactivated ? "inactive" : statusKey;
-      statusSel.disabled = isDeactivated;
-      statusSel.dispatchEvent(new Event("change"));
-    }
-    if (statusHint) {
-      statusHint.textContent = isDeactivated
-        ? "Account access is deactivated. Click Reactivate Account below to restore login and set them Active."
-        : "Only Active trainers can receive new member assignments.";
+    const accBadge = document.getElementById("trAccBadge");
+    setModalStatusCard(statusKey, isDeactivated);
+    if (accBadge) {
+      accBadge.textContent = isDeactivated ? "Deactivated Account" : "Active Login";
+      accBadge.className = `tr-status ${isDeactivated ? "is-deactivated" : "is-active"}`;
     }
     if (statusWrap) statusWrap.hidden = false;
     const deactBtn = document.getElementById("trDeactivateBtn");
@@ -546,7 +696,7 @@
       deactBtn.title = isDeactivated ? "Restore trainer login and portal access" : "Revoke trainer login and portal access";
     }
     document.getElementById("trModalTitle").textContent = `Edit ${t.name}`;
-    document.getElementById("trModalSub").textContent = "Update contact, specialization, schedule, capacity, or trainer status.";
+    document.getElementById("trModalSub").textContent = "Configure specializations, availability, session types, capacities, and access.";
     document.getElementById("trSave").textContent = "Save Changes";
     openModal(trModal);
   }
@@ -587,45 +737,150 @@
   function openProfileModal(t) {
     activeProfileId = t.id;
     const st = trainerStatus(t);
-    document.getElementById("trProfAvatar").textContent = initials(t.name);
+    const profAvaEl = document.getElementById("trProfAvatar");
+    const profAvaSrc = window.ProFitAvatar
+      ? window.ProFitAvatar.resolve(t.avatar_url, t.email || t.name || t.id)
+      : (t.avatar_url || "");
+    if (profAvaEl) {
+      profAvaEl.innerHTML = profAvaSrc
+        ? `<img src="${esc(profAvaSrc)}" alt="${esc(t.name)}">`
+        : esc(initials(t.name));
+    }
     document.getElementById("trProfName").textContent = t.name;
-    document.getElementById("trProfSpec").textContent = t.specialization || "General Fitness & Training";
+    const emailSubEl = document.getElementById("trProfEmailSub");
+    if (emailSubEl) emailSubEl.textContent = t.email || "";
+
+    const specChipsEl = document.getElementById("trProfSpecChips");
+    if (specChipsEl) {
+      const specs = Array.isArray(t.specializations) && t.specializations.length
+        ? t.specializations
+        : String(t.specialization || "").split(",").map(s => s.trim()).filter(Boolean);
+      specChipsEl.innerHTML = specs.length
+        ? specs.map(s => `<span class="tr-prof-spec-chip">${esc(s)}</span>`).join("")
+        : `<span class="tr-prof-spec-chip">General Fitness</span>`;
+    }
+
     const pill = document.getElementById("trProfStatusPill");
     if (pill) {
       pill.textContent = st.label;
       pill.className = `tr-status ${st.cls}`;
     }
-    document.getElementById("trProfEmail").textContent = t.email || "—";
-    document.getElementById("trProfPhone").textContent = t.phone || "—";
-    document.getElementById("trProfLoad").textContent = `${t.load} / ${t.max_members} members`;
-    document.getElementById("trProfAvail").textContent = t.availability || "Not set";
 
-    const accStatusEl = document.getElementById("trProfAccStatus");
-    const resendBtn = document.getElementById("trProfResendBtn");
+    const coachStatusEl = document.getElementById("trProfCoachStatus");
+    if (coachStatusEl) {
+      const k = resolvedTrainerStatus(t);
+      coachStatusEl.textContent = k === "on_leave" ? "On Leave" : k === "inactive" ? "Inactive" : "Active";
+    }
+
+    const availEl = document.getElementById("trProfAvail");
+    if (availEl) {
+      const hasAvail = Boolean(t.availability && t.availability.trim());
+      availEl.textContent = hasAvail ? t.availability : "Not set";
+      availEl.classList.toggle("is-warn", !hasAvail);
+    }
+
+    const typesEl = document.getElementById("trProfTypes");
+    if (typesEl) {
+      const one = t.offers_one_on_one !== false;
+      const grp = t.offers_group !== false;
+      typesEl.textContent = one && grp
+        ? "One-on-one and group"
+        : one
+          ? "One-on-one only"
+          : grp
+            ? "Group only"
+            : "Not configured";
+    }
+
+    const grpCapEl = document.getElementById("trProfGroupCap");
+    if (grpCapEl) {
+      grpCapEl.textContent = t.offers_group !== false
+        ? `${t.session_capacity ?? 12} per class`
+        : "Not offered";
+    }
+
+    const maxM = Number(t.max_members || 20);
+    const loadM = Number(t.load || 0);
+    const pct = maxM ? Math.min(100, Math.round((loadM / maxM) * 100)) : 0;
+    const loadEl = document.getElementById("trProfLoad");
+    if (loadEl) loadEl.textContent = `${loadM} of ${maxM} members · ${pct}%`;
+    const fillEl = document.getElementById("trProfRosterFill");
+    if (fillEl) {
+      const capCls = pct >= 90 ? "is-cap-full" : pct >= 70 ? "is-cap-high" : pct >= 40 ? "is-cap-med" : "is-cap-low";
+      fillEl.className = `tr-progress-fill ${capCls}`;
+      fillEl.style.width = `${pct}%`;
+    }
+
+    document.getElementById("trProfEmail").textContent = t.email || "—";
+    const localPhone = window.ProFitPhone ? window.ProFitPhone.formatLocal(t.phone) : "";
+    document.getElementById("trProfPhone").textContent = localPhone ? `+63 ${localPhone}` : (t.phone || "—");
+
+    const banner = document.getElementById("trProfInviteBanner");
+    const bannerTxt = document.getElementById("trProfInviteBannerText");
     const invMsgEl = document.getElementById("trProfInviteMsg");
     if (invMsgEl) { invMsgEl.textContent = ""; invMsgEl.classList.remove("err"); }
-    const isPending = t.invite_status === "INVITE_PENDING" || t.invite_status === "INVITE_EXPIRED";
-    if (accStatusEl) {
-      accStatusEl.textContent = t.invite_status === "INVITE_EXPIRED"
-        ? "Invite Expired"
-        : t.invite_status === "INVITE_PENDING"
-          ? "Invite Pending"
-          : (t.invite_status === "DEACTIVATED" || t.account_active === false)
-            ? "Deactivated"
-            : "Active";
+    const isExpired = t.invite_status === "INVITE_EXPIRED";
+    const isPending = t.invite_status === "INVITE_PENDING";
+    if (banner) {
+      banner.hidden = !(isExpired || isPending);
+      banner.classList.toggle("is-pending", isPending && !isExpired);
     }
-    if (resendBtn) resendBtn.hidden = !isPending;
+    if (bannerTxt) {
+      bannerTxt.textContent = isExpired
+        ? "The invitation link expired, so the trainer cannot sign in yet."
+        : "The invitation link has been sent and is waiting to be accepted.";
+    }
 
-    document.getElementById("trProfBio").textContent = t.bio || "No bio provided yet.";
+    const bioEl = document.getElementById("trProfBio");
+    if (bioEl) {
+      bioEl.textContent = t.bio || "No bio yet. A short note helps members choose a trainer.";
+      bioEl.classList.toggle("is-empty", !t.bio);
+    }
 
     const assigned = members.filter(m => m.trainer && String(m.trainer.id) === String(t.id));
     document.getElementById("trProfMemCount").textContent = String(assigned.length);
     const memListEl = document.getElementById("trProfMemList");
     memListEl.innerHTML = assigned.length
-      ? assigned.map(m => `<div class="tr-prof-mem-chip"><span>${esc(initials(m.name))}</span><div><strong>${esc(m.name)}</strong><small>${esc(m.plan || "Member")}</small></div></div>`).join("")
+      ? assigned.map(m => {
+        const mAva = window.ProFitAvatar
+          ? window.ProFitAvatar.resolve(m.avatar_url, m.email || m.name || m.id)
+          : (m.avatar_url || "");
+        const mAvaHtml = mAva
+          ? `<img src="${esc(mAva)}" alt="${esc(m.name)}">`
+          : esc(initials(m.name));
+        return `<div class="tr-prof-mem-chip">
+          <div class="tr-prof-mem-left">
+            <span class="tr-prof-mem-ava">${mAvaHtml}</span>
+            <div><strong>${esc(m.name)}</strong><small>${esc(m.plan || "Member")}</small></div>
+          </div>
+          <button type="button" class="tr-prof-unassign-btn" data-prof-unassign="${esc(m.id)}" data-prof-mname="${esc(m.name)}">Unassign</button>
+        </div>`;
+      }).join("")
       : `<p class="tr-prof-empty">No members currently assigned to this trainer.</p>`;
     openModal(profModal);
   }
+
+  document.getElementById("trProfMemList")?.addEventListener("click", async e => {
+    const btn = e.target.closest("[data-prof-unassign]");
+    if (!btn) return;
+    const memberId = btn.dataset.profUnassign;
+    const mName = btn.dataset.profMname || "this member";
+    if (!window.confirm(`Unassign ${mName} from this trainer?`)) return;
+    const orig = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = "Removing…";
+    try {
+      await api.post(`/staff/members/${memberId}/trainer/remove/`, {});
+      await refreshAll();
+      const updated = trainers.find(x => String(x.id) === String(activeProfileId));
+      if (updated) openProfileModal(updated);
+      say(`Removed ${mName} from trainer.`);
+    } catch (err) {
+      say(err.message || "Could not unassign member.", true);
+      btn.disabled = false;
+      btn.textContent = orig;
+    }
+  });
 
   document.getElementById("openAddTrainer")?.addEventListener("click", openAddModal);
   document.getElementById("closeTrModal")?.addEventListener("click", () => closeModal(trModal));
@@ -763,7 +1018,77 @@
     if (memMenu && !memMenu.hidden && !e.target.closest("#asMemberWrap")) {
       memMenu.hidden = true;
     }
+    const specDrop = document.getElementById("trSpecDropdown");
+    if (specDrop && !specDrop.hidden && !e.target.closest("#trSpecPicker")) {
+      specDrop.hidden = true;
+      document.getElementById("trSpecSearch")?.setAttribute("aria-expanded", "false");
+    }
   });
+
+  // Searchable Multi-Select Specializations + Availability Days + Training Config listeners
+  document.getElementById("trSpecSearch")?.addEventListener("focus", () => {
+    const drop = document.getElementById("trSpecDropdown");
+    if (drop) { drop.hidden = false; renderSpecPicker(); }
+    document.getElementById("trSpecSearch")?.setAttribute("aria-expanded", "true");
+  });
+  document.getElementById("trSpecSearch")?.addEventListener("input", () => {
+    const drop = document.getElementById("trSpecDropdown");
+    if (drop) drop.hidden = false;
+    renderSpecPicker();
+  });
+  document.getElementById("trSpecDropToggle")?.addEventListener("click", e => {
+    e.stopPropagation();
+    const drop = document.getElementById("trSpecDropdown");
+    if (!drop) return;
+    const next = drop.hidden;
+    drop.hidden = !next;
+    document.getElementById("trSpecSearch")?.setAttribute("aria-expanded", String(next));
+    if (next) renderSpecPicker();
+  });
+  document.getElementById("trSpecDropdown")?.addEventListener("click", e => {
+    const optBtn = e.target.closest("[data-toggle-spec]");
+    if (!optBtn) return;
+    const val = optBtn.dataset.toggleSpec;
+    if (selectedModalSpecs.includes(val)) {
+      selectedModalSpecs = selectedModalSpecs.filter(x => x !== val);
+    } else {
+      selectedModalSpecs = [...selectedModalSpecs, val];
+    }
+    renderSpecPicker();
+  });
+  document.getElementById("trSpecChips")?.addEventListener("click", e => {
+    const rmBtn = e.target.closest("[data-remove-spec]");
+    if (!rmBtn) return;
+    selectedModalSpecs = selectedModalSpecs.filter(x => x !== rmBtn.dataset.removeSpec);
+    renderSpecPicker();
+  });
+  document.getElementById("trAvailDays")?.addEventListener("click", e => {
+    const btn = e.target.closest(".tr-day-pill");
+    if (!btn) return;
+    const on = !btn.classList.contains("is-on");
+    btn.classList.toggle("is-on", on);
+    btn.setAttribute("aria-pressed", String(on));
+    updateAvailSummary();
+  });
+  document.getElementById("trAvailStart")?.addEventListener("input", updateAvailSummary);
+  document.getElementById("trAvailStart")?.addEventListener("change", updateAvailSummary);
+  document.getElementById("trAvailEnd")?.addEventListener("input", updateAvailSummary);
+  document.getElementById("trAvailEnd")?.addEventListener("change", updateAvailSummary);
+  document.getElementById("trBio")?.addEventListener("input", syncBioCount);
+  document.getElementById("trStatusCards")?.addEventListener("click", e => {
+    const card = e.target.closest("[data-tr-status]");
+    if (!card || card.getAttribute("aria-disabled") === "true") return;
+    setModalStatusCard(card.dataset.trStatus, false);
+  });
+  document.getElementById("trStatusCards")?.addEventListener("keydown", e => {
+    if (e.key !== "Enter" && e.key !== " ") return;
+    const card = e.target.closest("[data-tr-status]");
+    if (!card || card.getAttribute("aria-disabled") === "true") return;
+    e.preventDefault();
+    setModalStatusCard(card.dataset.trStatus, false);
+  });
+  document.getElementById("trOffersGroup")?.addEventListener("change", syncTrainingConfigUI);
+  document.getElementById("trOffers1on1")?.addEventListener("change", syncTrainingConfigUI);
   document.getElementById("trViewGrid")?.addEventListener("click", () => {
     viewMode = "grid";
     document.getElementById("trViewGrid")?.classList.add("is-on");
@@ -832,15 +1157,44 @@
     sayModal("");
     const id = document.getElementById("trId").value;
     const saveBtn = document.getElementById("trSave");
+    const rawPhone = document.getElementById("trPhone").value.trim();
+    if (window.ProFitPhone && !window.ProFitPhone.isValid(rawPhone)) {
+      return sayModal("Enter a 10-digit PH mobile number (e.g. 917 123 4567).", true);
+    }
+    const availDays = getModalAvailDays();
+    const availStart = (document.getElementById("trAvailStart")?.value || "").trim();
+    const availEnd = (document.getElementById("trAvailEnd")?.value || "").trim();
+    const offers1on1 = Boolean(document.getElementById("trOffers1on1")?.checked);
+    const offersGroup = Boolean(document.getElementById("trOffersGroup")?.checked);
+    if (!selectedModalSpecs.length) {
+      return sayModal("Select at least one specialization.", true);
+    }
+    if (!availDays.length) {
+      return sayModal("Select at least one available day.", true);
+    }
+    if (!availStart || !availEnd || availStart >= availEnd) {
+      return sayModal("Availability end time must be after start time.", true);
+    }
+    if (!offers1on1 && !offersGroup) {
+      return sayModal("Select at least one training session type (One-on-One or Group Training).", true);
+    }
     const body = {
-      phone: document.getElementById("trPhone").value.trim(),
-      specialization: document.getElementById("trSpec").value.trim(),
-      availability: document.getElementById("trAvail").value.trim(),
+      phone: window.ProFitPhone ? window.ProFitPhone.toStored(rawPhone) : rawPhone,
+      specializations: [...selectedModalSpecs],
+      available_days: availDays,
+      available_start: availStart,
+      available_end: availEnd,
+      offers_one_on_one: offers1on1,
+      offers_group: offersGroup,
       max_members: Number(document.getElementById("trCap").value),
+      session_capacity: offersGroup ? Number(document.getElementById("trSessCap")?.value || 12) : 1,
       bio: document.getElementById("trBio").value.trim(),
     };
     if (!body.max_members || body.max_members < 1) {
-      return sayModal("Maximum members must be at least 1.", true);
+      return sayModal("Maximum roster members must be at least 1.", true);
+    }
+    if (offersGroup && (!body.session_capacity || body.session_capacity < 1)) {
+      return sayModal("Group session capacity must be at least 1.", true);
     }
     if (!id) {
       body.full_name = document.getElementById("trFullName").value.trim();
@@ -1033,11 +1387,17 @@
             </td>
             <td>
               <strong class="tr-sched-name">${esc(s.name)}</strong>
-              <small class="tr-sched-meta">${Number(s.mins) || 60} min · ${Number(s.cap) || 12} spots</small>
+              <small class="tr-sched-meta">${s.session_type === "one_on_one" ? "One-on-One (1)" : `Group (${Number(s.cap) || 12} spots)`} · ${Number(s.mins) || 60} min</small>
             </td>
-            <td><span class="tr-sched-time-pill"><i class="fa-regular fa-clock" aria-hidden="true"></i> ${esc(s.day || "")} · ${esc(s.time || "")}</span></td>
+            <td><span class="tr-sched-time-pill"><i class="fa-regular fa-clock" aria-hidden="true"></i> ${esc(s.date ? `${s.date} · ` : "")}${esc(s.day || "")} · ${esc(s.time || "")}</span></td>
             <td><span class="tr-sched-room">${esc(s.room || "Main Floor")}</span></td>
-            <td class="is-right">
+            <td class="is-right" style="display:flex;align-items:center;justify-content:flex-end;gap:6px">
+              <select class="tr-spec-btn tr-sess-status-sel" data-sess-status="${esc(s.id)}" aria-label="Status for ${esc(s.name)}">
+                <option value="scheduled"${(s.status || "scheduled") === "scheduled" ? " selected" : ""}>Scheduled</option>
+                <option value="delayed"${s.status === "delayed" ? " selected" : ""}>Delayed</option>
+                <option value="completed"${s.status === "completed" ? " selected" : ""}>Completed</option>
+                <option value="cancelled"${s.status === "cancelled" ? " selected" : ""}>Cancelled</option>
+              </select>
               <button type="button" class="tr-sess-del" data-del-sess="${esc(s.id)}" data-sess-name="${esc(s.name)}">
                 <i class="fa-solid fa-trash-can" aria-hidden="true"></i>
                 <span>Remove</span>
@@ -1099,6 +1459,23 @@
     renderSessions();
     document.getElementById("trSessList")?.scrollTo({ top: 0, behavior: "smooth" });
   });
+  document.getElementById("trSessList")?.addEventListener("change", async e => {
+    const sel = e.target.closest("[data-sess-status]");
+    if (!sel) return;
+    const id = sel.dataset.sessStatus;
+    const nextStatus = sel.value;
+    sel.disabled = true;
+    try {
+      await api.patch(`/trainer/schedule/sessions/${id}/`, { status: nextStatus });
+      say(`Session status updated to ${nextStatus}.`);
+      await loadTrainerSessions();
+    } catch (err) {
+      say(err.message || "Could not update session status.", true);
+      await loadTrainerSessions();
+    } finally {
+      sel.disabled = false;
+    }
+  });
   document.getElementById("trSessList")?.addEventListener("click", async e => {
     const btn = e.target.closest("[data-del-sess]");
     if (!btn) return;
@@ -1116,6 +1493,7 @@
     }
   });
 
+  loadStandardOptions();
   loadCandidates();
   refreshAll().then(() => renderSessions());
   loadTrainerSessions();

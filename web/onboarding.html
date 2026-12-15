@@ -1,284 +1,907 @@
 <!DOCTYPE html>
 <html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
-<title>Welcome Setup &middot; ProFit</title>
-  <link rel="icon" type="image/jpeg" href="/logo.jpg">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@600;700;800;900&family=Inter:wght@500;600;700&display=swap">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
-<script src="config.js?v=11"></script><script src="api.js?v=10"></script><script src="auth.js?v=9"></script>
-<link rel="manifest" href="/manifest.webmanifest">
-<meta name="theme-color" content="#0a0e17"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#F7F8FC"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0a0e17"><meta name="color-scheme" content="light dark">
-<link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="ProFit">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
-<style>
-  :root{
-    color-scheme:dark;
-    --bg:#070B18;
-    --card:#111827;
-    --hover:#1b2433;
-    --line:#263246;
-    --text:#f3f4f6;
-    --mut:#a5b1c2;
-    --faint:#758399;
-    --gold:#F5C518;
-    --gold-d:#b8891c;
-    --ink:#1a1407;
-    --ok:#3ddc84;
-    --danger:#ff7b8a;
-    --head:"Figtree","Plus Jakarta Sans","Inter",system-ui,sans-serif;
-  }
-  *,*::before,*::after{box-sizing:border-box}
-  html{scroll-padding-top:env(safe-area-inset-top,0px)}
-  body{
-    margin:0;min-height:100dvh;background:var(--bg);color:var(--text);
-    font-family:"Inter","Segoe UI",system-ui,sans-serif;font-weight:600;
-    padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
-  }
-  h1,.ob-btn,.ob-bubble,.ob-chip,.ob-tile,.ob-edit,.ob-tag,.ob-back,.ob-brand,.ob-role-pill,.ob-steps li{font-family:var(--head)}
-  .ob-layout{min-height:100dvh;display:flex}
-  .ob-side{
-    width:310px;flex:none;border-right:2px solid var(--line);background:var(--card);
-    padding:30px 24px;display:flex;flex-direction:column;gap:16px;
-    position:sticky;top:0;height:100dvh;overflow-y:auto;
-  }
-  .ob-brand{font:900 25px/1 var(--head);display:flex;align-items:center;gap:10px;color:var(--text);text-decoration:none}
-  .ob-brand img{width:34px;height:34px;border-radius:10px;object-fit:cover;border:1px solid var(--line)}
-  .ob-role-pill{
-    align-self:flex-start;background:rgba(232,185,58,.16);color:var(--gold);
-    border-radius:999px;padding:6px 12px;font:800 13px/1 var(--head);
-  }
-  .ob-side p{margin:0;color:var(--mut);font-size:14px;line-height:1.5}
-  .ob-steps{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
-  .ob-steps li{
-    display:flex;align-items:center;gap:12px;padding:9px 10px;border-radius:12px;
-    color:var(--faint);font:800 14.5px/1.2 var(--head);
-  }
-  .ob-steps li b{
-    width:26px;height:26px;border-radius:50%;border:2px solid var(--line);
-    display:grid;place-items:center;font-size:12px;flex:none;
-  }
-  .ob-steps li.is-on{color:var(--text);background:var(--hover)}
-  .ob-steps li.is-on b{border-color:var(--gold);color:var(--gold)}
-  .ob-steps li.is-done{color:var(--mut)}
-  .ob-steps li.is-done b{background:var(--gold);border-color:var(--gold);color:var(--ink)}
 
-  .ob-pane{flex:1;min-width:0;display:flex;flex-direction:column;padding:24px 28px 0}
-  .ob-inner{width:100%;max-width:540px;margin:0 auto;min-height:calc(100dvh - 24px);display:flex;flex-direction:column}
-  .ob-top{display:flex;align-items:center;gap:14px;height:42px}
-  .ob-back{
-    background:none;border:0;color:var(--mut);width:38px;height:38px;border-radius:12px;
-    font-size:22px;cursor:pointer;display:grid;place-items:center;flex:none;
-    transition:background-color .15s ease,color .15s ease;
-  }
-  .ob-back:hover:not(:disabled){background:rgba(255,255,255,.06);color:var(--text)}
-  .ob-back:active:not(:disabled){background:rgba(255,255,255,.11);color:var(--text)}
-  .ob-back:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
-  .ob-back:disabled{opacity:.48;cursor:not-allowed;pointer-events:none}
-  .ob-back[hidden]{visibility:hidden;display:grid}
-  .ob-bar{flex:1;height:16px;border-radius:999px;background:var(--hover);overflow:hidden}
-  .ob-fill{
-    height:100%;width:12%;border-radius:999px;background:var(--gold);position:relative;
-    transition:width .25s ease;
-  }
-  .ob-fill::after{
-    content:"";position:absolute;left:10px;right:10px;top:4px;height:4px;
-    border-radius:9px;background:rgba(255,255,255,.38);
-  }
-  .ob-mascot{display:flex;align-items:center;gap:14px;margin:20px 0 18px}
-  .ob-mascot svg{flex:none;width:82px;height:auto}
-  .ob-bubble{
-    position:relative;border:2px solid var(--line);border-radius:18px;
-    padding:13px 16px;font-size:17.5px;line-height:1.32;font-weight:800;background:var(--bg);
-  }
-  .ob-bubble::before{
-    content:"";position:absolute;left:-9px;top:50%;width:14px;height:14px;
-    background:var(--bg);border-left:2px solid var(--line);border-bottom:2px solid var(--line);
-    transform:translateY(-50%) rotate(45deg);
-  }
-  .ob-main{flex:1;padding-bottom:12px}
-  .ob-main h1{font-size:25px;margin:0 0 6px;font-weight:900;line-height:1.2}
-  .ob-sub{color:var(--mut);margin:0 0 16px;font-size:15px;line-height:1.45}
-  .ob-grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-  .ob-grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
-  .ob-tile{
-    background:var(--card);border:2px solid var(--line);box-shadow:none;
-    border-radius:18px;padding:13px 10px;color:var(--text);font-weight:800;font-size:15px;
-    cursor:pointer;text-align:center;transition:background-color .15s ease,border-color .15s ease;
-    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
-  }
-  .ob-tile:hover:not(.is-sel):not(:disabled){background:rgba(232,185,58,.10)}
-  .ob-tile:active:not(:disabled){background:rgba(255,255,255,.11);transform:none;box-shadow:none}
-  .ob-tile:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
-  .ob-tile.is-sel{border-color:var(--gold);background:var(--gold);color:#0B1530;box-shadow:none}
-  .ob-tile.is-sel .ob-ico{color:#0B1530}
-  .ob-tile.is-sel:active{background:#8A6A00;border-color:#8A6A00}
-  .ob-tile .ob-ico{font-size:24px;color:var(--gold)}
-  .ob-tile.ob-av{padding:14px 8px 11px}
-  .ob-tile.ob-av img{width:84px;height:84px;border-radius:50%;display:block;border:2px solid rgba(255,255,255,.12)}
-  .ob-lbl{font-size:14px;color:var(--mut);margin:18px 0 10px;font-weight:800}
-  .ob-row{display:flex;flex-wrap:wrap;gap:10px}
-  .ob-chip{
-    border:2px solid var(--line);box-shadow:none;background:var(--card);
-    color:var(--text);border-radius:999px;padding:10px 16px;font-weight:800;font-size:15px;cursor:pointer;
-    transition:background-color .15s ease,border-color .15s ease,color .15s ease;
-  }
-  .ob-chip:hover:not(.is-sel):not(:disabled){background:rgba(232,185,58,.12)}
-  .ob-chip:active:not(.is-sel):not(:disabled){background:rgba(255,255,255,.11)}
-  .ob-chip:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
-  .ob-chip.is-sel{border-color:var(--gold);background:var(--gold);color:#0B1530;box-shadow:none}
-  .ob-chip.is-sel:active:not(:disabled){background:#8A6A00;border-color:#8A6A00}
-  .ob-field{margin-bottom:14px}
-  .ob-field label{display:block;font-size:14px;color:var(--mut);margin-bottom:6px;font-weight:800}
-  .ob-field input,.ob-field textarea{
-    width:100%;background:var(--card);border:2px solid var(--line);border-radius:16px;
-    padding:14px 16px;color:var(--text);font:600 16px/1.4 "Inter",system-ui,sans-serif;outline:none;
-  }
-  .ob-field input:focus,.ob-field textarea:focus{border-color:var(--gold)}
-  .ob-field input.is-invalid,.ob-field textarea.is-invalid{border-color:var(--danger)}
-  .ob-field textarea{resize:vertical;min-height:92px}
-  .ob-hint{font-size:13px;color:var(--gold);margin:0 0 8px;display:inline-flex;align-items:center;gap:6px}
-  .ob-err{font-size:13px;color:var(--danger);min-height:18px;margin-top:5px;display:block}
-  .ob-trial{
-    background:var(--card);border:2px dashed var(--gold);border-radius:18px;
-    padding:16px 18px;text-align:left;line-height:1.55;font-size:15px;color:var(--mut);
-  }
-  .ob-trial b{color:var(--text)}
-  .ob-rev{
-    display:flex;align-items:center;gap:14px;background:var(--card);
-    border:2px solid var(--line);border-radius:18px;padding:13px 14px;margin-bottom:11px;
-  }
-  .ob-rev-ic{
-    flex:none;width:46px;height:46px;border-radius:50%;background:var(--hover);
-    display:grid;place-items:center;font-size:18px;color:var(--gold);overflow:hidden;
-  }
-  .ob-rev-ic img{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}
-  .ob-rev-copy{flex:1;min-width:0}
-  .ob-rev-copy small{color:var(--mut);font-weight:800;display:block;margin-bottom:2px;font-size:12.5px}
-  .ob-rev-copy b{font-weight:800;font-size:15px;line-height:1.35;display:block;overflow-wrap:anywhere}
-  .ob-edit{
-    background:none;border:2px solid var(--line);color:var(--gold);border-radius:12px;
-    padding:7px 13px;font-weight:800;cursor:pointer;flex:none;
-    transition:background-color .15s ease;
-  }
-  .ob-edit:hover:not(:disabled){background:rgba(255,255,255,.06)}
-  .ob-edit:active:not(:disabled){background:rgba(255,255,255,.11)}
-  .ob-edit:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
-  .ob-big{text-align:center;padding:8px 0}
-  .ob-big img{width:112px;height:112px;border-radius:50%;border:2px solid var(--line);display:block;margin:0 auto}
-  .ob-tag{
-    display:inline-flex;align-items:center;gap:6px;background:rgba(61,220,132,.16);
-    color:var(--ok);padding:8px 14px;border-radius:999px;font-weight:900;margin:10px 0 16px;font-size:14px;
-  }
-  .ob-foot{
-    display:flex;gap:12px;position:sticky;bottom:0;
-    padding:16px 0 22px;background:linear-gradient(transparent,var(--bg) 28%);
-  }
-  .ob-btn{
-    flex:1;border:0;border-radius:18px;padding:16px;font-weight:900;font-size:15.5px;
-    letter-spacing:.05em;text-transform:uppercase;cursor:pointer;text-decoration:none;
-    background:var(--gold);color:#0B1530;box-shadow:none;
-    transition:background-color .15s ease,opacity .15s ease;display:inline-flex;align-items:center;justify-content:center;gap:8px;
-  }
-  .ob-btn:hover:not(.is-ghost):not(:disabled){background:#FAD03C;transform:none;box-shadow:none}
-  .ob-btn:active:not(.is-ghost):not(:disabled){background:#8A6A00;color:#0B1530;transform:none;box-shadow:none}
-  .ob-btn:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
-  .ob-btn.is-ghost{
-    flex:0 0 auto;padding:16px 22px;background:transparent;color:var(--mut);
-    border:2px solid var(--line);box-shadow:none;
-  }
-  .ob-btn.is-ghost:hover:not(:disabled){background:rgba(255,255,255,.06);color:var(--text)}
-  .ob-btn.is-ghost:active:not(:disabled){background:rgba(255,255,255,.11)}
-  .ob-btn:disabled{opacity:.48;cursor:not-allowed;pointer-events:none;box-shadow:none;transform:none}
-  .ob-global-err{color:var(--danger);font-size:14px;margin:0 0 8px;min-height:18px}
-  .ob-chk{
-    display:flex;gap:12px;align-items:flex-start;color:var(--mut);font-size:14.5px;
-    line-height:1.45;margin:18px 0 4px;cursor:pointer;
-  }
-  .ob-chk input{accent-color:var(--gold);width:20px;height:20px;margin:2px 0 0;flex:none}
-  .ob-lock{
-    background:var(--card);border:2px solid var(--line);border-radius:18px;
-    padding:16px 18px;display:grid;gap:10px;margin-bottom:14px;
-  }
-  .ob-lock div{display:flex;justify-content:space-between;gap:12px;font-size:14.5px}
-  .ob-lock span{color:var(--faint)}
-  .ob-lock b{color:var(--text);text-align:right;overflow-wrap:anywhere}
-  .ob-pop{animation:obPop .4s cubic-bezier(.3,1.5,.5,1)}
-  @keyframes obPop{from{transform:scale(.82);opacity:0}to{transform:none;opacity:1}}
-  @media (max-width:860px){
-    .ob-side{display:none}
-    .ob-pane{padding:14px 16px 0}
-    .ob-inner{min-height:calc(100dvh - 14px)}
-  }
-  @media (max-width:520px){
-    .ob-grid3.ob-av-grid{grid-template-columns:repeat(2,1fr)}
-    .ob-mascot svg{width:68px}
-    .ob-bubble{font-size:16px}
-  }
-  @media (max-width:390px){
-    .ob-pane{padding:12px 12px 0}
-    .ob-grid2{gap:8px}
-    .ob-mascot{gap:10px}
-    .ob-mascot svg{width:56px}
-    .ob-bubble{font-size:15px;padding:11px 13px}
-    .ob-btn,.ob-btn.is-ghost{padding:13px 12px;font-size:13.5px}
-  }
-  html{-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
-  button,a{touch-action:manipulation}
-  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-</style>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport"
+    content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <title>Welcome Setup &middot; ProFit</title>
+  <link rel="icon" type="image/jpeg" href="/logo.jpg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet"
+    href="https://fonts.googleapis.com/css2?family=Figtree:wght@600;700;800;900&family=Inter:wght@500;600;700&display=swap">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+  <script src="config.js?v=11"></script>
+  <script src="api.js?v=12"></script>
+  <script src="auth.js?v=9"></script>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="theme-color" content="#0a0e17">
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F7F8FC">
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0a0e17">
+  <meta name="color-scheme" content="light dark">
+  <link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="ProFit">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #070B18;
+      --card: #111827;
+      --hover: #1b2433;
+      --line: #263246;
+      --text: #f3f4f6;
+      --mut: #a5b1c2;
+      --faint: #758399;
+      --gold: #F5C518;
+      --gold-d: #b8891c;
+      --ink: #1a1407;
+      --ok: #3ddc84;
+      --danger: #ff7b8a;
+      --head: "Figtree", "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box
+    }
+
+    html {
+      scroll-padding-top: env(safe-area-inset-top, 0px)
+    }
+
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Inter", "Segoe UI", system-ui, sans-serif;
+      font-weight: 600;
+      padding-top: env(safe-area-inset-top, 0px);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    h1,
+    .ob-btn,
+    .ob-bubble,
+    .ob-chip,
+    .ob-tile,
+    .ob-edit,
+    .ob-tag,
+    .ob-back,
+    .ob-brand,
+    .ob-role-pill,
+    .ob-steps li {
+      font-family: var(--head)
+    }
+
+    .ob-layout {
+      min-height: 100dvh;
+      display: flex
+    }
+
+    .ob-side {
+      width: 310px;
+      flex: none;
+      border-right: 2px solid var(--line);
+      background: var(--card);
+      padding: 30px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      position: sticky;
+      top: 0;
+      height: 100dvh;
+      overflow-y: auto;
+    }
+
+    .ob-brand {
+      font: 900 25px/1 var(--head);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--text);
+      text-decoration: none
+    }
+
+    .ob-brand img {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      object-fit: cover;
+      border: 1px solid var(--line)
+    }
+
+    .ob-role-pill {
+      align-self: flex-start;
+      background: rgba(232, 185, 58, .16);
+      color: var(--gold);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font: 800 13px/1 var(--head);
+    }
+
+    .ob-side p {
+      margin: 0;
+      color: var(--mut);
+      font-size: 14px;
+      line-height: 1.5
+    }
+
+    .ob-steps {
+      list-style: none;
+      margin: 6px 0 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px
+    }
+
+    .ob-steps li {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 9px 10px;
+      border-radius: 12px;
+      color: var(--faint);
+      font: 800 14.5px/1.2 var(--head);
+    }
+
+    .ob-steps li b {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      border: 2px solid var(--line);
+      display: grid;
+      place-items: center;
+      font-size: 12px;
+      flex: none;
+    }
+
+    .ob-steps li.is-on {
+      color: var(--text);
+      background: var(--hover)
+    }
+
+    .ob-steps li.is-on b {
+      border-color: var(--gold);
+      color: var(--gold)
+    }
+
+    .ob-steps li.is-done {
+      color: var(--mut)
+    }
+
+    .ob-steps li.is-done b {
+      background: var(--gold);
+      border-color: var(--gold);
+      color: var(--ink)
+    }
+
+    .ob-pane {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      padding: 24px 28px 0
+    }
+
+    .ob-inner {
+      width: 100%;
+      max-width: 540px;
+      margin: 0 auto;
+      min-height: calc(100dvh - 24px);
+      display: flex;
+      flex-direction: column
+    }
+
+    .ob-top {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      height: 42px
+    }
+
+    .ob-back {
+      background: none;
+      border: 0;
+      color: var(--mut);
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      font-size: 22px;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      flex: none;
+      transition: background-color .15s ease, color .15s ease;
+    }
+
+    .ob-back:hover:not(:disabled) {
+      background: rgba(255, 255, 255, .06);
+      color: var(--text)
+    }
+
+    .ob-back:active:not(:disabled) {
+      background: rgba(255, 255, 255, .11);
+      color: var(--text)
+    }
+
+    .ob-back:focus-visible {
+      outline: 2px solid var(--gold);
+      outline-offset: 2px
+    }
+
+    .ob-back:disabled {
+      opacity: .48;
+      cursor: not-allowed;
+      pointer-events: none
+    }
+
+    .ob-back[hidden] {
+      visibility: hidden;
+      display: grid
+    }
+
+    .ob-bar {
+      flex: 1;
+      height: 16px;
+      border-radius: 999px;
+      background: var(--hover);
+      overflow: hidden
+    }
+
+    .ob-fill {
+      height: 100%;
+      width: 12%;
+      border-radius: 999px;
+      background: var(--gold);
+      position: relative;
+      transition: width .25s ease;
+    }
+
+    .ob-fill::after {
+      content: "";
+      position: absolute;
+      left: 10px;
+      right: 10px;
+      top: 4px;
+      height: 4px;
+      border-radius: 9px;
+      background: rgba(255, 255, 255, .38);
+    }
+
+    .ob-mascot {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin: 20px 0 18px
+    }
+
+    .ob-mascot svg {
+      flex: none;
+      width: 82px;
+      height: auto
+    }
+
+    .ob-bubble {
+      position: relative;
+      border: 2px solid var(--line);
+      border-radius: 18px;
+      padding: 13px 16px;
+      font-size: 17.5px;
+      line-height: 1.32;
+      font-weight: 800;
+      background: var(--bg);
+    }
+
+    .ob-bubble::before {
+      content: "";
+      position: absolute;
+      left: -9px;
+      top: 50%;
+      width: 14px;
+      height: 14px;
+      background: var(--bg);
+      border-left: 2px solid var(--line);
+      border-bottom: 2px solid var(--line);
+      transform: translateY(-50%) rotate(45deg);
+    }
+
+    .ob-main {
+      flex: 1;
+      padding-bottom: 12px
+    }
+
+    .ob-main h1 {
+      font-size: 25px;
+      margin: 0 0 6px;
+      font-weight: 900;
+      line-height: 1.2
+    }
+
+    .ob-sub {
+      color: var(--mut);
+      margin: 0 0 16px;
+      font-size: 15px;
+      line-height: 1.45
+    }
+
+    .ob-grid2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px
+    }
+
+    .ob-grid3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px
+    }
+
+    .ob-tile {
+      background: var(--card);
+      border: 2px solid var(--line);
+      box-shadow: none;
+      border-radius: 18px;
+      padding: 13px 10px;
+      color: var(--text);
+      font-weight: 800;
+      font-size: 15px;
+      cursor: pointer;
+      text-align: center;
+      transition: background-color .15s ease, border-color .15s ease;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .ob-tile:hover:not(.is-sel):not(:disabled) {
+      background: rgba(232, 185, 58, .10)
+    }
+
+    .ob-tile:active:not(:disabled) {
+      background: rgba(255, 255, 255, .11);
+      transform: none;
+      box-shadow: none
+    }
+
+    .ob-tile:focus-visible {
+      outline: 2px solid var(--gold);
+      outline-offset: 2px
+    }
+
+    .ob-tile.is-sel {
+      border-color: var(--gold);
+      background: var(--gold);
+      color: #0B1530;
+      box-shadow: none
+    }
+
+    .ob-tile.is-sel .ob-ico {
+      color: #0B1530
+    }
+
+    .ob-tile.is-sel:active {
+      background: #8A6A00;
+      border-color: #8A6A00
+    }
+
+    .ob-tile .ob-ico {
+      font-size: 24px;
+      color: var(--gold)
+    }
+
+    .ob-tile.ob-av {
+      padding: 14px 8px 11px
+    }
+
+    .ob-tile.ob-av img {
+      width: 84px;
+      height: 84px;
+      border-radius: 50%;
+      display: block;
+      border: 2px solid rgba(255, 255, 255, .12)
+    }
+
+    .ob-lbl {
+      font-size: 14px;
+      color: var(--mut);
+      margin: 18px 0 10px;
+      font-weight: 800
+    }
+
+    .ob-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px
+    }
+
+    .ob-chip {
+      border: 2px solid var(--line);
+      box-shadow: none;
+      background: var(--card);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 10px 16px;
+      font-weight: 800;
+      font-size: 15px;
+      cursor: pointer;
+      transition: background-color .15s ease, border-color .15s ease, color .15s ease;
+    }
+
+    .ob-chip:hover:not(.is-sel):not(:disabled) {
+      background: rgba(232, 185, 58, .12)
+    }
+
+    .ob-chip:active:not(.is-sel):not(:disabled) {
+      background: rgba(255, 255, 255, .11)
+    }
+
+    .ob-chip:focus-visible {
+      outline: 2px solid var(--gold);
+      outline-offset: 2px
+    }
+
+    .ob-chip.is-sel {
+      border-color: var(--gold);
+      background: var(--gold);
+      color: #0B1530;
+      box-shadow: none
+    }
+
+    .ob-chip.is-sel:active:not(:disabled) {
+      background: #8A6A00;
+      border-color: #8A6A00
+    }
+
+    .ob-field {
+      margin-bottom: 14px
+    }
+
+    .ob-field label {
+      display: block;
+      font-size: 14px;
+      color: var(--mut);
+      margin-bottom: 6px;
+      font-weight: 800
+    }
+
+    .ob-field input,
+    .ob-field textarea {
+      width: 100%;
+      background: var(--card);
+      border: 2px solid var(--line);
+      border-radius: 16px;
+      padding: 14px 16px;
+      color: var(--text);
+      font: 600 16px/1.4 "Inter", system-ui, sans-serif;
+      outline: none;
+    }
+
+    .ob-field input:focus,
+    .ob-field textarea:focus {
+      border-color: var(--gold)
+    }
+
+    .ob-field input.is-invalid,
+    .ob-field textarea.is-invalid {
+      border-color: var(--danger)
+    }
+
+    .ob-field textarea {
+      resize: vertical;
+      min-height: 92px
+    }
+
+    .ob-hint {
+      font-size: 13px;
+      color: var(--gold);
+      margin: 0 0 8px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px
+    }
+
+    .ob-err {
+      font-size: 13px;
+      color: var(--danger);
+      min-height: 18px;
+      margin-top: 5px;
+      display: block
+    }
+
+    .ob-trial {
+      background: var(--card);
+      border: 2px dashed var(--gold);
+      border-radius: 18px;
+      padding: 16px 18px;
+      text-align: left;
+      line-height: 1.55;
+      font-size: 15px;
+      color: var(--mut);
+    }
+
+    .ob-trial b {
+      color: var(--text)
+    }
+
+    .ob-rev {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      background: var(--card);
+      border: 2px solid var(--line);
+      border-radius: 18px;
+      padding: 13px 14px;
+      margin-bottom: 11px;
+    }
+
+    .ob-rev-ic {
+      flex: none;
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      background: var(--hover);
+      display: grid;
+      place-items: center;
+      font-size: 18px;
+      color: var(--gold);
+      overflow: hidden;
+    }
+
+    .ob-rev-ic img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 50%;
+      display: block
+    }
+
+    .ob-rev-copy {
+      flex: 1;
+      min-width: 0
+    }
+
+    .ob-rev-copy small {
+      color: var(--mut);
+      font-weight: 800;
+      display: block;
+      margin-bottom: 2px;
+      font-size: 12.5px
+    }
+
+    .ob-rev-copy b {
+      font-weight: 800;
+      font-size: 15px;
+      line-height: 1.35;
+      display: block;
+      overflow-wrap: anywhere
+    }
+
+    .ob-edit {
+      background: none;
+      border: 2px solid var(--line);
+      color: var(--gold);
+      border-radius: 12px;
+      padding: 7px 13px;
+      font-weight: 800;
+      cursor: pointer;
+      flex: none;
+      transition: background-color .15s ease;
+    }
+
+    .ob-edit:hover:not(:disabled) {
+      background: rgba(255, 255, 255, .06)
+    }
+
+    .ob-edit:active:not(:disabled) {
+      background: rgba(255, 255, 255, .11)
+    }
+
+    .ob-edit:focus-visible {
+      outline: 2px solid var(--gold);
+      outline-offset: 2px
+    }
+
+    .ob-big {
+      text-align: center;
+      padding: 8px 0
+    }
+
+    .ob-big img {
+      width: 112px;
+      height: 112px;
+      border-radius: 50%;
+      border: 2px solid var(--line);
+      display: block;
+      margin: 0 auto
+    }
+
+    .ob-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(61, 220, 132, .16);
+      color: var(--ok);
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-weight: 900;
+      margin: 10px 0 16px;
+      font-size: 14px;
+    }
+
+    .ob-foot {
+      display: flex;
+      gap: 12px;
+      position: sticky;
+      bottom: 0;
+      padding: 16px 0 22px;
+      background: linear-gradient(transparent, var(--bg) 28%);
+    }
+
+    .ob-btn {
+      flex: 1;
+      border: 0;
+      border-radius: 18px;
+      padding: 16px;
+      font-weight: 900;
+      font-size: 15.5px;
+      letter-spacing: .05em;
+      text-transform: uppercase;
+      cursor: pointer;
+      text-decoration: none;
+      background: var(--gold);
+      color: #0B1530;
+      box-shadow: none;
+      transition: background-color .15s ease, opacity .15s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .ob-btn:hover:not(.is-ghost):not(:disabled) {
+      background: #FAD03C;
+      transform: none;
+      box-shadow: none
+    }
+
+    .ob-btn:active:not(.is-ghost):not(:disabled) {
+      background: #8A6A00;
+      color: #0B1530;
+      transform: none;
+      box-shadow: none
+    }
+
+    .ob-btn:focus-visible {
+      outline: 2px solid var(--gold);
+      outline-offset: 2px
+    }
+
+    .ob-btn.is-ghost {
+      flex: 0 0 auto;
+      padding: 16px 22px;
+      background: transparent;
+      color: var(--mut);
+      border: 2px solid var(--line);
+      box-shadow: none;
+    }
+
+    .ob-btn.is-ghost:hover:not(:disabled) {
+      background: rgba(255, 255, 255, .06);
+      color: var(--text)
+    }
+
+    .ob-btn.is-ghost:active:not(:disabled) {
+      background: rgba(255, 255, 255, .11)
+    }
+
+    .ob-btn:disabled {
+      opacity: .48;
+      cursor: not-allowed;
+      pointer-events: none;
+      box-shadow: none;
+      transform: none
+    }
+
+    .ob-global-err {
+      color: var(--danger);
+      font-size: 14px;
+      margin: 0 0 8px;
+      min-height: 18px
+    }
+
+    .ob-chk {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      color: var(--mut);
+      font-size: 14.5px;
+      line-height: 1.45;
+      margin: 18px 0 4px;
+      cursor: pointer;
+    }
+
+    .ob-chk input {
+      accent-color: var(--gold);
+      width: 20px;
+      height: 20px;
+      margin: 2px 0 0;
+      flex: none
+    }
+
+    .ob-lock {
+      background: var(--card);
+      border: 2px solid var(--line);
+      border-radius: 18px;
+      padding: 16px 18px;
+      display: grid;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .ob-lock div {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 14.5px
+    }
+
+    .ob-lock span {
+      color: var(--faint)
+    }
+
+    .ob-lock b {
+      color: var(--text);
+      text-align: right;
+      overflow-wrap: anywhere
+    }
+
+    .ob-pop {
+      animation: obPop .4s cubic-bezier(.3, 1.5, .5, 1)
+    }
+
+    @keyframes obPop {
+      from {
+        transform: scale(.82);
+        opacity: 0
+      }
+
+      to {
+        transform: none;
+        opacity: 1
+      }
+    }
+
+    @media (max-width:860px) {
+      .ob-side {
+        display: none
+      }
+
+      .ob-pane {
+        padding: 14px 16px 0
+      }
+
+      .ob-inner {
+        min-height: calc(100dvh - 14px)
+      }
+    }
+
+    @media (max-width:520px) {
+      .ob-grid3.ob-av-grid {
+        grid-template-columns: repeat(2, 1fr)
+      }
+
+      .ob-mascot svg {
+        width: 68px
+      }
+
+      .ob-bubble {
+        font-size: 16px
+      }
+    }
+
+    @media (max-width:390px) {
+      .ob-pane {
+        padding: 12px 12px 0
+      }
+
+      .ob-grid2 {
+        gap: 8px
+      }
+
+      .ob-mascot {
+        gap: 10px
+      }
+
+      .ob-mascot svg {
+        width: 56px
+      }
+
+      .ob-bubble {
+        font-size: 15px;
+        padding: 11px 13px
+      }
+
+      .ob-btn,
+      .ob-btn.is-ghost {
+        padding: 13px 12px;
+        font-size: 13.5px
+      }
+    }
+
+    html {
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior: none
+    }
+
+    button,
+    a {
+      touch-action: manipulation
+    }
+
+    @media (prefers-reduced-motion:reduce) {
+      * {
+        animation: none !important;
+        transition: none !important
+      }
+    }
+  </style>
   <link rel="stylesheet" href="/mobile.css?v=52">
 </head>
+
 <body>
-<div class="ob-layout">
-  <aside class="ob-side" aria-label="Onboarding steps">
-    <a class="ob-brand" href="/onboarding">
-      <img src="logo.jpg" alt="ProFit" id="obBrandLogo">
-      <span>ProFit</span>
-    </a>
-    <span class="ob-role-pill" id="obRolePill">New member</span>
-    <p id="obSideIntro">Your gym. One platform. Let's set up your member profile in a few quick steps.</p>
-    <ol class="ob-steps" id="obStepList"></ol>
-  </aside>
+  <div class="ob-layout">
+    <aside class="ob-side" aria-label="Onboarding steps">
+      <a class="ob-brand" href="/onboarding">
+        <img src="logo.jpg" alt="ProFit" id="obBrandLogo">
+        <span>ProFit</span>
+      </a>
+      <span class="ob-role-pill" id="obRolePill">New member</span>
+      <p id="obSideIntro">Your gym. One platform. Let's set up your member profile in a few quick steps.</p>
+      <ol class="ob-steps" id="obStepList"></ol>
+    </aside>
 
-  <div class="ob-pane" id="obPane">
-    <div class="ob-inner">
-      <div class="ob-top">
-        <button type="button" class="ob-back" id="obBackBtn" aria-label="Back" hidden>&larr;</button>
-        <div class="ob-bar" role="progressbar" aria-valuemin="1" aria-valuemax="8" aria-valuenow="1" id="obProgBar">
-          <div class="ob-fill" id="obProgFill"></div>
+    <div class="ob-pane" id="obPane">
+      <div class="ob-inner">
+        <div class="ob-top">
+          <button type="button" class="ob-back" id="obBackBtn" aria-label="Back" hidden>&larr;</button>
+          <div class="ob-bar" role="progressbar" aria-valuemin="1" aria-valuemax="8" aria-valuenow="1" id="obProgBar">
+            <div class="ob-fill" id="obProgFill"></div>
+          </div>
         </div>
-      </div>
 
-      <div class="ob-mascot" id="obMascotRow">
-        <svg viewBox="0 0 120 130" aria-hidden="true">
-          <ellipse cx="60" cy="122" rx="38" ry="6" fill="#151b24"/>
-          <path d="M38 40q0-30 22-30t22 30" fill="none" stroke="#b8891c" stroke-width="10" stroke-linecap="round"/>
-          <circle cx="60" cy="78" r="42" fill="#F5C518"/>
-          <path d="M30 56q30-14 60 0" stroke="#3ddc84" stroke-width="9" fill="none" stroke-linecap="round"/>
-          <ellipse cx="45" cy="76" rx="11" ry="13" fill="#fff"/>
-          <ellipse cx="75" cy="76" rx="11" ry="13" fill="#fff"/>
-          <circle cx="47" cy="78" r="6" fill="#1a1407"/>
-          <circle cx="77" cy="78" r="6" fill="#1a1407"/>
-          <circle cx="49" cy="75" r="2" fill="#fff"/>
-          <circle cx="79" cy="75" r="2" fill="#fff"/>
-          <path d="M50 98q10 8 20 0" stroke="#1a1407" stroke-width="4" fill="none" stroke-linecap="round"/>
-          <path d="M20 70q-14 8-8 22" stroke="#b8891c" stroke-width="8" fill="none" stroke-linecap="round"/>
-        </svg>
-        <div class="ob-bubble" id="obBubble">Hi, I'm Kettle! Let's set up your profile.</div>
-      </div>
+        <div class="ob-mascot" id="obMascotRow">
+          <svg viewBox="0 0 120 130" aria-hidden="true">
+            <ellipse cx="60" cy="122" rx="38" ry="6" fill="#151b24" />
+            <path d="M38 40q0-30 22-30t22 30" fill="none" stroke="#b8891c" stroke-width="10" stroke-linecap="round" />
+            <circle cx="60" cy="78" r="42" fill="#F5C518" />
+            <path d="M30 56q30-14 60 0" stroke="#3ddc84" stroke-width="9" fill="none" stroke-linecap="round" />
+            <ellipse cx="45" cy="76" rx="11" ry="13" fill="#fff" />
+            <ellipse cx="75" cy="76" rx="11" ry="13" fill="#fff" />
+            <circle cx="47" cy="78" r="6" fill="#1a1407" />
+            <circle cx="77" cy="78" r="6" fill="#1a1407" />
+            <circle cx="49" cy="75" r="2" fill="#fff" />
+            <circle cx="79" cy="75" r="2" fill="#fff" />
+            <path d="M50 98q10 8 20 0" stroke="#1a1407" stroke-width="4" fill="none" stroke-linecap="round" />
+            <path d="M20 70q-14 8-8 22" stroke="#b8891c" stroke-width="8" fill="none" stroke-linecap="round" />
+          </svg>
+          <div class="ob-bubble" id="obBubble">Hi, I'm Kettle! Let's set up your profile.</div>
+        </div>
 
-      <main class="ob-main" id="obMain" aria-live="polite"></main>
-      <p class="ob-global-err" id="obGlobalErr" role="alert"></p>
-      <div class="ob-foot" id="obFoot"></div>
+        <main class="ob-main" id="obMain" aria-live="polite"></main>
+        <p class="ob-global-err" id="obGlobalErr" role="alert"></p>
+        <div class="ob-foot" id="obFoot"></div>
+      </div>
     </div>
   </div>
-</div>
 
-<script src="onboarding.js?v=3" defer></script>
+  <script src="onboarding.js?v=4" defer></script>
 </body>
+
 </html>

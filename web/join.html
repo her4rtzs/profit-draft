@@ -30,7 +30,7 @@
     rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"
     crossorigin="anonymous">
-  <script src="api.js?v=10"></script>
+  <script src="api.js?v=12"></script>
   <style>
     :root {
       --gold: #F5C518;
@@ -1801,6 +1801,12 @@
             <small class="jn-f-err" id="nameErr"></small>
           </div>
 
+          <div class="jn-field">
+            <label class="jn-lbl" for="username">Username</label>
+            <input class="jn-input" id="username" required autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="next" maxlength="30" placeholder="e.g. juan.delacruz">
+            <small class="jn-f-err" id="usernameErr"></small>
+          </div>
+
           <div class="jn-row">
             <div class="jn-field">
               <label class="jn-lbl" for="email">Email</label>
@@ -2041,6 +2047,7 @@
 
       function isFormValid(showErrors) {
         const name = $("name").value.trim();
+        const username = ($("username")?.value || "").trim().toLowerCase();
         const email = $("email").value.trim();
         const phoneDigits = phoneEl.value.replace(/\D/g, "");
         const pw = pwEl.value;
@@ -2050,6 +2057,9 @@
         const nameParts = name.split(/\s+/).filter(Boolean);
         const hasFirstLast = nameParts.length >= 2 && /[A-Za-z]/.test(nameParts[0]) && /[A-Za-z]/.test(nameParts[nameParts.length - 1]);
         const eName = !hasFirstLast ? "Enter your first and last name." : "";
+        const eUsername = !username
+          ? "Enter a username."
+          : (!/^[a-z0-9._]{3,30}$/.test(username) ? "Use 3 to 30 letters, numbers, dot, or underscore." : "");
         const eEmail = window.ProFitAPI?.validateRealEmail
           ? window.ProFitAPI.validateRealEmail(email)
           : (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) ? "Enter a valid email address." : "");
@@ -2059,11 +2069,13 @@
 
         if (showErrors) {
           $("nameErr").textContent = eName;
+          $("usernameErr").textContent = eUsername;
           $("emailErr").textContent = eEmail;
           $("phoneErr").textContent = ePhone;
           $("pwErr").textContent = ePw;
           $("pw2Err").textContent = ePw2;
           $("name").classList.toggle("is-invalid", !!eName);
+          $("username").classList.toggle("is-invalid", !!eUsername);
           $("email").classList.toggle("is-invalid", !!eEmail);
           phoneEl.classList.toggle("is-invalid", !!ePhone);
           phoneEl.closest(".jn-phone-wrap")?.classList.toggle("is-invalid", !!ePhone);
@@ -2071,7 +2083,7 @@
           pw2El.classList.toggle("is-invalid", !!ePw2);
         }
 
-        return !eName && !eEmail && !ePhone && !ePw && !ePw2 && termsOk;
+        return !eName && !eUsername && !eEmail && !ePhone && !ePw && !ePw2 && termsOk;
       }
 
       function updateFormState(showErrors) {
@@ -2079,7 +2091,7 @@
         $("go").disabled = !isFormValid(!!showErrors);
       }
 
-      ["name", "email", "pw", "pw2"].forEach(id => {
+      ["name", "username", "email", "pw", "pw2"].forEach(id => {
         const el = $(id);
         el.addEventListener("input", () => updateFormState(false));
         el.addEventListener("blur", () => {
@@ -2117,6 +2129,7 @@
         const body = {
           name: $("name").value.trim(),
           email: $("email").value.trim(),
+          username: ($("username")?.value || "").trim(),
           phone: "0" + digits,
           password: pwEl.value
         };

@@ -6975,3 +6975,206 @@ body.member-home #scheduleRoot > *:first-child {
     -webkit-overflow-scrolling: touch;
   }
 }
+
+
+/* Member Overview — Health & Goals Card */
+body.member-home .mb-bento-health-goals .mb-hg-link {
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  color: #e8b93a;
+}
+
+body.member-home .mb-hg-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+body.member-home .mb-hg-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+body.member-home .mb-hg-stat {
+  background: rgba(255, 255, 255, .03);
+  border: 1px solid rgba(255, 255, 255, .07);
+  border-radius: 12px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+body.member-home .mb-hg-stat span {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  color: #8e9bb2;
+}
+
+body.member-home .mb-hg-stat strong {
+  font-size: 16px;
+  font-weight: 800;
+  color: #f8fafc;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+body.member-home .mb-hg-stat small {
+  font-size: 11.5px;
+  color: #94a3b8;
+}
+
+body.member-home .mb-hg-bar-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 2px;
+}
+
+body.member-home .mb-hg-goals-col {
+  background: rgba(255, 255, 255, .03);
+  border: 1px solid rgba(255, 255, 255, .07);
+  border-radius: 12px;
+  padding: 12px 14px;
+}
+
+body.member-home .mb-hg-goals-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+body.member-home .mb-hg-goals-head span {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  color: #8e9bb2;
+}
+
+body.member-home .mb-hg-goals-head small {
+  font-size: 11.5px;
+  color: #94a3b8;
+}
+
+body.member-home .mb-hg-goal-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+
+body.member-home .mb-hg-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 13px;
+  color: #e2e8f0;
+}
+
+body.member-home .mb-hg-item label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  min-width: 0;
+}
+
+body.member-home .mb-hg-item label span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+body.member-home .mb-hg-item.is-done label span {
+  text-decoration: line-through;
+  opacity: .55;
+}
+
+body.member-home .mb-hg-item small {
+  font-size: 11px;
+  color: #94a3b8;
+  white-space: nowrap;
+}
+
+body.member-home .mb-hg-empty {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 13px;
+  color: #94a3b8;
+}
+
+body.member-home .mb-hg-set-btn {
+  border: 1px solid rgba(232, 185, 58, .4);
+  background: rgba(232, 185, 58, .12);
+  color: #e8b93a;
+  border-radius: 10px;
+  padding: 6px 12px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+body.member-home:not(.dark) .mb-bento-health-goals .mb-hg-link {
+  color: #8A6A00;
+}
+
+body.member-home:not(.dark) .mb-hg-stat,
+body.member-home:not(.dark) .mb-hg-goals-col {
+  background: #FBF8F1;
+  border-color: #eadfc8;
+}
+
+body.member-home:not(.dark) .mb-hg-stat span,
+body.member-home:not(.dark) .mb-hg-goals-head span {
+  color: #6f6450;
+}
+
+body.member-home:not(.dark) .mb-hg-stat strong,
+body.member-home:not(.dark) .mb-hg-item {
+  color: #2a2418;
+}
+
+body.member-home:not(.dark) .mb-hg-stat small,
+body.member-home:not(.dark) .mb-hg-goals-head small,
+body.member-home:not(.dark) .mb-hg-item small,
+body.member-home:not(.dark) .mb-hg-empty {
+  color: #6f6450;
+}
+
+body.member-home:not(.dark) .mb-hg-set-btn {
+  border-color: #c89a12;
+  background: rgba(244, 196, 48, .16);
+  color: #6b4e00;
+}
+
+@media (max-width: 960px) {
+  body.member-home .mb-hg-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  body.member-home .mb-hg-metrics {
+    grid-template-columns: 1fr;
+  }
+}

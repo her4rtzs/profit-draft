@@ -14,11 +14,114 @@
     return `${h12}:${m} ${suf}`;
   };
 
+  const GOAL_KEYWORDS = {
+    strength: ["strength", "muscle", "bulk", "hypertrophy", "lift", "barbell", "weight training", "power"],
+    hiit: ["hiit", "fat loss", "weight loss", "burn", "lean", "cardio", "slim", "cut", "toning"],
+    conditioning: ["conditioning", "endurance", "stamina", "cardio", "running", "marathon", "athletic"],
+    boxing: ["boxing", "punch", "combat", "bag", "sparring", "fight"],
+    crossfit: ["crossfit", "wod", "olympic", "metcon"],
+    functional: ["functional", "core", "posture", "daily", "agility", "balance"],
+    flexibility: ["flexibility", "stretch", "yoga", "split"],
+    mobility: ["mobility", "rehab", "injury", "recovery", "joint"],
+    hirox: ["hirox", "hyrox", "race", "sled"],
+  };
+
+  function memberGoalText() {
+    try {
+      const m = JSON.parse(localStorage.getItem("profit-member-logged-in") || "null");
+      const key = "profit-member-tools-v1:" + (m && (m.id || m.email) ? String(m.id || m.email) : "guest");
+      const st = JSON.parse(localStorage.getItem(key) || "null");
+      const goals = Array.isArray(st?.goals) ? st.goals.filter(g => !g.done).map(g => String(g.text || "")) : [];
+      return goals.join(" ").toLowerCase();
+    } catch {
+      return "";
+    }
+  }
+
+  function rankOptions(rawOptions) {
+    const gText = memberGoalText();
+    return (rawOptions || []).map(o => {
+      const specText = String(o.specialization || "").toLowerCase();
+      let score = 0;
+      const reasons = [];
+      if (gText && specText) {
+        Object.keys(GOAL_KEYWORDS).forEach(k => {
+          if (specText.includes(k) && GOAL_KEYWORDS[k].some(kw => gText.includes(kw))) {
+            score += 2;
+            reasons.push(k.toUpperCase());
+          }
+        });
+      }
+      if (!o.is_full) score += 0.5;
+      return { ...o, _score: score, _matched: reasons.length > 0 };
+    }).sort((a, b) => b._score - a._score);
+  }
+
+  let feedbackItems = [];
+  let selectedRating = 0;
+
+  function feedbackSectionHtml(t) {
+    if (!t) return "";
+    const stars = [1, 2, 3, 4, 5].map(n =>
+      `<button type="button" data-fb-star="${n}" aria-label="Rate ${n} star${n > 1 ? "s" : ""}" style="background:none;border:none;font-size:22px;line-height:1;cursor:pointer;padding:2px 4px;color:${n <= selectedRating ? "#F5C518" : "rgba(255,255,255,.28)"}">${n <= selectedRating ? "★" : "☆"}</button>`
+    ).join("");
+    const listHtml = feedbackItems.length
+      ? feedbackItems.slice(0, 6).map(f => {
+          const isFromMember = f.direction === "member_to_trainer";
+          const st = f.rating ? `<span style="color:#F5C518;margin-left:6px">${"★".repeat(f.rating)}${"☆".repeat(5 - f.rating)}</span>` : "";
+          const dt = f.created_at ? new Date(f.created_at).toLocaleDateString("en-PH", { month: "short", day: "numeric" }) : "";
+          return `<div style="padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.03);">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:3px;font-size:12px;">
+              <strong>${isFromMember ? "Sent by you" : `From ${esc(f.trainer_name || "your trainer")}`}${st}</strong>
+              <span style="opacity:.65;">${esc(dt)}</span>
+            </div>
+            <div style="font-size:13px;opacity:.92;white-space:pre-wrap;">${esc(f.comment)}</div>
+          </div>`;
+        }).join("")
+      : `<p style="margin:0;font-size:12.5px;opacity:.68;">No feedback yet. Share how your training is going.</p>`;
+    return `<div class="mt-section" id="trainerFeedbackSection">
+      <div class="mt-section-head">
+        <div>
+          <h4>Feedback</h4>
+          <small>Rate ${esc(t.name)} or read workout notes from your trainer</small>
+        </div>
+      </div>
+      <form class="ann-form" id="trainerFeedbackForm" novalidate style="margin-bottom:10px;">
+        <div class="ann-field">
+          <label for="trainerFbComment">Rate your trainer</label>
+          <div style="display:flex;align-items:center;gap:2px;margin-bottom:6px;" role="group" aria-label="Star rating">${stars}</div>
+          <textarea id="trainerFbComment" rows="2" maxlength="1000" placeholder="Share what's working or what you'd like to focus on..."></textarea>
+        </div>
+        <div class="mt-btn-row">
+          <button class="mt-btn-primary" type="submit">Send feedback</button>
+        </div>
+      </form>
+      <div style="display:grid;gap:8px;">${listHtml}</div>
+    </div>`;
+  }
+
   function render(d) {
     const t = d.trainer;
     const p = d.pending_request;
     const sessions = Array.isArray(d.sessions) ? d.sessions : [];
-    const options = (d.options || []).map(o => `<option value="${o.id}" ${o.is_full ? "disabled" : ""}>${esc(o.name)}${o.specialization ? " · " + esc(o.specialization) : ""}${o.is_full ? " (full)" : ""}</option>`).join("");
+    const ranked = rankOptions(d.options || []);
+    const options = ranked.map(o => `<option value="${o.id}" ${o.is_full ? "disabled" : ""}>${esc(o.name)}${o.specialization ? " · " + esc(o.specialization) : ""}${o._matched ? " ★ Recommended" : ""}${o.is_full ? " (full)" : ""}</option>`).join("");
+    const recList = ranked.filter(o => !o.is_full).slice(0, 3);
+    const hasGoalMatch = recList.some(o => o._matched);
+    const recHtml = recList.length
+      ? `<div class="mt-rec-wrap" style="margin-bottom:12px;">
+           <div style="font-size:12px;font-weight:700;margin-bottom:8px;opacity:.85;">${hasGoalMatch ? "Recommended for your health goals" : "Available trainers"}</div>
+           <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:8px;">
+             ${recList.map(o => `<button type="button" class="mt-rec-card" data-pick-rec="${o.id}" style="text-align:left;padding:10px 12px;border-radius:11px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04);color:inherit;cursor:pointer;display:grid;gap:3px;">
+               <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
+                 <strong style="font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(o.name)}</strong>
+                 ${o._matched ? `<span style="font-size:10px;font-weight:800;padding:2px 6px;border-radius:999px;background:#F5C518;color:#0B1530;flex:none;">Match</span>` : ""}
+               </div>
+               <small style="font-size:11.5px;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(o.specialization || "Personal Trainer")}</small>
+             </button>`).join("")}
+           </div>
+         </div>`
+      : "";
     const telHref = t && t.phone ? `tel:${String(t.phone).replace(/[^+\d]/g, "")}` : "";
     const contactHref = telHref || (t && t.email ? `mailto:${t.email}` : "");
     const contactLabel = telHref ? "Call trainer" : "Email trainer";
@@ -56,6 +159,7 @@
          </div>`
       : `<div class="mt-section mt-req-drawer" id="trainerReqDrawer" ${t ? "hidden" : ""}>
            <form class="ann-form" id="trainerReq" novalidate>
+             ${recHtml}
              <div class="ann-field"><label for="trainerPick">${t ? "Request a different trainer" : "Choose a trainer"}</label>
                <select id="trainerPick"><option value="">Any available trainer</option>${options}</select></div>
              <div class="ann-field"><label for="trainerNote">Note (optional)</label><input id="trainerNote" maxlength="500" placeholder="Goals, schedule, anything the trainer should know"></div>
@@ -108,6 +212,7 @@
       </div>` : ""}
 
       ${scheduleHtml}
+      ${feedbackSectionHtml(t)}
       ${requestBlock}
       <p class="ann-msg" id="trainerMsg" role="status" aria-live="polite" style="margin:0;"></p>
     </div>`;
@@ -117,6 +222,16 @@
     const wrap = card.closest("section");
     try {
       const data = await window.ProFitAPI.get("/trainer/me/");
+      if (data && data.trainer) {
+        try {
+          const fb = await window.ProFitAPI.get("/trainer/feedback/");
+          feedbackItems = Array.isArray(fb?.items) ? fb.items : [];
+        } catch {
+          feedbackItems = [];
+        }
+      } else {
+        feedbackItems = [];
+      }
       if (wrap) wrap.hidden = false;
       render(data);
     } catch (err) {
@@ -138,6 +253,25 @@
   };
 
   card.addEventListener("submit", async e => {
+    if (e.target.matches("#trainerFeedbackForm")) {
+      e.preventDefault();
+      const comment = (document.getElementById("trainerFbComment")?.value || "").trim();
+      if (!selectedRating) { say("Please choose a star rating (1 to 5).", true); return; }
+      if (!comment) { say("Please write a short feedback message.", true); return; }
+      const btn = e.target.querySelector('button[type="submit"]');
+      if (btn) btn.disabled = true;
+      try {
+        await window.ProFitAPI.post("/trainer/feedback/", { rating: selectedRating, comment });
+        selectedRating = 0;
+        await load();
+        say("Thank you! Your feedback was sent.");
+      } catch (err) {
+        say(err.message || "Could not send feedback.", true);
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+      return;
+    }
     if (!e.target.matches("#trainerReq")) return;
     e.preventDefault();
     const pick = document.getElementById("trainerPick").value;
@@ -157,6 +291,28 @@
   });
 
   card.addEventListener("click", async e => {
+    const starBtn = e.target.closest("[data-fb-star]");
+    if (starBtn) {
+      selectedRating = Number(starBtn.dataset.fbStar) || 0;
+      card.querySelectorAll("[data-fb-star]").forEach(b => {
+        const n = Number(b.dataset.fbStar);
+        const on = n <= selectedRating;
+        b.textContent = on ? "★" : "☆";
+        b.style.color = on ? "#F5C518" : "rgba(255,255,255,.28)";
+      });
+      return;
+    }
+    if (e.target.closest("[data-pick-rec]")) {
+      const btn = e.target.closest("[data-pick-rec]");
+      const sel = document.getElementById("trainerPick");
+      if (sel) sel.value = btn.dataset.pickRec;
+      card.querySelectorAll("[data-pick-rec]").forEach(b => {
+        const on = b === btn;
+        b.style.borderColor = on ? "#F5C518" : "rgba(255,255,255,.14)";
+        b.style.background = on ? "rgba(245,197,24,.12)" : "rgba(255,255,255,.04)";
+      });
+      return;
+    }
     if (e.target.closest("#trainerReqToggle")) {
       const drawer = document.getElementById("trainerReqDrawer");
       if (drawer) drawer.hidden = !drawer.hidden;

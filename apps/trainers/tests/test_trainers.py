@@ -1,5 +1,7 @@
 """Trainer assignment: capacity, change and removal with alerts, and member requests."""
 
+from datetime import timedelta
+
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.utils import timezone
@@ -759,6 +761,30 @@ class TrainerPortalBackendAuditTests(TestCase):
         self.assertEqual(deleted.status_code, 200)
         self.assertFalse(TrainerSession.objects.filter(pk=sid).exists())
 
+    def test_trainer_session_specific_date_syncs_weekday_and_filters_dashboard(self):
+        self.client.force_login(self.t1_user)
+        tomorrow = timezone.localdate() + timedelta(days=1)
+        tomorrow_dow = (tomorrow.weekday() + 1) % 7
+        wrong_dow = (tomorrow_dow + 2) % 7
+        res = self.client.post(
+            "/api/trainer/schedule/sessions/",
+            {
+                "name": "Boxing",
+                "day_of_week": wrong_dow,
+                "session_date": tomorrow.isoformat(),
+                "start_time": "08:00",
+            },
+            content_type="application/json",
+        )
+        self.assertEqual(res.status_code, 201)
+        body = res.json()
+        self.assertEqual(body["date"], tomorrow.isoformat())
+        self.assertEqual(body["dow"], tomorrow_dow)
+        # Future-dated session does not falsely count in today's dashboard
+        dash = self.client.get("/api/trainer/dashboard/")
+        self.assertEqual(dash.status_code, 200)
+        self.assertEqual(dash.json()["today_sessions"], [])
+
     def test_deactivated_trainer_and_member_blocked_on_api_and_html(self):
         # Member blocked from trainer HTML pages and API
         self.client.force_login(self.m1_user)
@@ -893,3 +919,240 @@ class TrainerPortalBackendAuditTests(TestCase):
                 content_type="application/json",
             )
             self.assertEqual(req_res.status_code, 400)
+
+
+
+class TrainerConfigurationSchedulingAndBookingTests(TestCase):
+    """Tests standardized specializations, availability, session types, capacities, bookings, and status separation."""
+
+    def setUp(self):
+        self.owner = User.objects.create_user(
+            username="owner_cfg@gym.test",
+            email="owner_cfg@gym.test",
+            password=PASSWORD,
+            role="OWNER",
+            first_name="Alex",
+            last_name="Owner",
+        )
+        self.t_user = User.objects.create_user(
+            username="coach_cfg@gym.test",
+            email="coach_cfg@gym.test",
+            password=PASSWORD,
+            role="TRAINER",
+            first_name="Mika",
+            last_name="Reyes",
+        )
+        self.trainer = TrainerProfile.objects.create(
+            user=self.t_user,
+            specialization="Boxing",
+            specializations=["Boxing"],
+            max_members=1,
+            session_capacity=2,
+            available_days=["Mon", "Wed", "Fri"],
+            available_start="06:00",
+            available_end="12:00",
+            offers_one_on_one=True,
+            offers_group=True,
+        )
+        self.m1 = MemberProfile.objects.create(
+            user=User.objects.create_user(
+                username="m1_cfg@gym.test", email="m1_cfg@gym.test", password=PASSWORD, role="MEMBER", first_name="Ana"
+            ),
+            membership_status="ACTIVE",
+        )
+        self.m2 = MemberProfile.objects.create(
+            user=User.objects.create_user(
+                username="m2_cfg@gym.test", email="m2_cfg@gym.test", password=PASSWORD, role="MEMBER", first_name="Ben"
+            ),
+            membership_status="ACTIVE",
+        )
+        self.m3 = MemberProfile.objects.create(
+            user=User.objects.create_user(
+                username="m3_cfg@gym.test", email="m3_cfg@gym.test", password=PASSWORD, role="MEMBER", first_name="Cara"
+            ),
+            membership_status="ACTIVE",
+        )
+
+    def _next_monday(self):
+        d = timezone.localdate() + timedelta(days=1)
+        while d.weekday() != 0:  # Monday
+            d += timedelta(days=1)
+        return d
+
+    def test_standardized_specializations_multi_select_and_validation(self):
+        self.client.force_login(self.owner)
+        opts = self.client.get("/api/staff/trainers/options/")
+        self.assertEqual(opts.status_code, 200)
+        self.assertIn("Boxing", opts.json()["specializations"])
+        self.assertIn("HIIT", opts.json()["specializations"])
+
+        # Case-insensitive normalization + dedupe
+        ok = self.client.patch(
+            f"/api/staff/trainers/{self.trainer.pk}/",
+            {"specializations": ["boxing", "hiit", "HIIT", "Functional"]},
+            content_type="application/json",
+        )
+        self.assertEqual(ok.status_code, 200)
+        self.assertEqual(ok.json()["specializations"], ["Boxing", "HIIT", "Functional"])
+        self.assertEqual(ok.json()["specialization"], "Boxing, HIIT, Functional")
+
+        # Rejects non-standard specialization text
+        bad = self.client.patch(
+            f"/api/staff/trainers/{self.trainer.pk}/",
+            {"specializations": ["Boxing", "Underwater Basket Weaving"]},
+            content_type="application/json",
+        )
+        self.assertEqual(bad.status_code, 400)
+
+    def test_availability_hours_and_non_overlapping_schedules(self):
+        mon = self._next_monday()
+        tue = mon + timedelta(days=1)
+
+        # Owner invalid start/end hours rejected
+        self.client.force_login(self.owner)
+        bad_hrs = self.client.patch(
+            f"/api/staff/trainers/{self.trainer.pk}/",
+            {"available_start": "14:00", "available_end": "10:00"},
+            content_type="application/json",
+        )
+        self.assertEqual(bad_hrs.status_code, 400)
+
+        # Trainer cannot schedule on unavailable day (Tuesday)
+        self.client.force_login(self.t_user)
+        off_day = self.client.post(
+            "/api/trainer/schedule/sessions/",
+            {"name": "Boxing", "session_type": "group", "session_date": tue.isoformat(), "start_time": "08:00", "duration_mins": 60, "capacity": 2},
+            content_type="application/json",
+        )
+        self.assertEqual(off_day.status_code, 400)
+
+        # Trainer cannot schedule outside configured start/end window
+        off_hr = self.client.post(
+            "/api/trainer/schedule/sessions/",
+            {"name": "Boxing", "session_type": "group", "session_date": mon.isoformat(), "start_time": "13:00", "duration_mins": 60, "capacity": 2},
+            content_type="application/json",
+        )
+        self.assertEqual(off_hr.status_code, 400)
+
+        # Valid Monday session 08:00-09:00 succeeds
+        ok = self.client.post(
+            "/api/trainer/schedule/sessions/",
+            {"name": "Boxing", "session_type": "group", "session_date": mon.isoformat(), "start_time": "08:00", "duration_mins": 60, "capacity": 2},
+            content_type="application/json",
+        )
+        self.assertEqual(ok.status_code, 201)
+
+        # Overlapping Monday session 08:30-09:30 for same trainer is rejected
+        overlap = self.client.post(
+            "/api/trainer/schedule/sessions/",
+            {"name": "Boxing", "session_type": "one_on_one", "session_date": mon.isoformat(), "start_time": "08:30", "duration_mins": 60, "capacity": 1},
+            content_type="application/json",
+        )
+        self.assertEqual(overlap.status_code, 400)
+        self.assertIn("overlap", overlap.json()["detail"].lower())
+
+        # Updating trainer availability preserves historical assignments
+        services.assign_trainer(self.m1, self.trainer, actor=self.owner)
+        self.client.force_login(self.owner)
+        upd = self.client.patch(
+            f"/api/staff/trainers/{self.trainer.pk}/",
+            {"available_days": ["Tue", "Thu"], "available_start": "09:00", "available_end": "18:00"},
+            content_type="application/json",
+        )
+        self.assertEqual(upd.status_code, 200)
+        self.assertEqual(services.current_assignment(self.m1).trainer_id, self.trainer.pk)
+
+    def test_session_types_capacity_and_member_bookings(self):
+        mon = self._next_monday()
+        wed = mon + timedelta(days=2)
+
+        self.client.force_login(self.t_user)
+        # 1-on-1 forces capacity = 1 even if client sends higher
+        s1 = self.client.post(
+            "/api/trainer/schedule/sessions/",
+            {"name": "Boxing", "session_type": "one_on_one", "session_date": mon.isoformat(), "start_time": "07:00", "duration_mins": 60, "capacity": 10},
+            content_type="application/json",
+        )
+        self.assertEqual(s1.status_code, 201)
+        self.assertEqual(s1.json()["cap"], 1)
+        self.assertEqual(s1.json()["session_type"], "one_on_one")
+        s1_id = s1.json()["id"]
+
+        # Group training rejects capacity > trainer.session_capacity (2)
+        too_big = self.client.post(
+            "/api/trainer/schedule/sessions/",
+            {"name": "Boxing", "session_type": "group", "session_date": wed.isoformat(), "start_time": "07:00", "duration_mins": 60, "capacity": 5},
+            content_type="application/json",
+        )
+        self.assertEqual(too_big.status_code, 400)
+
+        # Group training with capacity = 2 succeeds
+        s2 = self.client.post(
+            "/api/trainer/schedule/sessions/",
+            {"name": "Boxing", "session_type": "group", "session_date": wed.isoformat(), "start_time": "07:00", "duration_mins": 60, "capacity": 2},
+            content_type="application/json",
+        )
+        self.assertEqual(s2.status_code, 201)
+        s2_id = s2.json()["id"]
+
+        # Disabling One-on-One prevents creating 1-on-1 sessions; must keep at least one type
+        self.client.force_login(self.owner)
+        both_off = self.client.patch(
+            f"/api/staff/trainers/{self.trainer.pk}/",
+            {"offers_one_on_one": False, "offers_group": False},
+            content_type="application/json",
+        )
+        self.assertEqual(both_off.status_code, 400)
+        no_1on1 = self.client.patch(
+            f"/api/staff/trainers/{self.trainer.pk}/",
+            {"offers_one_on_one": False, "offers_group": True},
+            content_type="application/json",
+        )
+        self.assertEqual(no_1on1.status_code, 200)
+        self.client.force_login(self.t_user)
+        disallowed = self.client.post(
+            "/api/trainer/schedule/sessions/",
+            {"name": "Boxing", "session_type": "one_on_one", "session_date": wed.isoformat(), "start_time": "09:00", "duration_mins": 45},
+            content_type="application/json",
+        )
+        self.assertEqual(disallowed.status_code, 400)
+
+        # Member booking: 1-on-1 allows only 1 member
+        self.client.force_login(self.m1.user)
+        b1 = self.client.post(f"/api/trainer/sessions/{s1_id}/book/", {"date": mon.isoformat()}, content_type="application/json")
+        self.assertEqual(b1.status_code, 201)
+
+        self.client.force_login(self.m2.user)
+        b2 = self.client.post(f"/api/trainer/sessions/{s1_id}/book/", {"date": mon.isoformat()}, content_type="application/json")
+        self.assertEqual(b2.status_code, 400)
+
+        # Group session (cap=2) allows m1 + m2 and blocks m3
+        self.client.force_login(self.m1.user)
+        self.assertEqual(self.client.post(f"/api/trainer/sessions/{s2_id}/book/", {"date": wed.isoformat()}, content_type="application/json").status_code, 201)
+        self.client.force_login(self.m2.user)
+        self.assertEqual(self.client.post(f"/api/trainer/sessions/{s2_id}/book/", {"date": wed.isoformat()}, content_type="application/json").status_code, 201)
+        self.client.force_login(self.m3.user)
+        self.assertEqual(self.client.post(f"/api/trainer/sessions/{s2_id}/book/", {"date": wed.isoformat()}, content_type="application/json").status_code, 400)
+
+    def test_inactive_coaching_status_preserves_login_unlike_deactivated_account(self):
+        services.assign_trainer(self.m1, self.trainer, actor=self.owner)
+        # Roster limit (max_members=1) blocks m2 while session_capacity=2 is separate
+        with self.assertRaises(Exception):
+            services.assign_trainer(self.m2, self.trainer, actor=self.owner)
+
+        self.client.force_login(self.owner)
+        inact = self.client.patch(
+            f"/api/staff/trainers/{self.trainer.pk}/",
+            {"status": "inactive"},
+            content_type="application/json",
+        )
+        self.assertEqual(inact.status_code, 200)
+        self.assertEqual(inact.json()["status"], "inactive")
+        self.assertTrue(inact.json()["account_active"])
+
+        # Inactive coaching status still allows trainer login & portal view
+        self.client.force_login(self.t_user)
+        prof_res = self.client.get("/api/trainer/profile/")
+        self.assertEqual(prof_res.status_code, 200)
+        # Historical assignment stays intact
+        self.assertEqual(services.current_assignment(self.m1).trainer_id, self.trainer.pk)

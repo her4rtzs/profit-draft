@@ -51,7 +51,7 @@
     $("profileName").value = hasName ? cleanName : "";
     $("profileRole").value = profile.role || "";
     $("profileEmail").value = profile.email || "";
-    $("profilePhone").value = profile.phone || "";
+    $("profilePhone").value = window.ProFitPhone ? window.ProFitPhone.formatLocal(profile.phone) : (profile.phone || "");
     $("profileBio").value = profile.bio || "";
 
     const box = $("profilePhotoBox");
@@ -249,6 +249,10 @@
     e.preventDefault();
     const name = $("profileName").value.trim();
     if (!validFullName(name)) return flash("Enter your first and last name.", true);
+    const rawPhone = $("profilePhone").value.trim();
+    if (window.ProFitPhone && !window.ProFitPhone.isValid(rawPhone)) {
+      return flash("Enter a 10-digit PH mobile number (e.g. 917 123 4567).", true);
+    }
     const submitBtn = e.currentTarget.querySelector('button[type="submit"]');
     if (submitBtn) submitBtn.disabled = true;
     try {
@@ -263,7 +267,7 @@
         name,
         role: $("profileRole").value.trim() || "Gym administrator",
         email: $("profileEmail").value.trim(),
-        phone: $("profilePhone").value.trim(),
+        phone: window.ProFitPhone ? window.ProFitPhone.toStored(rawPhone) : rawPhone,
         bio: $("profileBio").value.trim()
       }, "Profile saved.");
     } catch (err) {

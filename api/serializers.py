@@ -131,6 +131,15 @@ class StaffMemberCreateSerializer(serializers.Serializer):
             raise serializers.ValidationError(exc.messages[0])
         return value.strip()
 
+    def validate_phone(self, value):
+        from django.core.exceptions import ValidationError as DjangoValidationError
+        from apps.membership.services import validate_phone_digits
+
+        try:
+            return validate_phone_digits(value)
+        except DjangoValidationError as exc:
+            raise serializers.ValidationError(exc.messages[0])
+
 
 class StaffMemberUpdateSerializer(serializers.Serializer):
     name = serializers.CharField(max_length=120, required=False)
@@ -146,6 +155,15 @@ class StaffMemberUpdateSerializer(serializers.Serializer):
         except DjangoValidationError as exc:
             raise serializers.ValidationError(exc.messages[0])
         return value.strip()
+
+    def validate_phone(self, value):
+        from django.core.exceptions import ValidationError as DjangoValidationError
+        from apps.membership.services import validate_phone_digits
+
+        try:
+            return validate_phone_digits(value)
+        except DjangoValidationError as exc:
+            raise serializers.ValidationError(exc.messages[0])
 
 
 class RenewSerializer(serializers.Serializer):

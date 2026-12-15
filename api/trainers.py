@@ -1,5 +1,6 @@
 """Trainer endpoints: the owner manages trainers and assignments; members pick or request one."""
 
+from datetime import date
 import re
 import secrets
 import string
@@ -38,7 +39,16 @@ from apps.notifications.services import (
 from .notifications import build_notification_payload
 from .permissions import MemberAccess
 from apps.trainers import services
-from apps.trainers.models import TrainerAssignment, TrainerProfile, TrainerRequest, TrainerSession
+from apps.trainers.models import (
+    DAY_ABBRS,
+    STANDARD_SPECIALIZATIONS,
+    SessionBooking,
+    TrainerAssignment,
+    TrainerFeedback,
+    TrainerProfile,
+    TrainerRequest,
+    TrainerSession,
+)
 
 
 class IsOwner(BasePermission):
@@ -131,16 +141,29 @@ def _trainer_status_value(t):
 def _trainer_json(t):
     load = services.load(t)
     status_val = _trainer_status_value(t)
+    specs = services.trainer_specializations_list(t)
+    has_cfg = services.has_trainer_config_columns()
+    avail_days = list(getattr(t, "available_days", None) or []) if has_cfg else []
+    avail_start = str(getattr(t, "available_start", "") or "") if has_cfg else ""
+    avail_end = str(getattr(t, "available_end", "") or "") if has_cfg else ""
+    avail_label = t.availability or services.format_availability_label(avail_days, avail_start, avail_end)
     return {
         "id": t.pk,
         "name": _name(t.user),
         "email": t.user.email,
         "phone": t.phone if _has_phone_column() else "",
         "photo": getattr(t.user, "avatar_data", "") or "",
-        "specialization": t.specialization,
+        "specialization": ", ".join(specs)[:120] if specs else (t.specialization or ""),
+        "specializations": specs,
         "bio": t.bio,
-        "availability": t.availability,
+        "availability": avail_label,
+        "available_days": avail_days,
+        "available_start": avail_start,
+        "available_end": avail_end,
+        "offers_one_on_one": bool(getattr(t, "offers_one_on_one", True)) if has_cfg else True,
+        "offers_group": bool(getattr(t, "offers_group", True)) if has_cfg else True,
         "max_members": t.max_members,
+        "session_capacity": int(getattr(t, "session_capacity", 20) or 20) if has_cfg else 20,
         "load": load,
         "is_full": load >= t.max_members,
         "is_active": t.is_active,
@@ -311,6 +334,18 @@ class StaffTrainerCandidatesView(APIView):
         return Response([{"id": u.pk, "name": _name(u), "email": u.email} for u in rows])
 
 
+class StaffTrainerOptionsView(APIView):
+    """GET standardized specializations and availability days for Owner trainer setup."""
+
+    permission_classes = [IsOwner]
+
+    def get(self, request):
+        return Response({
+            "specializations": list(STANDARD_SPECIALIZATIONS),
+            "days": list(DAY_ABBRS),
+        })
+
+
 class StaffTrainerDetailView(APIView):
     permission_classes = [IsOwner]
 
@@ -319,7 +354,7 @@ class StaffTrainerDetailView(APIView):
         if profile is None:
             return Response({"detail": "Trainer not found."}, status=404)
         data = request.data if isinstance(request.data, dict) else {}
-        fields = _profile_fields(data, creating=False)
+        fields = _profile_fields(data, creating=False, existing=profile)
         with transaction.atomic():
             if "account_active" in data:
                 next_acc = bool(data.get("account_active"))
@@ -379,20 +414,76 @@ class StaffTrainerResendInviteView(APIView):
         })
 
 
-def _profile_fields(data, *, creating):
+def _profile_fields(data, *, creating, existing=None):
     fields = {}
-    allowed_keys = ("specialization", "bio", "availability", "phone") if _has_phone_column() else ("specialization", "bio", "availability")
-    for key in allowed_keys:
+    has_cfg = services.has_trainer_config_columns()
+    for key in (("bio", "availability", "phone") if _has_phone_column() else ("bio", "availability")):
         if key in data:
             max_len = 500 if key == "bio" else (40 if key == "phone" else 160)
             fields[key] = str(data.get(key) or "")[:max_len]
+
+    if "specializations" in data or "specialization" in data:
+        raw_specs = data.get("specializations") if "specializations" in data else data.get("specialization")
+        try:
+            specs = services.normalize_specializations(raw_specs, allow_empty=True)
+        except DjangoValidationError as exc:
+            _fail(exc)
+        fields["specialization"] = ", ".join(specs)[:120]
+        if has_cfg:
+            fields["specializations"] = specs
+
+    if has_cfg:
+        days_changed = "available_days" in data
+        hours_changed = "available_start" in data or "available_end" in data
+        cur_days = list(getattr(existing, "available_days", None) or []) if existing else []
+        cur_start = str(getattr(existing, "available_start", "") or "") if existing else ""
+        cur_end = str(getattr(existing, "available_end", "") or "") if existing else ""
+        if days_changed:
+            try:
+                cur_days = services.normalize_available_days(data.get("available_days"))
+            except DjangoValidationError as exc:
+                _fail(exc)
+            fields["available_days"] = cur_days
+        if hours_changed:
+            s_raw = data.get("available_start", cur_start)
+            e_raw = data.get("available_end", cur_end)
+            try:
+                cur_start, cur_end = services.validate_availability_hours(str(s_raw or ""), str(e_raw or ""))
+            except DjangoValidationError as exc:
+                _fail(exc)
+            fields["available_start"] = cur_start
+            fields["available_end"] = cur_end
+        if (days_changed or hours_changed) and "availability" not in data:
+            formatted = services.format_availability_label(cur_days, cur_start, cur_end)
+            if formatted:
+                fields["availability"] = formatted
+
+        has_1on1 = "offers_one_on_one" in data
+        has_group = "offers_group" in data
+        if has_1on1 or has_group:
+            v_1on1 = bool(data.get("offers_one_on_one")) if has_1on1 else bool(getattr(existing, "offers_one_on_one", True) if existing else True)
+            v_group = bool(data.get("offers_group")) if has_group else bool(getattr(existing, "offers_group", True) if existing else True)
+            if not v_1on1 and not v_group:
+                raise ValidationError({"detail": "Select at least one training session type (One-on-One or Group Training)."})
+            fields["offers_one_on_one"] = v_1on1
+            fields["offers_group"] = v_group
+
+        if "session_capacity" in data:
+            try:
+                sess_cap = int(data.get("session_capacity"))
+            except (TypeError, ValueError):
+                sess_cap = -1
+            if sess_cap < 1 or sess_cap > 100:
+                raise ValidationError({"detail": "Session capacity must be between 1 and 100 participants."})
+            fields["session_capacity"] = sess_cap
+
     if "max_members" in data:
         try:
             cap = int(data.get("max_members"))
         except (TypeError, ValueError):
             cap = -1
         if cap < 1 or cap > 200:
-            raise ValidationError({"detail": "Capacity must be between 1 and 200."})
+            raise ValidationError({"detail": "Maximum roster members must be between 1 and 200."})
         fields["max_members"] = cap
     valid_statuses = (
         TrainerProfile.Status.ACTIVE,
@@ -519,19 +610,54 @@ class MemberTrainerView(APIView):
             if services.is_trainer_assignable(t)
         ]
         sessions = []
+        bookings = []
         if current and _has_session_table():
-            session_rows = services.defer_missing_trainer_fields(
-                TrainerSession.objects.filter(trainer=current.trainer, is_active=True)
-                .select_related("trainer__user")
-                .order_by("day_of_week", "start_time", "id"),
-                prefix="trainer__",
+            session_rows = list(
+                services.defer_missing_trainer_fields(
+                    TrainerSession.objects.filter(trainer=current.trainer, is_active=True)
+                    .select_related("trainer__user")
+                    .order_by("day_of_week", "start_time", "id"),
+                    prefix="trainer__",
+                )
             )
             sessions = [_session_json(s) for s in session_rows]
+        if services.has_session_booking_table():
+            today = timezone.localdate()
+            active_b = (
+                SessionBooking.objects.filter(
+                    status=SessionBooking.Status.BOOKED,
+                    booking_date__gte=today,
+                    session__is_active=True,
+                )
+                .select_related("session")
+                .order_by("booking_date", "id")
+            )
+            counts_by_slot = {}
+            my_slots = set()
+            for b in active_b:
+                slot_key = (b.session_id, b.booking_date.isoformat())
+                counts_by_slot[slot_key] = counts_by_slot.get(slot_key, 0) + 1
+                if b.member_id == profile.pk:
+                    my_slots.add(slot_key)
+                    bookings.append({
+                        "session_id": b.session_id,
+                        "date": b.booking_date.isoformat(),
+                        "time": b.session.start_time,
+                        "name": b.session.name,
+                    })
+            for s_dict in sessions:
+                s_date = s_dict.get("date")
+                if s_date:
+                    bc = counts_by_slot.get((s_dict["id"], s_date), 0)
+                    s_dict["booked_count"] = bc
+                    s_dict["spots_left"] = max(0, int(s_dict["cap"]) - bc)
+                    s_dict["is_booked"] = (s_dict["id"], s_date) in my_slots
         return Response({
             "trainer": _trainer_json(current.trainer) if current else None,
             "pending_request": _request_json(pending) if pending else None,
             "options": options,
             "sessions": sessions,
+            "bookings": bookings,
         })
 
 
@@ -628,9 +754,16 @@ class TrainerProfileView(APIView):
             "photo": getattr(profile.user, "avatar_data", "") or "",
             "phone": (profile.phone if _has_phone_column() else "") or "",
             "specialization": profile.specialization,
+            "specializations": services.trainer_specializations_list(profile),
             "bio": profile.bio,
             "availability": profile.availability,
+            "available_days": list(getattr(profile, "available_days", None) or []) if services.has_trainer_config_columns() else [],
+            "available_start": str(getattr(profile, "available_start", "") or "") if services.has_trainer_config_columns() else "",
+            "available_end": str(getattr(profile, "available_end", "") or "") if services.has_trainer_config_columns() else "",
+            "offers_one_on_one": bool(getattr(profile, "offers_one_on_one", True)) if services.has_trainer_config_columns() else True,
+            "offers_group": bool(getattr(profile, "offers_group", True)) if services.has_trainer_config_columns() else True,
             "max_members": profile.max_members,
+            "session_capacity": int(getattr(profile, "session_capacity", 20) or 20) if services.has_trainer_config_columns() else 20,
             "load": load,
             "active_members": active_members,
             "today_checkins": today_checkins,
@@ -910,18 +1043,22 @@ class TrainerDashboardView(APIView):
         ]
 
         today_dow = (today.weekday() + 1) % 7
-        today_db_sessions = (
-            list(
+        if _has_session_table():
+            session_qs = TrainerSession.objects.filter(is_active=True)
+            if services.has_trainer_session_date_column():
+                session_qs = session_qs.filter(
+                    Q(session_date=today) | Q(session_date__isnull=True, day_of_week=today_dow)
+                )
+            else:
+                session_qs = session_qs.filter(day_of_week=today_dow)
+            today_db_sessions = list(
                 services.defer_missing_trainer_fields(
-                    TrainerSession.objects.filter(is_active=True, day_of_week=today_dow)
-                    .select_related("trainer__user")
-                    .order_by("start_time", "id"),
+                    session_qs.select_related("trainer__user").order_by("start_time", "id"),
                     prefix="trainer__",
                 )
             )
-            if _has_session_table()
-            else []
-        )
+        else:
+            today_db_sessions = []
         today_sessions_list = [_session_json(s, my_trainer_id=profile.pk) for s in today_db_sessions]
         my_today_classes = sum(1 for s in today_sessions_list if s["is_mine"])
 
@@ -1149,20 +1286,104 @@ _TIME_RE = re.compile(r"^([01]\d|2[0-3]):([0-5]\d)$")
 
 
 def _session_json(session, *, my_trainer_id=None):
+    raw_date = session.session_date if services.has_trainer_session_date_column() else None
+    has_st = services.has_session_type_columns()
+    sess_type = getattr(session, "session_type", TrainerSession.SessionType.GROUP) if has_st else (
+        TrainerSession.SessionType.ONE_ON_ONE if session.capacity == 1 else TrainerSession.SessionType.GROUP
+    )
+    sess_status = getattr(session, "status", TrainerSession.Status.SCHEDULED) if has_st else TrainerSession.Status.SCHEDULED
+    assigned_member_id = None
+    assigned_member_name = None
+    if sess_type == TrainerSession.SessionType.ONE_ON_ONE and services.has_session_booking_table():
+        qs = SessionBooking.objects.filter(
+            session=session,
+            status=SessionBooking.Status.BOOKED,
+        ).select_related("member__user")
+        if raw_date is not None:
+            qs = qs.filter(booking_date=raw_date)
+        booking = qs.order_by("-created_at").first()
+        if booking is not None:
+            assigned_member_id = booking.member_id
+            assigned_member_name = _name(booking.member.user)
     return {
         "id": session.pk,
         "trainer_id": session.trainer_id,
         "dow": session.day_of_week,
         "day": DAY_NAMES[session.day_of_week] if 0 <= session.day_of_week <= 6 else "",
+        "date": raw_date.isoformat() if raw_date else None,
         "time": session.start_time,
         "mins": session.duration_mins,
         "name": session.name,
+        "session_type": sess_type,
+        "status": sess_status,
         "coach": _name(session.trainer.user),
-        "cap": session.capacity,
+        "cap": 1 if sess_type == TrainerSession.SessionType.ONE_ON_ONE else session.capacity,
         "room": session.room or "Main Floor",
         "notes": session.notes or "",
+        "assigned_member_id": assigned_member_id,
+        "assigned_member_name": assigned_member_name,
         "is_mine": bool(my_trainer_id is not None and session.trainer_id == my_trainer_id),
     }
+
+
+def _sync_one_on_one_booking(session, raw_member_id):
+    """Sync the optional booked member on a One-on-One session atomically."""
+    if not services.has_session_booking_table():
+        return None
+    sess_type = getattr(session, "session_type", TrainerSession.SessionType.GROUP)
+    booking_date = session.session_date if services.has_trainer_session_date_column() else None
+    if booking_date is None:
+        return None
+
+    # Switching to Group leaves any previous 1-on-1 auto-assignment intact only if still valid;
+    # clearing on blank/None cancels the 1-on-1 booking for this date.
+    if sess_type != TrainerSession.SessionType.ONE_ON_ONE:
+        return None
+
+    if raw_member_id in (None, "", "null"):
+        SessionBooking.objects.filter(
+            session=session,
+            booking_date=booking_date,
+            status=SessionBooking.Status.BOOKED,
+        ).update(status=SessionBooking.Status.CANCELLED)
+        return None
+
+    try:
+        member_id = int(raw_member_id)
+    except (TypeError, ValueError):
+        raise ValidationError({"detail": "Invalid member selected for One-on-One session."})
+
+    assignment = (
+        TrainerAssignment.objects.filter(
+            trainer=session.trainer,
+            member_id=member_id,
+            ended_at__isnull=True,
+        )
+        .select_related("member__user")
+        .first()
+    )
+    if assignment is None:
+        raise ValidationError({"detail": "Select a member who is currently assigned to your roster."})
+
+    member = assignment.member
+    already = SessionBooking.objects.filter(
+        session=session,
+        member=member,
+        booking_date=booking_date,
+        status=SessionBooking.Status.BOOKED,
+    ).exists()
+    if already:
+        return member
+
+    # Replace any other member booked on this 1-on-1 slot before booking the newly chosen member
+    SessionBooking.objects.filter(
+        session=session,
+        booking_date=booking_date,
+        status=SessionBooking.Status.BOOKED,
+    ).exclude(member=member).update(status=SessionBooking.Status.CANCELLED)
+
+    services.book_member_session(session, member, booking_date)
+    return member
 
 
 def _validate_session_payload(data, *, partial=False):
@@ -1173,8 +1394,43 @@ def _validate_session_payload(data, *, partial=False):
             raise ValidationError({"detail": "Session name is required."})
         fields["name"] = name[:120]
 
+    if services.has_session_type_columns():
+        if not partial or "session_type" in data:
+            raw_type = str(data.get("session_type") or TrainerSession.SessionType.GROUP).strip().lower()
+            if raw_type not in (TrainerSession.SessionType.ONE_ON_ONE, TrainerSession.SessionType.GROUP):
+                raise ValidationError({"detail": "Session type must be one_on_one or group."})
+            fields["session_type"] = raw_type
+        if "status" in data:
+            raw_st = str(data.get("status") or "").strip().lower()
+            valid_st = (
+                TrainerSession.Status.SCHEDULED,
+                TrainerSession.Status.DELAYED,
+                TrainerSession.Status.COMPLETED,
+                TrainerSession.Status.CANCELLED,
+            )
+            if raw_st not in valid_st:
+                raise ValidationError({"detail": "Status must be scheduled, delayed, completed, or cancelled."})
+            fields["status"] = raw_st
+
+    has_date = "session_date" in data or "date" in data
+    parsed_date = None
+    if has_date:
+        raw_date = (data.get("session_date") if "session_date" in data else data.get("date"))
+        raw_date_str = str(raw_date or "").strip()
+        if raw_date_str:
+            try:
+                parsed_date = date.fromisoformat(raw_date_str)
+            except ValueError:
+                raise ValidationError({"detail": "Date must be in YYYY-MM-DD format."})
+            if services.has_trainer_session_date_column():
+                fields["session_date"] = parsed_date
+        elif services.has_trainer_session_date_column():
+            fields["session_date"] = None
+
     has_dow = "day_of_week" in data or "dow" in data
-    if not partial or has_dow:
+    if parsed_date is not None:
+        fields["day_of_week"] = (parsed_date.weekday() + 1) % 7
+    elif not partial or has_dow:
         raw_dow = data.get("day_of_week") if "day_of_week" in data else data.get("dow")
         try:
             dow = int(raw_dow)
@@ -1279,13 +1535,31 @@ class TrainerScheduleView(APIView):
         my_sessions_count = sum(1 for s in sessions if s["is_mine"])
         # Convert Python weekday (Mon=0..Sun=6) to JS dow (Sun=0..Sat=6)
         today_dow = (today.weekday() + 1) % 7
-        today_all_count = sum(1 for s in sessions if s["dow"] == today_dow)
-        today_my_count = sum(1 for s in sessions if s["dow"] == today_dow and s["is_mine"])
+        today_iso = today.isoformat()
+        today_all_count = sum(
+            1 for s in sessions if (s["date"] == today_iso if s.get("date") else s["dow"] == today_dow)
+        )
+        today_my_count = sum(
+            1 for s in sessions if s["is_mine"] and (s["date"] == today_iso if s.get("date") else s["dow"] == today_dow)
+        )
 
+        has_cfg = services.has_trainer_config_columns()
         return Response({
             "coach_name": coach_name,
             "availability": profile.availability if profile else "",
             "specialization": profile.specialization if profile else "",
+            "specializations": services.trainer_specializations_list(profile) if profile else [],
+            "standard_specializations": list(STANDARD_SPECIALIZATIONS),
+            "trainer_config": {
+                "specializations": services.trainer_specializations_list(profile) if profile else [],
+                "available_days": list(getattr(profile, "available_days", None) or []) if (profile and has_cfg) else [],
+                "available_start": str(getattr(profile, "available_start", "") or "") if (profile and has_cfg) else "",
+                "available_end": str(getattr(profile, "available_end", "") or "") if (profile and has_cfg) else "",
+                "offers_one_on_one": bool(getattr(profile, "offers_one_on_one", True)) if (profile and has_cfg) else True,
+                "offers_group": bool(getattr(profile, "offers_group", True)) if (profile and has_cfg) else True,
+                "session_capacity": int(getattr(profile, "session_capacity", 20) or 20) if (profile and has_cfg) else 20,
+                "max_members": int(profile.max_members) if profile else 20,
+            },
             "sessions": sessions,
             "assigned_members": assigned_members,
             "stats": {
@@ -1386,11 +1660,28 @@ class TrainerSessionListCreateView(APIView):
         if not _has_session_table():
             return Response({"detail": "Run python manage.py migrate to enable scheduled sessions."}, status=503)
         user = _effective_trainer_user(request)
-        profile = _get_trainer_profile_for_user(user)
+        target_id = (request.data or {}).get("trainer_id") if isinstance(request.data, dict) else None
+        if getattr(user, "role", "") == "OWNER" and target_id:
+            profile = _trainer_qs().filter(pk=target_id).first()
+        else:
+            profile = _get_trainer_profile_for_user(user)
         if profile is None:
             return Response({"detail": "Trainer profile not found."}, status=404)
-        fields = _validate_session_payload(request.data or {}, partial=False)
-        session = TrainerSession.objects.create(trainer=profile, **fields)
+        raw_data = request.data or {}
+        fields = _validate_session_payload(raw_data, partial=False)
+        try:
+            services.validate_session_against_trainer(profile, fields)
+        except DjangoValidationError as exc:
+            _fail(exc)
+
+        assigned_member_obj = None
+        with transaction.atomic():
+            session = TrainerSession.objects.create(trainer=profile, **fields)
+            if "assigned_member_id" in raw_data and raw_data.get("assigned_member_id") not in (None, "", "null"):
+                try:
+                    assigned_member_obj = _sync_one_on_one_booking(session, raw_data.get("assigned_member_id"))
+                except DjangoValidationError as exc:
+                    _fail(exc)
 
         coach_label = _name(profile.user)
         day_label = dict(TrainerSession.DAY_CHOICES).get(session.day_of_week, session.day_of_week)
@@ -1409,21 +1700,30 @@ class TrainerSessionListCreateView(APIView):
                 link="/trainers#schedules",
             )
 
-        assigned_members = list(
-            User.objects.filter(
-                member_profile__trainer_assignments__trainer=profile,
-                member_profile__trainer_assignments__ended_at__isnull=True,
-                is_active=True,
-            ).distinct()
-        )
-        if assigned_members:
+        if assigned_member_obj is not None:
             notify_many(
-                assigned_members,
-                title=f"New training session: {session.name}",
+                [assigned_member_obj.user],
+                title=f"1-on-1 session booked: {session.name}",
                 kind=Notification.Kind.TRAINER,
-                body=f"{coach_label} added {session.name} on {day_label} at {time_label} ({session.room}).",
+                body=f"{coach_label} scheduled a One-on-One {session.name} session for you on {day_label} at {time_label} ({session.room}).",
                 link="/member-home#schedule",
             )
+        else:
+            assigned_members = list(
+                User.objects.filter(
+                    member_profile__trainer_assignments__trainer=profile,
+                    member_profile__trainer_assignments__ended_at__isnull=True,
+                    is_active=True,
+                ).distinct()
+            )
+            if assigned_members:
+                notify_many(
+                    assigned_members,
+                    title=f"New training session: {session.name}",
+                    kind=Notification.Kind.TRAINER,
+                    body=f"{coach_label} added {session.name} on {day_label} at {time_label} ({session.room}).",
+                    link="/member-home#schedule",
+                )
 
         return Response(_session_json(session, my_trainer_id=profile.pk), status=201)
 
@@ -1460,12 +1760,26 @@ class TrainerSessionDetailView(APIView):
         session, profile, err = self._get_owned_session(request, pk)
         if err is not None:
             return err
-        fields = _validate_session_payload(request.data or {}, partial=True)
-        if not fields:
+        raw_data = request.data or {}
+        fields = _validate_session_payload(raw_data, partial=True)
+        has_member_field = "assigned_member_id" in raw_data
+        if not fields and not has_member_field:
             return Response({"detail": "Provide at least one field to update."}, status=400)
-        for key, value in fields.items():
-            setattr(session, key, value)
-        session.save(update_fields=[*fields.keys(), "updated_at"])
+        if fields:
+            try:
+                services.validate_session_against_trainer(session.trainer, fields, existing=session)
+            except DjangoValidationError as exc:
+                _fail(exc)
+        with transaction.atomic():
+            if fields:
+                for key, value in fields.items():
+                    setattr(session, key, value)
+                session.save(update_fields=[*fields.keys(), "updated_at"])
+            if has_member_field:
+                try:
+                    _sync_one_on_one_booking(session, raw_data.get("assigned_member_id"))
+                except DjangoValidationError as exc:
+                    _fail(exc)
 
         coach_label = _name(session.trainer.user)
         day_label = dict(TrainerSession.DAY_CHOICES).get(session.day_of_week, session.day_of_week)
@@ -1516,6 +1830,66 @@ class TrainerSessionDetailView(APIView):
                 link="/dashboard#schedule",
             )
         return Response({"deleted": pk, "detail": "Session removed from schedule."})
+
+
+class MemberSessionBookView(APIView):
+    """POST books a member into a TrainerSession; DELETE cancels that booking."""
+
+    permission_classes = [IsMember, MemberAccess]
+
+    def _parse_booking_date(self, request):
+        raw = ""
+        if isinstance(request.data, dict):
+            raw = request.data.get("date") or request.data.get("booking_date") or ""
+        if not raw:
+            raw = request.query_params.get("date") or ""
+        raw_str = str(raw or "").strip()
+        if not raw_str:
+            raise ValidationError({"detail": "Booking date (YYYY-MM-DD) is required."})
+        try:
+            return date.fromisoformat(raw_str)
+        except ValueError:
+            raise ValidationError({"detail": "Booking date must be in YYYY-MM-DD format."})
+
+    def post(self, request, pk):
+        if not _has_session_table() or not services.has_session_booking_table():
+            return Response({"detail": "Run python manage.py migrate to enable session bookings."}, status=503)
+        profile = _member_profile(request.user)
+        if profile is None:
+            return Response({"detail": "No membership profile found."}, status=404)
+        session = services.defer_missing_trainer_fields(
+            TrainerSession.objects.filter(pk=pk, is_active=True).select_related("trainer__user"),
+            prefix="trainer__",
+        ).first()
+        if session is None:
+            return Response({"detail": "Session not found."}, status=404)
+        booking_date = self._parse_booking_date(request)
+        try:
+            booking = services.book_member_session(session, profile, booking_date)
+        except DjangoValidationError as exc:
+            _fail(exc)
+        return Response({
+            "id": booking.pk,
+            "session_id": session.pk,
+            "date": booking.booking_date.isoformat(),
+            "status": booking.status,
+            "detail": f"Booked {session.name} on {booking.booking_date.isoformat()}.",
+        }, status=201)
+
+    def delete(self, request, pk):
+        if not _has_session_table() or not services.has_session_booking_table():
+            return Response({"detail": "Run python manage.py migrate to enable session bookings."}, status=503)
+        profile = _member_profile(request.user)
+        if profile is None:
+            return Response({"detail": "No membership profile found."}, status=404)
+        session = TrainerSession.objects.filter(pk=pk).first()
+        if session is None:
+            return Response({"detail": "Session not found."}, status=404)
+        booking_date = self._parse_booking_date(request)
+        cancelled = services.cancel_member_session_booking(session, profile, booking_date)
+        if not cancelled:
+            return Response({"detail": "No active booking found for that date."}, status=404)
+        return Response({"detail": "Booking cancelled.", "session_id": session.pk, "date": booking_date.isoformat()})
 
 
 class TrainerNotificationListView(APIView):
@@ -1595,4 +1969,146 @@ class TrainerNotificationClearView(APIView):
         read_only = bool(request.data.get("read_only", False))
         cleared = clear_notifications(user, read_only=read_only)
         return Response({"cleared": cleared, "unread": unread_count(user)})
+
+
+def _serialize_feedback(fb):
+    trainer_user = getattr(fb.trainer, "user", None)
+    member_user = getattr(fb.member, "user", None)
+    author = fb.author
+    return {
+        "id": fb.pk,
+        "direction": fb.direction,
+        "rating": fb.rating,
+        "comment": fb.comment,
+        "trainer_id": fb.trainer_id,
+        "trainer_name": _display_name(trainer_user) if trainer_user else "",
+        "member_id": fb.member_id,
+        "member_name": _display_name(member_user) if member_user else "",
+        "author_name": _display_name(author) if author else "",
+        "created_at": fb.created_at.isoformat() if fb.created_at else None,
+    }
+
+
+class TrainerFeedbackView(APIView):
+    """GET / POST /api/trainer/feedback/ — two-way feedback between members and their assigned trainer."""
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        user = request.user
+        if not getattr(user, "is_active", False):
+            return Response({"detail": "Account is inactive."}, status=403)
+        role = getattr(user, "role", "")
+        qs = TrainerFeedback.objects.select_related(
+            "trainer__user", "member__user", "author"
+        ).order_by("-created_at")
+
+        if role == Role.MEMBER:
+            mp = getattr(user, "member_profile", None)
+            if not mp:
+                return Response({"items": []})
+            qs = qs.filter(member=mp)
+        elif role == Role.TRAINER:
+            tp = getattr(user, "trainer_profile", None)
+            if not tp:
+                return Response({"items": []})
+            qs = qs.filter(trainer=tp)
+            mid = request.query_params.get("member_id")
+            if mid:
+                try:
+                    qs = qs.filter(member_id=int(mid))
+                except (TypeError, ValueError):
+                    return Response({"detail": "Invalid member_id."}, status=400)
+        elif role == Role.OWNER:
+            tid = request.query_params.get("trainer_id")
+            mid = request.query_params.get("member_id")
+            if tid:
+                try:
+                    qs = qs.filter(trainer_id=int(tid))
+                except (TypeError, ValueError):
+                    return Response({"detail": "Invalid trainer_id."}, status=400)
+            if mid:
+                try:
+                    qs = qs.filter(member_id=int(mid))
+                except (TypeError, ValueError):
+                    return Response({"detail": "Invalid member_id."}, status=400)
+        else:
+            return Response({"detail": "Forbidden."}, status=403)
+
+        items = [_serialize_feedback(fb) for fb in qs[:50]]
+        return Response({"items": items})
+
+    def post(self, request):
+        user = request.user
+        if not getattr(user, "is_active", False):
+            return Response({"detail": "Account is inactive."}, status=403)
+        role = getattr(user, "role", "")
+        data = request.data or {}
+        comment = str(data.get("comment") or "").strip()
+        if not comment:
+            return Response({"detail": "Please write a short feedback message."}, status=400)
+        if len(comment) > 1000:
+            return Response({"detail": "Feedback must be 1000 characters or fewer."}, status=400)
+
+        raw_rating = data.get("rating")
+        rating = None
+        if raw_rating not in (None, ""):
+            try:
+                rating = int(raw_rating)
+            except (TypeError, ValueError):
+                return Response({"detail": "Rating must be a number from 1 to 5."}, status=400)
+            if rating < 1 or rating > 5:
+                return Response({"detail": "Rating must be between 1 and 5."}, status=400)
+
+        if role == Role.MEMBER:
+            mp = getattr(user, "member_profile", None)
+            if not mp:
+                return Response({"detail": "Member profile not found."}, status=404)
+            assignment = (
+                TrainerAssignment.objects.select_related("trainer__user")
+                .filter(member=mp, ended_at__isnull=True)
+                .first()
+            )
+            if not assignment:
+                return Response({"detail": "You do not have an assigned trainer yet."}, status=400)
+            if rating is None:
+                return Response({"detail": "Please choose a rating from 1 to 5 stars."}, status=400)
+            fb = TrainerFeedback.objects.create(
+                trainer=assignment.trainer,
+                member=mp,
+                author=user,
+                direction=TrainerFeedback.Direction.MEMBER_TO_TRAINER,
+                rating=rating,
+                comment=comment,
+            )
+            return Response(_serialize_feedback(fb), status=201)
+
+        if role == Role.TRAINER:
+            tp = getattr(user, "trainer_profile", None)
+            if not tp:
+                return Response({"detail": "Trainer profile not found."}, status=404)
+            mid = data.get("member_id")
+            try:
+                member_id = int(mid)
+            except (TypeError, ValueError):
+                return Response({"detail": "Please select an assigned member."}, status=400)
+            assignment = (
+                TrainerAssignment.objects.select_related("member__user")
+                .filter(trainer=tp, member_id=member_id, ended_at__isnull=True)
+                .first()
+            )
+            if not assignment:
+                return Response({"detail": "That member is not currently assigned to you."}, status=403)
+            fb = TrainerFeedback.objects.create(
+                trainer=tp,
+                member=assignment.member,
+                author=user,
+                direction=TrainerFeedback.Direction.TRAINER_TO_MEMBER,
+                rating=rating,
+                comment=comment,
+            )
+            return Response(_serialize_feedback(fb), status=201)
+
+        return Response({"detail": "Only members and assigned trainers can post feedback."}, status=403)
+
 

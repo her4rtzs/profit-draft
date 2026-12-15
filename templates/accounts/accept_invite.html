@@ -100,6 +100,14 @@
         {% endif %}
 
         <div class="inv-field">
+          <label for="id_username">Username</label>
+          <input class="inv-input" style="padding-right:14px" id="id_username" type="text" name="username" value="{{ form.username.value|default:'' }}" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required minlength="3" maxlength="30" placeholder="e.g. maria.santos">
+          {% if form.username.errors %}
+            <div class="inv-err">{{ form.username.errors }}</div>
+          {% endif %}
+        </div>
+
+        <div class="inv-field">
           <label for="id_password">Password</label>
           <div class="inv-pw-wrap">
             <input class="inv-input" id="id_password" type="password" name="password" autocomplete="new-password" required minlength="8">

@@ -3276,15 +3276,35 @@ html body[data-page="trainers"] .tr-modal {
   overscroll-behavior: contain;
 }
 
+html body[data-page="trainers"] .tr-modal.tr-modal-wide,
 html body[data-page="trainers"] .tr-modal.tr-modal-wide:has(#trAccessSection[hidden]),
+html body[data-page="trainers"] .tr-modal.tr-modal-wide:has(#trForm:not([hidden]) #trAccessSection:not([hidden])) {
+  width: min(760px, 94vw) !important;
+  max-width: 760px !important;
+}
+
 html body[data-page="trainers"] .tr-modal.tr-modal-wide:has(#trSuccessView:not([hidden])) {
   width: min(580px, 94vw) !important;
   max-width: 580px !important;
 }
 
-html body[data-page="trainers"] .tr-modal.tr-modal-wide:has(#trForm:not([hidden]) #trAccessSection:not([hidden])) {
-  width: min(880px, 94vw) !important;
-  max-width: 880px !important;
+html body[data-page="trainers"] #trForm:not([hidden]),
+html body[data-page="trainers"] #trForm:not([hidden]):has(#trAccessSection[hidden]),
+html body[data-page="trainers"] #trForm:not([hidden]):has(#trAccessSection:not([hidden])) {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+  gap: 0 !important;
+  align-items: start !important;
+}
+
+html body[data-page="trainers"] #trForm>.tr-modal-section {
+  width: 100% !important;
+  height: auto !important;
+  min-width: 0 !important;
+  display: grid !important;
+  align-content: start !important;
+  overflow: visible !important;
+  box-sizing: border-box !important;
 }
 
 html body[data-page="trainers"] #trForm[hidden],
@@ -3292,37 +3312,10 @@ html body[data-page="trainers"] #trModalHead[hidden],
 html body[data-page="trainers"] #trSuccessView[hidden],
 html body[data-page="trainers"] #trCreateFields[hidden],
 html body[data-page="trainers"] #trAccessSection[hidden],
-html body[data-page="trainers"] #trTempPwWrap[hidden] {
+html body[data-page="trainers"] #trEditStatusWrap[hidden],
+html body[data-page="trainers"] #trTempPwWrap[hidden],
+html body[data-page="trainers"] #trForm>.tr-modal-section[hidden] {
   display: none !important;
-}
-
-html body[data-page="trainers"] #trForm:not([hidden]):has(#trAccessSection[hidden]) {
-  display: grid !important;
-  grid-template-columns: minmax(0, 1fr) !important;
-  gap: 14px !important;
-}
-
-html body[data-page="trainers"] #trForm:not([hidden]):has(#trAccessSection:not([hidden])) {
-  display: grid !important;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
-  gap: 16px !important;
-  align-items: stretch !important;
-}
-
-@media (max-width: 860px) {
-  html body[data-page="trainers"] #trForm:not([hidden]):has(#trAccessSection:not([hidden])) {
-    grid-template-columns: minmax(0, 1fr) !important;
-  }
-}
-
-html body[data-page="trainers"] #trForm>.tr-modal-section {
-  width: 100% !important;
-  height: 100% !important;
-  min-width: 0 !important;
-  display: grid !important;
-  align-content: start !important;
-  overflow: visible !important;
-  box-sizing: border-box !important;
 }
 
 html body[data-page="trainers"] .tr-modal-section :is(input:not([type="radio"]):not([type="checkbox"]), textarea) {
@@ -3495,15 +3488,15 @@ html body[data-page="trainers"] .tr-btn-danger-outline[hidden] {
 }
 
 html body[data-page="trainers"] .tr-status.is-leave {
-  background: rgba(245, 158, 11, 0.16) !important;
-  color: #FBBF24 !important;
-  border: 1px solid rgba(245, 158, 11, 0.36) !important;
+  background: rgba(245, 197, 24, 0.16) !important;
+  color: #F5C518 !important;
+  border: 1px solid rgba(245, 197, 24, 0.42) !important;
 }
 
 html body:not(.dark)[data-page="trainers"] .tr-status.is-leave {
-  background: #FFFBEB !important;
-  color: #8A6A00 !important;
-  border-color: #FCD34D !important;
+  background: #FFF6DD !important;
+  color: #7A5A00 !important;
+  border-color: #F5C518 !important;
 }
 
 html body[data-page="trainers"] .tr-status.is-deactivated {
@@ -3728,11 +3721,11 @@ html body[data-page="cashiers"] .csh-modal-sec-title {
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  color: #F59E0B;
+  color: #F5C518;
 }
 
 html body[data-page="cashiers"] .csh-req {
-  color: #F59E0B;
+  color: #F5C518;
 }
 
 html body[data-page="cashiers"] .csh-modal-form .csh-field {
@@ -3766,13 +3759,13 @@ html body[data-page="cashiers"] .csh-role-note {
   margin-top: 4px;
   padding: 12px 13px;
   border-radius: 12px;
-  background: rgba(245, 158, 11, 0.06);
-  border: 1px solid rgba(245, 158, 11, 0.2);
+  background: rgba(245, 197, 24, 0.06);
+  border: 1px solid rgba(245, 197, 24, 0.24);
 }
 
 html body[data-page="cashiers"] .csh-role-note i {
   margin-top: 2px;
-  color: #F59E0B;
+  color: #F5C518;
   font-size: 14px;
   flex-shrink: 0;
 }
@@ -3810,14 +3803,14 @@ html body[data-page="cashiers"] .csh-access-card {
 
 html body[data-page="cashiers"] .csh-access-card input[type="radio"] {
   margin-top: 3px;
-  accent-color: #F59E0B;
+  accent-color: #F5C518;
   flex-shrink: 0;
 }
 
 html body[data-page="cashiers"] .csh-access-card.is-selected {
-  border-color: rgba(245, 158, 11, 0.55);
-  background: rgba(245, 158, 11, 0.08);
-  box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.12);
+  border-color: rgba(245, 197, 24, 0.6);
+  background: rgba(245, 197, 24, 0.08);
+  box-shadow: 0 0 0 2px rgba(245, 197, 24, 0.14);
 }
 
 html body[data-page="cashiers"] .csh-access-top {
@@ -4100,8 +4093,8 @@ html body:not(.dark)[data-page="cashiers"] .csh-temp-pw-row input {
 }
 
 html body:not(.dark)[data-page="cashiers"] .csh-access-card.is-selected {
-  background: rgba(245, 158, 11, 0.08) !important;
-  border-color: rgba(217, 119, 6, 0.55) !important;
+  background: rgba(245, 197, 24, 0.1) !important;
+  border-color: rgba(202, 138, 4, 0.55) !important;
 }
 
 html body:not(.dark)[data-page="cashiers"] .csh-access-top strong,
@@ -5683,10 +5676,25 @@ html body .pf-act-ico {
   color: #cbd5e1;
 }
 
-html body .pf-act-ico.tone-gold { background: rgba(232, 185, 58, 0.18); color: #f4cc58; }
-html body .pf-act-ico.tone-emerald { background: rgba(34, 197, 94, 0.16); color: #4ade80; }
-html body .pf-act-ico.tone-sky { background: rgba(56, 189, 248, 0.16); color: #38bdf8; }
-html body .pf-act-ico.tone-rose { background: rgba(248, 113, 113, 0.18); color: #f87171; }
+html body .pf-act-ico.tone-gold {
+  background: rgba(232, 185, 58, 0.18);
+  color: #f4cc58;
+}
+
+html body .pf-act-ico.tone-emerald {
+  background: rgba(34, 197, 94, 0.16);
+  color: #4ade80;
+}
+
+html body .pf-act-ico.tone-sky {
+  background: rgba(56, 189, 248, 0.16);
+  color: #38bdf8;
+}
+
+html body .pf-act-ico.tone-rose {
+  background: rgba(248, 113, 113, 0.18);
+  color: #f87171;
+}
 
 html body .pf-act-copy {
   flex: 1 1 auto;
@@ -5787,19 +5795,38 @@ html[data-theme="light"] body[data-portal="trainer"] .pf-act-row {
 
 html body.pf-staff:not(.dark) .pf-act-ico.tone-gold,
 html body.member-home:not(.dark) .pf-act-ico.tone-gold,
-html[data-theme="light"] body[data-portal="trainer"] .pf-act-ico.tone-gold { background: #fef3c7; color: #8A6A00; }
+html[data-theme="light"] body[data-portal="trainer"] .pf-act-ico.tone-gold {
+  background: #fef3c7;
+  color: #8A6A00;
+}
+
 html body.pf-staff:not(.dark) .pf-act-ico.tone-emerald,
 html body.member-home:not(.dark) .pf-act-ico.tone-emerald,
-html[data-theme="light"] body[data-portal="trainer"] .pf-act-ico.tone-emerald { background: #dcfce7; color: #15803d; }
+html[data-theme="light"] body[data-portal="trainer"] .pf-act-ico.tone-emerald {
+  background: #dcfce7;
+  color: #15803d;
+}
+
 html body.pf-staff:not(.dark) .pf-act-ico.tone-sky,
 html body.member-home:not(.dark) .pf-act-ico.tone-sky,
-html[data-theme="light"] body[data-portal="trainer"] .pf-act-ico.tone-sky { background: #e0f2fe; color: #0369a1; }
+html[data-theme="light"] body[data-portal="trainer"] .pf-act-ico.tone-sky {
+  background: #e0f2fe;
+  color: #0369a1;
+}
+
 html body.pf-staff:not(.dark) .pf-act-ico.tone-rose,
 html body.member-home:not(.dark) .pf-act-ico.tone-rose,
-html[data-theme="light"] body[data-portal="trainer"] .pf-act-ico.tone-rose { background: #fee2e2; color: #b91c1c; }
+html[data-theme="light"] body[data-portal="trainer"] .pf-act-ico.tone-rose {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
 html body.pf-staff:not(.dark) .pf-act-ico.tone-slate,
 html body.member-home:not(.dark) .pf-act-ico.tone-slate,
-html[data-theme="light"] body[data-portal="trainer"] .pf-act-ico.tone-slate { background: #f1f5f9; color: #475569; }
+html[data-theme="light"] body[data-portal="trainer"] .pf-act-ico.tone-slate {
+  background: #f1f5f9;
+  color: #475569;
+}
 
 
 /* ==========================================================================
@@ -5812,6 +5839,7 @@ html[data-theme="light"] body[data-portal="trainer"] .pf-act-ico.tone-slate { ba
 }
 
 @media (max-width: 860px) {
+
   .st-card,
   .tr-st-card,
   .mb-st-card {
@@ -5869,6 +5897,7 @@ html[data-theme="light"] body[data-portal="trainer"] .pf-act-ico.tone-slate { ba
   .pf-install-body {
     padding: 16px;
   }
+
   .pf-install-grid {
     grid-template-columns: 1fr;
   }
@@ -6142,8 +6171,8 @@ html body .tr-spec-btn .pp-status-btn-inner {
   overflow: hidden !important;
 }
 
-html body .pp-status-btn .pp-status-btn-inner > span:not(.pp-dd-ico),
-html body .tr-spec-btn .pp-status-btn-inner > span:not(.pp-dd-ico) {
+html body .pp-status-btn .pp-status-btn-inner>span:not(.pp-dd-ico),
+html body .tr-spec-btn .pp-status-btn-inner>span:not(.pp-dd-ico) {
   min-width: 0 !important;
   overflow: hidden !important;
   text-overflow: ellipsis !important;
@@ -6173,6 +6202,7 @@ html body .tr-spec-btn .pp-dd-caret {
 
 /* Desktop (> 980px): keep mobile bottom nav hidden */
 @media (min-width: 981px) {
+
   html body.pf-staff .pf-mob-tabs,
   html body.pf-staff .pf-mob-sheet,
   html body.pf-staff .pf-mob-backdrop {
@@ -6182,6 +6212,7 @@ html body .tr-spec-btn .pp-dd-caret {
 
 /* Tablet & Phone (<= 980px): hide fixed desktop sidebar rail so bottom nav is the sole primary nav */
 @media (max-width: 980px) {
+
   html body.pf-staff nav.sidebar#sidebar:not(.mobile-open),
   html body.pf-staff nav.sidebar:not(.mobile-open) {
     transform: translateX(-108%) !important;
@@ -6189,9 +6220,9 @@ html body .tr-spec-btn .pp-dd-caret {
     pointer-events: none !important;
   }
 
-  html body.pf-staff nav.sidebar#sidebar ~ .main-content,
-  html body.pf-staff nav.sidebar ~ .main-content,
-  html body.pf-staff .dashboard > main.main-content {
+  html body.pf-staff nav.sidebar#sidebar~.main-content,
+  html body.pf-staff nav.sidebar~.main-content,
+  html body.pf-staff .dashboard>main.main-content {
     margin-left: 0 !important;
     width: 100% !important;
     max-width: 100% !important;
@@ -6217,7 +6248,7 @@ html body .tr-spec-btn .pp-dd-caret {
 
 /* Tablet portrait band (769px-980px): clean edge-to-edge topbar & balanced horizontal gutters */
 @media (min-width: 769px) and (max-width: 980px) {
-  html body.pf-staff .dashboard > main.main-content {
+  html body.pf-staff .dashboard>main.main-content {
     padding: 0 20px calc(108px + env(safe-area-inset-bottom, 0px)) !important;
   }
 
@@ -6261,6 +6292,7 @@ html body[data-portal="trainer"] .topbar .t-ava {
 }
 
 @media (max-width: 768px) {
+
   html body.pf-staff .topbar-actions .theme-toggle,
   html body.pf-staff .topbar-actions .notification,
   html body.pf-staff .topbar-actions .topbar-avatar,
@@ -6282,6 +6314,7 @@ html body[data-portal="trainer"] .topbar .t-ava {
 }
 
 @media (max-width: 380px) {
+
   html body.pf-staff .topbar-actions .theme-toggle,
   html body.pf-staff .topbar-actions .notification,
   html body.pf-staff .topbar-actions .topbar-avatar,
@@ -6303,7 +6336,7 @@ html body[data-portal="trainer"] .topbar .t-ava {
 }
 
 /* Keep .pp-search icon in flex flow so it never overlaps placeholder text */
-html body.pf-staff .pp-search > i {
+html body.pf-staff .pp-search>i {
   position: static !important;
   left: auto !important;
   top: auto !important;
@@ -6328,6 +6361,7 @@ html body.pf-staff .mini-avatar img {
 
 /* Settings rows: keep chevrons and toggle switches pinned on the right on mobile */
 @media (max-width: 768px) {
+
   html body.pf-staff .st-row,
   html body[data-portal="trainer"] .tr-st-row {
     flex-wrap: nowrap !important;
@@ -6443,10 +6477,11 @@ html body.pf-staff .mini-avatar img {
    44px matching form controls, >=120px single-line action buttons.
    ========================================================================== */
 @media (min-width: 768px) and (max-width: 1100px) {
+
   html,
   body,
   html body.pf-staff .dashboard,
-  html body.pf-staff .dashboard > main.main-content {
+  html body.pf-staff .dashboard>main.main-content {
     max-width: 100% !important;
     overflow-x: clip !important;
   }
@@ -6484,10 +6519,10 @@ html body.pf-staff .mini-avatar img {
   }
 
   /* Remove any leftover sidebar margin/padding so content stays centered */
-  html body.pf-staff nav.sidebar#sidebar ~ .main-content,
-  html body.pf-staff nav.sidebar ~ .main-content,
-  html body.pf-staff.sidebar-collapsed nav.sidebar ~ .main-content,
-  html body.pf-staff .dashboard > main.main-content {
+  html body.pf-staff nav.sidebar#sidebar~.main-content,
+  html body.pf-staff nav.sidebar~.main-content,
+  html body.pf-staff.sidebar-collapsed nav.sidebar~.main-content,
+  html body.pf-staff .dashboard>main.main-content {
     margin-left: 0 !important;
     width: 100% !important;
     max-width: 100% !important;
@@ -6544,5 +6579,149 @@ html body.pf-staff .mini-avatar img {
     padding-right: 16px !important;
     white-space: nowrap !important;
     box-sizing: border-box !important;
+  }
+}
+
+
+/* Standard +63 | 9XX XXX XXXX phone input wrapper across all portals */
+.pf-phone-wrap {
+  display: flex;
+  align-items: stretch;
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--border, var(--line, rgba(255, 255, 255, .14)));
+  border-radius: 10px;
+  background: rgba(10, 14, 23, 0.72);
+  overflow: hidden;
+  box-sizing: border-box;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.pf-phone-wrap:focus-within {
+  border-color: var(--pf-state-gold, #F5C518);
+  box-shadow: 0 0 0 2px rgba(245, 197, 24, 0.2);
+}
+
+.pf-phone-wrap .pf-phone-prefix {
+  min-height: 42px;
+  padding: 0 13px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, .04);
+  border: 0;
+  border-right: 1px solid var(--border, var(--line, rgba(255, 255, 255, .14)));
+  border-radius: 0;
+  font: 700 13.5px/1 Inter, sans-serif;
+  color: var(--text, #f8fafc);
+  flex: none;
+  user-select: none;
+}
+
+html body .pf-phone-wrap>input:not([type="radio"]):not([type="checkbox"]),
+html body[data-page="trainers"] .tr-modal-section .pf-phone-wrap>input:not([type="radio"]):not([type="checkbox"]),
+html body:not(.dark)[data-page="trainers"] .tr-modal-section .pf-phone-wrap>input:not([type="radio"]):not([type="checkbox"]) {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  height: 42px !important;
+  min-height: 42px !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  outline: none !important;
+  padding: 0 12px !important;
+}
+
+body:not(.dark) .pf-phone-wrap {
+  background: #FFFFFF;
+  border-color: var(--border, #CBD5E1);
+}
+
+body:not(.dark) .pf-phone-wrap .pf-phone-prefix {
+  background: #F3F5FA;
+  border-right-color: var(--border, #CBD5E1);
+  color: var(--text, #0B1530);
+}
+
+/* Even, tight spacing on Members forms (#enroll & #editForm) and stop grid row stretching */
+html body[data-page="members"] .pp-form-grid {
+  align-items: start !important;
+  align-content: start !important;
+  gap: 14px 20px !important;
+}
+
+html body[data-page="members"] .pp-field {
+  align-content: start !important;
+  gap: 6px !important;
+  margin-bottom: 0 !important;
+}
+
+html body[data-page="members"] #editForm {
+  padding: 22px 24px !important;
+  align-self: start !important;
+}
+
+html body[data-page="members"] #editForm .pp-actions {
+  margin-top: 16px !important;
+  padding-top: 0 !important;
+  gap: 10px !important;
+}
+
+html body[data-page="members"] .pp-enroll {
+  padding: 24px !important;
+}
+
+html body[data-page="members"] .pp-enroll .pp-enroll-head {
+  margin-bottom: 20px !important;
+  gap: 14px !important;
+}
+
+html body[data-page="members"] .pp-enroll .pp-form-grid {
+  gap: 14px 20px !important;
+  margin-bottom: 16px !important;
+}
+
+html body[data-page="members"] .pp-enroll .pp-field label,
+html body[data-page="members"] .pp-enroll .pp-fieldset legend {
+  letter-spacing: 0.04em;
+  line-height: 1.25;
+}
+
+html body[data-page="members"] .pp-enroll .pp-fieldset {
+  margin: 4px 0 18px !important;
+}
+
+html body[data-page="members"] .pp-enroll .pp-fieldset legend {
+  margin-bottom: 8px !important;
+}
+
+html body[data-page="members"] .pp-enroll .pp-plan-cards {
+  gap: 12px !important;
+}
+
+html body[data-page="members"] .pp-enroll .pp-switch-row {
+  margin: 16px 0 18px !important;
+}
+
+html body[data-page="members"] .pp-enroll .pp-actions {
+  gap: 10px !important;
+  padding-top: 4px;
+}
+
+html body[data-page="members"] .pp-enroll .req {
+  color: #F5C518 !important;
+}
+
+@media (max-width: 640px) {
+
+  html body[data-page="members"] .pp-enroll,
+  html body[data-page="members"] #editForm {
+    padding: 18px 16px !important;
+  }
+
+  html body[data-page="members"] .pp-form-grid,
+  html body[data-page="members"] .pp-enroll .pp-form-grid {
+    gap: 12px !important;
   }
 }

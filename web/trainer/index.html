@@ -343,7 +343,7 @@
 
   <!-- Scripts -->
   <script src="/config.js?v=11"></script>
-  <script src="/api.js?v=10"></script>
+  <script src="/api.js?v=12"></script>
   <script src="/auth.js?v=9"></script>
   <script src="/assets/js/staff-icons.js?v=6"></script>
   <script src="/assets/js/staff-data.js?v=12"></script>
@@ -1209,10 +1209,12 @@
         const st = dash.stats || {};
         const assignedCnt = Number(st.assigned_members ?? members.length) || 0;
         const todayInCnt = Number(st.today_checkins ?? 0) || 0;
-        const todayDow = new Date().getDay();
+        const todayDt = new Date();
+        const todayIso = `${todayDt.getFullYear()}-${String(todayDt.getMonth() + 1).padStart(2, '0')}-${String(todayDt.getDate()).padStart(2, '0')}`;
+        const todayDow = todayDt.getDay();
         const todaySessions = Array.isArray(dash.today_sessions)
           ? dash.today_sessions
-          : (sch.sessions || []).filter(s => s.dow === todayDow);
+          : (sch.sessions || []).filter(s => (s.date ? s.date === todayIso : s.dow === todayDow));
         const myTodayClasses = todaySessions.filter(s => s.is_mine);
         const displayClasses = myTodayClasses.length ? myTodayClasses : todaySessions;
         const firstClass = displayClasses[0] || null;
@@ -1281,9 +1283,11 @@
       /* ---------- 3. Today's Coaching Schedule ---------- */
       function renderSessions(sch) {
         const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-        const todayDOW = new Date().getDay();
+        const nowDt = new Date();
+        const todayIso = `${nowDt.getFullYear()}-${String(nowDt.getMonth() + 1).padStart(2, '0')}-${String(nowDt.getDate()).padStart(2, '0')}`;
+        const todayDOW = nowDt.getDay();
         $('todayScheduleDate').textContent = `${days[todayDOW]} training timetable`;
-        const todaySessions = (sch.sessions || []).filter(s => s.dow === todayDOW);
+        const todaySessions = (sch.sessions || []).filter(s => (s.date ? s.date === todayIso : s.dow === todayDOW));
         const box = $('todaySessionsList');
         if (!todaySessions.length) {
           box.innerHTML = emptyState('calendar', 'No sessions scheduled today', 'Add a class in My Schedule to see it here.');

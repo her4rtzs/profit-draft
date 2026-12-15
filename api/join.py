@@ -34,6 +34,7 @@ class JoinCheckoutView(APIView):
                 email=d.get("email"),
                 password=d.get("password"),
                 phone=d.get("phone"),
+                username=d.get("username") or "",
             )
         except ValidationError as exc:
             raise DRFValidationError({"detail": " ".join(exc.messages)})

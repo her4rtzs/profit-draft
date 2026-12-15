@@ -42,10 +42,25 @@ class VerifyForm(forms.Form):
 
 
 class AcceptInviteForm(forms.Form):
-    """Staff invite acceptance: password + confirm (NO email/role field)."""
+    """Staff invite acceptance: username + password + confirm (NO email/role field)."""
 
+    username = forms.CharField(
+        min_length=3,
+        max_length=30,
+        error_messages={"required": "Enter a username."},
+    )
     password = forms.CharField(widget=forms.PasswordInput)
     confirm_password = forms.CharField(widget=forms.PasswordInput)
+
+    def clean_username(self):
+        import re
+
+        value = (self.cleaned_data.get("username") or "").strip().lower()
+        if not re.match(r"^[a-z0-9._]{3,30}$", value):
+            raise forms.ValidationError(
+                "Username must be 3 to 30 characters (letters, numbers, dot, or underscore)."
+            )
+        return value
 
     def clean(self):
         cleaned = super().clean()

@@ -219,6 +219,11 @@ class OfflineSupportTests(TestCase):
         self.assertIn("profit_offline_v1", api_src)
         self.assertIn("Pending sync", api_src)
         self.assertIn("/push/subscribe/", api_src)
+        self.assertIn("ensureGlobalStyles", api_src)
+        prompt_fn = api_src.split("async maybePromptAfterLogin()", 1)[1].split(
+            "window.ProFitAPI", 1
+        )[0]
+        self.assertIn("ensureGlobalStyles()", prompt_fn)
 
         tabs_src = (WEB / "member-tabs.js").read_text(encoding="utf-8")
         self.assertIn("mbPrefPush", tabs_src)

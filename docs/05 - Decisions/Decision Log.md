@@ -134,3 +134,7 @@ One note per decision, oldest first; entries with an `Unknown` date are listed l
 - [[2026-12-03 Web Push VAPID and PushSubscription model]]: Added pywebpush, notifications.PushSubscription, /api/push/* endpoints, Taglish/English VAPID alerts across 5 gym events, Settings toggles, and localhost push SW registration (supersedes 2026-11-27 Disable service worker on localhost HTTP).
 
 - [[2026-12-04 Voiding a payment rolls back membership days]]: Voiding a desk payment now atomically subtracts that plan's days from the member's expiry (and expires them if 0 days remain).
+
+- [[2026-12-15 Optional session_date on TrainerSession]]: Added nullable `session_date` on `TrainerSession` with `has_trainer_session_date_column()` deferral guard, date-synced weekday matching, and class dropdown picker.
+
+- [[2026-12-15 Trainer config bookings and capacity rules]]: Added standardized specializations multi-select, structured availability/hours, 1-on-1 vs Group session types, separated roster vs session capacity, coaching status vs account access, and DB-backed `SessionBooking` with overlap/capacity validation.

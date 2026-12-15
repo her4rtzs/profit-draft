@@ -56,6 +56,16 @@
       async getMemberDetail(id) {
         return await requireApi().get(`/trainer/members/${encodeURIComponent(id)}/`);
       },
+      async getFeedback(memberId) {
+        const q = memberId ? `?member_id=${encodeURIComponent(memberId)}` : '';
+        const data = await requireApi().get(`/trainer/feedback/${q}`);
+        return data && Array.isArray(data.items) ? data.items : [];
+      },
+      async postFeedback(memberId, comment, rating = null) {
+        const payload = { member_id: Number(memberId), comment: String(comment || '').trim() };
+        if (rating !== null && rating !== '') payload.rating = Number(rating);
+        return await requireApi().post('/trainer/feedback/', payload);
+      },
       async getAttendance(dateStr, filter) {
         const q = new URLSearchParams();
         if (dateStr) q.set('date', dateStr);

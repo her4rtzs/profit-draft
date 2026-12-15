@@ -7,6 +7,7 @@ or serializers. Views/serializers call these functions.
 import re
 from datetime import timedelta
 
+from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.utils import timezone
@@ -65,6 +66,8 @@ PLAN_DAYS = {"daily": 1, "monthly": 30, "quarterly": 90, "annual": 365, "other":
 
 
 FULL_NAME_ERROR = "Enter your first and last name."
+MAX_PHONE_DIGITS = 12
+PHONE_DIGITS_ERROR = f"Phone number cannot have more than {MAX_PHONE_DIGITS} digits."
 PUBLIC_DUPLICATE_PHONE_ERROR = (
     "An account with this phone number already exists. "
     "Please sign in or contact the gym."
@@ -90,6 +93,16 @@ def validate_full_name(name):
     if len(parts) < 2 or not re.search(r"[A-Za-z]", parts[0]) or not re.search(r"[A-Za-z]", parts[-1]):
         raise ValidationError(FULL_NAME_ERROR)
     return parts[0], " ".join(parts[1:])
+
+
+def validate_phone_digits(phone):
+    """Reject phone numbers containing more than ``MAX_PHONE_DIGITS`` digits."""
+    cleaned = (phone or "").strip()
+    if not cleaned:
+        return ""
+    if len(re.sub(r"\D", "", cleaned)) > MAX_PHONE_DIGITS:
+        raise ValidationError(PHONE_DIGITS_ERROR)
+    return cleaned
 
 
 def normalize_ph_phone(raw):
@@ -138,6 +151,7 @@ def create_member(*, name, email, password, phone="", address="", confirm_duplic
     from apps.accounts.validators import validate_real_email
 
     first, last = validate_full_name(name)
+    phone = validate_phone_digits(phone)
 
     User = get_user_model()
     raw_email = (email or "").strip()
@@ -192,7 +206,7 @@ def update_member_profile(profile, *, name=None, phone=None, address=None):
 
     changed = []
     if phone is not None:
-        profile.phone = phone
+        profile.phone = validate_phone_digits(phone)
         changed.append("phone")
     if address is not None:
         profile.address = address
@@ -290,7 +304,7 @@ def member_access(member, *, today=None):
     return "LOCKED"
 
 
-def register_trial_member(*, name, email, password, phone=""):
+def register_trial_member(*, name, email, password, phone="", username=""):
     """Create a MEMBER login and start its 7-day trial. Role is never caller-supplied."""
     validate_full_name(name)
     digits = re.sub(r"\D", "", phone or "")
@@ -298,6 +312,13 @@ def register_trial_member(*, name, email, password, phone=""):
         raise ValidationError("Enter a valid mobile number (10 to 13 digits).")
     if find_members_by_phone(phone):
         raise ValidationError(PUBLIC_DUPLICATE_PHONE_ERROR)
+    clean_username = str(username or "").strip().lower()
+    if not clean_username:
+        raise ValidationError("Enter a username.")
+    if not re.match(r"^[a-z0-9._]{3,30}$", clean_username):
+        raise ValidationError("Username must be 3 to 30 characters (letters, numbers, dot, or underscore).")
+    if get_user_model().objects.filter(username__iexact=clean_username).exists():
+        raise ValidationError("That username is already taken. Try another one.")
     with transaction.atomic():
         profile = create_member(
             name=name,
@@ -307,10 +328,11 @@ def register_trial_member(*, name, email, password, phone=""):
             confirm_duplicate_phone=True,
         )
         now = timezone.now()
+        profile.user.username = clean_username
         profile.user.tos_accepted_at = now
         profile.user.privacy_accepted_at = now
         profile.user.needs_legal_consent = False
-        profile.user.save(update_fields=["tos_accepted_at", "privacy_accepted_at", "needs_legal_consent"])
+        profile.user.save(update_fields=["username", "tos_accepted_at", "privacy_accepted_at", "needs_legal_consent"])
         return start_trial(profile)
 
 

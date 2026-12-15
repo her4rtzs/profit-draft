@@ -18,6 +18,7 @@ class JoinSignupTests(TestCase):
 
     BODY = {
         "name": "New Person",
+        "username": "new.person",
         "email": "New@Example.com",
         "phone": "09120000000",
         "password": "Strong-pass-987",
@@ -34,7 +35,8 @@ class JoinSignupTests(TestCase):
         resp = self._join()
         self.assertEqual(resp.status_code, 200)
         self.assertEqual(resp.json()["status"], "trial")
-        user = User.objects.get(username="new@example.com")
+        user = User.objects.get(username="new.person")
+        self.assertEqual(user.email, "new@example.com")
         self.assertEqual(user.role, "MEMBER")
         self.assertTrue(user.is_active)
         self.assertTrue(user.check_password("Strong-pass-987"))
@@ -48,13 +50,13 @@ class JoinSignupTests(TestCase):
         before = timezone.now()
         self._join()
         after = timezone.now()
-        profile = MemberProfile.objects.get(user__username="new@example.com")
+        profile = MemberProfile.objects.get(user__username="new.person")
         self.assertGreaterEqual(profile.trial_ends_at, before + timedelta(days=7))
         self.assertLessEqual(profile.trial_ends_at, after + timedelta(days=7))
 
     def test_role_in_request_is_ignored(self):
         self.assertEqual(self._join({**self.BODY, "role": "OWNER"}).status_code, 200)
-        self.assertEqual(User.objects.get(username="new@example.com").role, "MEMBER")
+        self.assertEqual(User.objects.get(username="new.person").role, "MEMBER")
 
     def test_existing_email_is_refused(self):
         User.objects.create_user(
