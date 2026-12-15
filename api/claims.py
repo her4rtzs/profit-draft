@@ -14,6 +14,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.billing.models import PaymentClaim
+from apps.billing.services import has_claim_is_student_column, payment_claims_qs
 from apps.finance.services import (
     PLAN_PRICE_CENTAVOS,
     get_plan_price_centavos,
@@ -28,7 +29,7 @@ from .permissions import TrialAllowedMemberAccess
 
 ALLOWED_HOSTS = {"drive.google.com", "docs.google.com"}
 MAX_PENDING_CLAIMS = 3
-SUBMIT_FIELDS = {"plan", "reference_number", "proof_link"}
+SUBMIT_FIELDS = {"plan", "reference_number", "proof_link", "is_student"}
 
 
 class ClaimSubmitSerializer(serializers.Serializer):
@@ -37,6 +38,7 @@ class ClaimSubmitSerializer(serializers.Serializer):
         min_length=10, max_length=25, trim_whitespace=False
     )
     proof_link = serializers.URLField(max_length=500)
+    is_student = serializers.BooleanField(required=False, default=False)
 
     def validate_reference_number(self, value):
         try:
@@ -56,7 +58,7 @@ class ClaimSubmitSerializer(serializers.Serializer):
         extra = set(self.initial_data) - SUBMIT_FIELDS
         if extra:
             raise serializers.ValidationError(
-                "Only plan, reference_number and proof_link can be submitted."
+                "Only plan, reference_number, proof_link and is_student can be submitted."
             )
         return attrs
 
@@ -65,6 +67,7 @@ def _claim_json(claim):
     return {
         "id": claim.pk,
         "plan": claim.plan,
+        "is_student": bool(getattr(claim, "is_student", False)) if has_claim_is_student_column() else False,
         "reference_number": claim.reference_number,
         "proof_link": claim.proof_link,
         "amount_centavos": claim.amount_centavos,
@@ -84,7 +87,7 @@ class MemberClaimView(APIView):
         if profile is None:
             return Response({"items": []})
         claims = (
-            PaymentClaim.objects.filter(member=profile)
+            payment_claims_qs().filter(member=profile)
             .order_by("-created_at", "-id")[:50]
         )
         return Response({"items": [_claim_json(claim) for claim in claims]})
@@ -96,6 +99,7 @@ class MemberClaimView(APIView):
         serializer = ClaimSubmitSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         plan = serializer.validated_data["plan"]
+        is_student = bool(serializer.validated_data.get("is_student", False))
         reference = serializer.validated_data["reference_number"]
         if reference_in_use(reference):
             raise serializers.ValidationError(
@@ -105,7 +109,7 @@ class MemberClaimView(APIView):
         try:
             with transaction.atomic():
                 member = MemberProfile.objects.select_for_update().get(pk=profile.pk)
-                pending = PaymentClaim.objects.filter(
+                pending = payment_claims_qs().filter(
                     member=member, status=PaymentClaim.Status.PENDING_REVIEW
                 ).count()
                 if pending >= MAX_PENDING_CLAIMS:
@@ -113,11 +117,16 @@ class MemberClaimView(APIView):
                         {"detail": "You can have at most 3 payments under review."},
                         status=400,
                     )
+                create_kwargs = {
+                    "member": member,
+                    "plan": plan,
+                    "amount_centavos": get_plan_price_centavos(plan, is_student=is_student),
+                    "reference_number": reference,
+                }
+                if has_claim_is_student_column():
+                    create_kwargs["is_student"] = is_student
                 claim = PaymentClaim.objects.create(
-                    member=member,
-                    plan=plan,
-                    amount_centavos=get_plan_price_centavos(plan),
-                    reference_number=reference,
+                    **create_kwargs,
                     proof_link=serializer.validated_data["proof_link"],
                 )
                 amount = claim.amount_centavos

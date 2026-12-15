@@ -1422,6 +1422,8 @@ def _validate_session_payload(data, *, partial=False):
                 parsed_date = date.fromisoformat(raw_date_str)
             except ValueError:
                 raise ValidationError({"detail": "Date must be in YYYY-MM-DD format."})
+            if not partial and parsed_date < timezone.localdate():
+                raise ValidationError({"detail": "Session date cannot be in the past."})
             if services.has_trainer_session_date_column():
                 fields["session_date"] = parsed_date
         elif services.has_trainer_session_date_column():

@@ -3887,97 +3887,19 @@ Move the Membership Type hover tooltip box above the donut instead of below it o
 
 ... [truncated for diff preview]
 
-## 2026-12-15 22:38 (Asia/Manila): Add View Profile modal on Cashiers page
+## 2026-12-15 23:46 (Asia/Manila): Add Non-Student / Student toggle on landing page pricing
 ### What I asked for
-Add a View Profile modal on `/cashiers` matching the Trainers View Profile modal.
+Add a Non-Student / Student toggle to the Membership pricing cards on the landing page (`web/welcome.html`).
 ### What the agent decided and why
-- Extended `_cashier_json` in `api/cashiers.py` with `username`, `phone`, `shift`, `date_joined`, and `last_login` from real Django fields.
-- Added `#cshProfileBackdrop` modal in `web/cashiers.html` and wired **View profile** (both from the `...` row menu and clicking a table row) in `web/cashiers.js` (`?v=7`) with existing actions (`Resend invite`, `Cancel invite`, `Deactivate`).
+- Added `#wlTierBar` with a `Non-Student | Student` pill toggle above `.grid4.anim-plans` in `web/welcome.html`, wired to `/api/plans/` so toggling switches all 4 cards (and the Day pass caption) live between `price` and `student_price` (falling back to regular if a plan has no Student price set), with a *"Student ID required upon payment"* note when **Student** is active.
 ### Decision-log skill
-Extract row actions into a single helper (`runRowAction`) so the row dropdown menu and the View Profile modal share identical confirmation and API handling.
+Keep the live `/api/plans/` pricing display consistent across Welcome, Settings, Enroll, Payments, and Member GCash claim.
 
-## 2026-12-15 22:39 (Asia/Manila): Align Sign-up QR button far right and highlight it
+## 2026-12-15 23:50 (Asia/Manila): Block past dates on schedules and announcement events
 ### What I asked for
-Move the Sign-up QR button to the far right of the New enrollment header and make it noticeable.
+Ensure schedules cannot be created on past dates.
 ### What the agent decided and why
-- Styled `#openSignupQrBtn` with `pp-btn pp-btn-primary` (ProFit yellow fill) and added `width:100%` / `flex:1` on the title wrapper / `margin-left:auto` on the button in `web/members.html`.
+- Added server-side validation rejecting past dates on new trainer sessions (`api/trainers.py`: `"Session date cannot be in the past."`) and announcement events (`api/announcements.py`: `"Event date cannot be in the past."`).
+- Set `sessDateEl.min = todayIsoStr()` and clamped past picks in `web/trainer/schedule.html` (and changed the `#f59e0b` asterisk on `Date` to ProFit yellow `#F5C518`).
 ### Decision-log skill
-Give the primary walk-in self-service action (`Sign-up QR`) explicit `margin-left: auto` inside flex card headers so it always sits flush right on desktop.
-
-## 2026-12-15 22:41 (Asia/Manila): Enrollment Summary & mobile-responsive New Enrollment
-### What I asked for
-Add a compact Enrollment Summary (Plan, Duration, Payment Method, Total Amount) before submit and improve mobile responsiveness of `/members#enroll` without changing desktop design.
-### What the agent decided and why
-- Added `#enrollSummary` in `web/members.html` wired live inside `updateEnrollAmount()` in `web/members.js` (`?v=25`) whenever Plan, Payment Method, or "Record the first payment now" changes.
-- Added mobile-only rules (`@media (max-width: 640px)`) in `web/pf-system.css` (`?v=58`) to stack the Enroll header + full-width **Sign-up QR** button, single-column form inputs, `2×2` plan and summary grids, full-width thumb-friendly buttons, and compact top tabs. Desktop layout untouched.
-### Decision-log skill
-Keep mobile layout fixes strictly inside `@media (max-width: 640px)` so verified desktop spacing and alignment never regress.
-
-## 2026-12-15 22:44 (Asia/Manila): Show Enrollment Summary as popup after enroll
-### What I asked for
-Show the Enrollment Summary as a popup modal right after enrolling a member.
-### What the agent decided and why
-- Removed the inline `#enrollSummary` block from `web/members.html` and upgraded `showTempPassword()` in `web/members.js` (`?v=26`) to display a single **Enrollment Summary** modal containing Plan, Duration, Payment Method, Total Amount, and the one-time temporary password.
-### Decision-log skill
-Combine post-submit confirmation details and one-time credentials into a single popup instead of stacking two dialogs or repeating the summary inline.
-
-## 2026-12-15 22:50 (Asia/Manila): Fix Health & goals mobile responsiveness on Member dashboard
-### What I asked for
-Fix the mobile responsiveness of the Health & goals card on `/dashboard#overview`.
-### What the agent decided and why
-- Forced `.mb-hg-item input[type="checkbox"]` to crisp `18px × 18px` with ProFit yellow `accent-color: #F5C518` (stops generic `input` rules from rendering giant grey squares).
-- On phones (`<= 640px`), arranged `.mb-hg-metrics` as a compact `2`-column grid (`BMI` + `TARGET DATE` side-by-side, `WEIGHT GOAL` full-width below) with tighter padding in `web/pf-system.css` and bumped `pf-system.css?v=59` in `web/member-home.html`.
-### Decision-log skill
-Always pin checkbox dimensions (`width`, `height`, `min-width`, `min-height`) when a portal stylesheet sets broad `input` sizing rules.
-
-## 2026-12-15 22:54 (Asia/Manila): Style global #pfPushPrompt alerts card across all portals
-### What I asked for
-Fix the unstyled "Get alerts / Allow alerts" notification prompt rendering cut off behind the sidebar at the bottom-left across all portals.
-### What the agent decided and why
-- Added global `#pfPushPrompt` card styles directly in `web/pf-system.css` (fixed bottom-right on desktop, full-width above the bottom nav on phones, ProFit yellow **Allow alerts** button) so it never relies solely on `api.js` inline style injection.
-### Decision-log skill
-Keep critical fixed-position global prompt styles in the shared stylesheet (`web/pf-system.css`) as well as any JS injector so cached scripts never render unstyled UI.
-
-## 2026-12-15 22:58 (Asia/Manila): Member onboarding username step & Google login redirect
-### What I asked for
-Confirm that walk-in members enrolled by Owner or Cashier still go through onboarding on first login and can set their username there.
-### What the agent decided and why
-- Confirmed email/password login already redirects un-onboarded members (`onboarding_completed === false`) to `/onboarding` via `web/login.html` and `web/auth.js`.
-- Updated `_post_google_redirect_for()` in `api/auth.py` to also redirect un-onboarded `MEMBER` accounts to `/onboarding`.
-- Added the required **Choose a username** field to the Member `avatar` step in `web/onboarding.js` (`?v=5`) whenever the member doesn't have a non-email username yet, saving it via `PATCH /api/auth/profile/` on finish.
-### Decision-log skill
-Keep email/password and Google login redirect checks in sync for every role's onboarding completion flag.
-
-## 2026-12-15 23:01 (Asia/Manila): Add Gym Map and device location route in Settings
-### What I asked for
-Show the gym map inside Settings → Help & Support → Gym Address (like the landing page) and let users see their own device location relative to the gym.
-### What the agent decided and why
-- Embedded the same Google Maps iframe from `web/welcome.html` (`loading="lazy"`) inside the **Gym Address** item in `web/settings.html`.
-- Added a **Use my location** button using browser `navigator.geolocation.getCurrentPosition()` (client-side only; nothing sent to or saved on the server) that switches the map to directions from the device to Functional Fitness Gym and updates **Open in Google Maps** to **Open directions**.
-### Decision-log skill
-Keep device geolocation purely client-side with an explicit button tap so user coordinates are never stored on the server or requested unexpectedly on page load.
-
-## 2026-12-15 23:03 (Asia/Manila): Member Settings Gym Map & preserve hash tab on refresh
-### What I asked for
-Show the gym map inside Member Portal Settings (`/dashboard#settings` → Help & Support → Gym Address) and stop refreshing the page from jumping back to Dashboard.
-### What the agent decided and why
-- Added the Google Maps embed and **Use my location** device-route button inside the Member Portal's `Help & Support → Gym Address` section in `web/member-tabs.js` (`?v=33`).
-- Updated `initHomeTabs()` in `web/member-tabs.js` to validate `location.hash` against all `[data-panel]` elements (including `#settings` and `#payments`, which aren't sidebar buttons) so refreshing any tab stays right there instead of resetting to `#overview`.
-### Decision-log skill
-Validate URL hash routes against all rendered panels rather than only visible sidebar buttons so hidden-nav panels survive browser refreshes.
-
-## 2026-12-15 23:05 (Asia/Manila): Add Use my location button to landing page map
-### What I asked for
-Add the same device location route feature to the landing page (`web/welcome.html`) map modal.
-### What the agent decided and why
-- Added `#wlLocateMeBtn` (**Use my location**, ProFit yellow) and `#wlLocateStatus` inside `.wl-map-bar` in `web/welcome.html` using client-side `navigator.geolocation.getCurrentPosition()` (nothing stored on the server) to switch the map iframe to directions from the device and update the link to **Open directions**.
-### Decision-log skill
-Reuse the exact same client-side geolocation pattern across Settings and Welcome maps for consistent behavior and privacy guarantees.
-
-## 2026-12-15 23:06 (Asia/Manila): Add Full view modal for Settings gym maps
-### What I asked for
-Allow viewing the Gym Address map in full screen inside Settings.
-### What the agent decided and why
-- Added a **Full view** button (`#stMapFullBtn` / `#mbMapFullBtn`) next to **Use my location** in both `web/settings.html` and `web/member-tabs.js` (`?v=34`) that opens a full-screen overlay syncing the live map `src` (including the user's route).
-### Decision-log skill
-Copy the live iframe `src` when opening a full-screen map overlay so route directions stay intact without re-prompting geolocation.
+Enforce date lower bounds (`>= today`) on the server for schedule/event creation in addition to setting HTML `min` attributes.

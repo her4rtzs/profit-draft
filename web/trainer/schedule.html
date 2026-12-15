@@ -271,7 +271,7 @@
               </select>
             </div>
             <div class="tw-field">
-              <label for="sessDate">Date <span aria-hidden="true" style="color:#f59e0b">*</span></label>
+              <label for="sessDate">Date <span aria-hidden="true" style="color:#F5C518">*</span></label>
               <input type="date" id="sessDate" required>
             </div>
             <div class="tw-field">
@@ -449,8 +449,16 @@
       const selectedClassName = () => (sessNameEl.disabled ? '' : sessNameEl.value.trim());
 
       sessTypeEl.addEventListener('change', () => syncSessionTypeUI(false));
+      const todayIsoStr = () => {
+        const t = new Date();
+        return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`;
+      };
+      if (sessDateEl) sessDateEl.min = todayIsoStr();
       sessDateEl.addEventListener('change', () => {
         if (!sessDateEl.value) return;
+        if (sessDateEl.min && sessDateEl.value < sessDateEl.min) {
+          sessDateEl.value = sessDateEl.min;
+        }
         const p = sessDateEl.value.split('-').map(Number);
         if (p.length === 3 && !p.some(isNaN)) {
           sessDowEl.value = String(new Date(p[0], p[1] - 1, p[2]).getDay());

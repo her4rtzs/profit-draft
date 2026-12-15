@@ -10,6 +10,7 @@ from apps.finance.services import (
     PLAN_DAYS,
     get_gcash_qr_data,
     get_plan_prices_centavos,
+    get_student_plan_prices_centavos,
     update_gcash_qr,
     update_plan_prices,
 )
@@ -17,13 +18,14 @@ from apps.finance.services import (
 from .permissions import IsActiveOwner
 
 
-def _serialize_plans(prices_centavos):
+def _serialize_plans(prices_centavos, student_centavos=None):
     labels = {
         "daily": "Daily",
         "monthly": "Monthly",
         "quarterly": "Quarterly",
         "annual": "Annual",
     }
+    student_map = student_centavos if student_centavos is not None else get_student_plan_prices_centavos()
     return {
         "plans": {
             key: {
@@ -31,6 +33,8 @@ def _serialize_plans(prices_centavos):
                 "days": PLAN_DAYS[key],
                 "price": prices_centavos[key] // 100,
                 "price_centavos": prices_centavos[key],
+                "student_price": (student_map[key] // 100) if student_map.get(key) else None,
+                "student_price_centavos": student_map.get(key) or None,
             }
             for key in ("daily", "monthly", "quarterly", "annual")
         }
@@ -55,9 +59,11 @@ class StaffPlanPricesView(APIView):
         return Response(_serialize_plans(get_plan_prices_centavos()))
 
     def patch(self, request):
-        raw = request.data.get("plans") if isinstance(request.data, dict) and "plans" in request.data else request.data
+        body = request.data if isinstance(request.data, dict) else {}
+        raw = body.get("plans") if "plans" in body else body
+        raw_student = body.get("student_prices") if "student_prices" in body else None
         try:
-            updated = update_plan_prices(raw, updated_by=request.user)
+            updated = update_plan_prices(raw, student_prices_pesos=raw_student, updated_by=request.user)
         except ValidationError as exc:
             msg = exc.messages[0] if getattr(exc, "messages", None) else str(exc)
             return Response({"detail": msg}, status=status.HTTP_400_BAD_REQUEST)

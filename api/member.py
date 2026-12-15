@@ -13,6 +13,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.billing.models import Payment, PaymentClaim, Subscription
+from apps.billing.services import payment_claims_qs
 from apps.finance.models import ManualPayment
 from apps.finance.services import has_manual_payment_void_columns, manual_payments_qs
 from apps.membership.models import Attendance, Enrollment, MemberProfile
@@ -43,7 +44,7 @@ def _current_plan_key(profile):
 
     candidates = []
     claim = (
-        PaymentClaim.objects.filter(
+        payment_claims_qs().filter(
             member=profile, status=PaymentClaim.Status.APPROVED
         )
         .exclude(plan="")
@@ -281,7 +282,7 @@ class MemberMeView(APIView):
             "durationDays": PLAN_DAYS.get(c.plan) if c.plan else None,
             "amount_centavos": c.amount_centavos,
             "amountFormatted": f"₱{c.amount_centavos / 100:,.2f}",
-        } for c in PaymentClaim.objects.filter(member=profile).order_by("-created_at", "-id")[:30]]
+        } for c in payment_claims_qs().filter(member=profile).order_by("-created_at", "-id")[:30]]
         has_void_cols = has_manual_payment_void_columns()
         try:
             manual_rows = list(manual_payments_qs().filter(member=profile).order_by("-paid_on", "-id")[:30])

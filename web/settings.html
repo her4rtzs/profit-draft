@@ -1014,28 +1014,32 @@
               <span class="st-row-end"><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></span>
             </button>
             <div class="st-drawer" id="planPricesDrawer" hidden>
-              <p class="st-drawer-note" id="stPriceSavings">Saving updates membership prices across the landing page,
-                enrollment, cashier desk, and payments.</p>
+              <p class="st-drawer-note" id="stPriceSavings">Set Non-Student (regular) and optional Student prices (Student ID required). Leave Student blank to use the regular price.</p>
               <form class="st-price-list" id="planPricesForm" style="padding:0" novalidate>
-                <div class="st-price-row">
+                <div class="st-price-row" style="grid-template-columns:1fr auto auto;gap:10px;opacity:.75;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;border-bottom:1px solid var(--border,rgba(255,255,255,.08));padding-bottom:6px;">
+                  <span>Plan</span>
+                  <span style="min-width:128px;text-align:center;">Non-Student</span>
+                  <span style="min-width:128px;text-align:center;">Student</span>
+                </div>
+                <div class="st-price-row" style="grid-template-columns:1fr auto auto;gap:10px;">
                   <div><label for="priceDaily">Daily</label><small>1 day pass</small></div>
-                  <div class="st-peso-wrap"><span>&#8369;</span><input type="number" id="priceDaily" min="1"
-                      max="500000" step="1" required></div>
+                  <div class="st-peso-wrap" style="width:128px;"><span>&#8369;</span><input type="number" id="priceDaily" min="1" max="500000" step="1" required></div>
+                  <div class="st-peso-wrap" style="width:128px;"><span>&#8369;</span><input type="number" id="studentPriceDaily" aria-label="Daily student price" min="1" max="500000" step="1" placeholder="Optional"></div>
                 </div>
-                <div class="st-price-row">
+                <div class="st-price-row" style="grid-template-columns:1fr auto auto;gap:10px;">
                   <div><label for="priceMonthly">Monthly</label><small>30 days</small></div>
-                  <div class="st-peso-wrap"><span>&#8369;</span><input type="number" id="priceMonthly" min="1"
-                      max="500000" step="1" required></div>
+                  <div class="st-peso-wrap" style="width:128px;"><span>&#8369;</span><input type="number" id="priceMonthly" min="1" max="500000" step="1" required></div>
+                  <div class="st-peso-wrap" style="width:128px;"><span>&#8369;</span><input type="number" id="studentPriceMonthly" aria-label="Monthly student price" min="1" max="500000" step="1" placeholder="Optional"></div>
                 </div>
-                <div class="st-price-row">
+                <div class="st-price-row" style="grid-template-columns:1fr auto auto;gap:10px;">
                   <div><label for="priceQuarterly">Quarterly</label><small>90 days</small></div>
-                  <div class="st-peso-wrap"><span>&#8369;</span><input type="number" id="priceQuarterly" min="1"
-                      max="500000" step="1" required></div>
+                  <div class="st-peso-wrap" style="width:128px;"><span>&#8369;</span><input type="number" id="priceQuarterly" min="1" max="500000" step="1" required></div>
+                  <div class="st-peso-wrap" style="width:128px;"><span>&#8369;</span><input type="number" id="studentPriceQuarterly" aria-label="Quarterly student price" min="1" max="500000" step="1" placeholder="Optional"></div>
                 </div>
-                <div class="st-price-row">
+                <div class="st-price-row" style="grid-template-columns:1fr auto auto;gap:10px;">
                   <div><label for="priceAnnual">Annual</label><small>365 days</small></div>
-                  <div class="st-peso-wrap"><span>&#8369;</span><input type="number" id="priceAnnual" min="1"
-                      max="500000" step="1" required></div>
+                  <div class="st-peso-wrap" style="width:128px;"><span>&#8369;</span><input type="number" id="priceAnnual" min="1" max="500000" step="1" required></div>
+                  <div class="st-peso-wrap" style="width:128px;"><span>&#8369;</span><input type="number" id="studentPriceAnnual" aria-label="Annual student price" min="1" max="500000" step="1" placeholder="Optional"></div>
                 </div>
                 <button type="submit" class="st-save-btn" id="savePlanPricesBtn">Save subscription prices</button>
               </form>
@@ -1563,7 +1567,7 @@
   <script src="layout.js?v=28"></script>
   <script src="sidebar.js?v=21"></script>
   <script src="data.js?v=3"></script>
-  <script src="settings.js?v=29"></script>
+  <script src="settings.js?v=30"></script>
   <script src="portal-fx.js?v=2"></script>
   <script src="/static/js/install-help.js" defer></script>
   <script src="change-password.js?v=5" defer></script>

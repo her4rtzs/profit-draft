@@ -89,6 +89,7 @@ class PaymentClaim(models.Model):
         related_name="payment_claims",
     )
     plan = models.CharField(max_length=20, blank=True, default="")
+    is_student = models.BooleanField(default=False)
     amount_centavos = models.PositiveIntegerField()
     method = models.CharField(
         max_length=10,

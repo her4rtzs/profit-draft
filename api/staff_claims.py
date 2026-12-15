@@ -14,6 +14,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.billing.models import PaymentClaim
+from apps.billing.services import has_claim_is_student_column, payment_claims_qs
 from apps.finance.services import PLAN_PRICE_CENTAVOS, get_plan_prices_centavos
 from apps.membership.models import MemberProfile
 from apps.membership.services import PLAN_DAYS, enroll_member
@@ -35,7 +36,8 @@ def _plan_for_amount(amount_centavos):
 
 def _locked_claim(pk):
     claim = (
-        PaymentClaim.objects.select_for_update()
+        payment_claims_qs()
+        .select_for_update()
         .select_related("member", "member__user")
         .filter(pk=pk)
         .first()
@@ -52,6 +54,7 @@ def _claim_row(claim):
         "member_id": claim.member_id,
         "member_name": user.get_full_name() or user.username,
         "plan": claim.plan,
+        "is_student": bool(getattr(claim, "is_student", False)) if has_claim_is_student_column() else False,
         "amount_centavos": claim.amount_centavos,
         "reference_number": claim.reference_number,
         "proof_link": claim.proof_link,
@@ -69,7 +72,7 @@ class StaffClaimListView(APIView):
 
     def get(self, request):
         raw_status = (request.query_params.get("status") or "").strip().lower()
-        qs = PaymentClaim.objects.select_related("member", "member__user")
+        qs = payment_claims_qs().select_related("member", "member__user")
         if raw_status in ("", PaymentClaim.Status.PENDING_REVIEW):
             claims = qs.filter(status=PaymentClaim.Status.PENDING_REVIEW).order_by(
                 "created_at", "id"

@@ -246,10 +246,18 @@
       const el = $(id);
       if (el && plans[key]) el.value = String(plans[key].price ?? "");
     };
+    const setStudentVal = (id, key) => {
+      const el = $(id);
+      if (el && plans[key]) el.value = plans[key].student_price != null ? String(plans[key].student_price) : "";
+    };
     setVal("priceDaily", "daily");
     setVal("priceMonthly", "monthly");
     setVal("priceQuarterly", "quarterly");
     setVal("priceAnnual", "annual");
+    setStudentVal("studentPriceDaily", "daily");
+    setStudentVal("studentPriceMonthly", "monthly");
+    setStudentVal("studentPriceQuarterly", "quarterly");
+    setStudentVal("studentPriceAnnual", "annual");
     const sub = $("stPricesSub");
     if (sub && plans.daily && plans.monthly && plans.quarterly && plans.annual) {
       sub.classList.remove("st-skel");
@@ -395,8 +403,23 @@
       quarterly: parseInt($("priceQuarterly")?.value || "", 10),
       annual: parseInt($("priceAnnual")?.value || "", 10),
     };
+    const readOpt = id => {
+      const raw = ($(id)?.value || "").trim();
+      if (!raw) return null;
+      return parseInt(raw, 10);
+    };
+    const studentPayload = {
+      daily: readOpt("studentPriceDaily"),
+      monthly: readOpt("studentPriceMonthly"),
+      quarterly: readOpt("studentPriceQuarterly"),
+      annual: readOpt("studentPriceAnnual"),
+    };
     if (Object.values(payload).some(v => !Number.isFinite(v) || v < 1 || v > 500000)) {
       flash("Enter valid whole-peso amounts between 1 and 500,000.", true);
+      return;
+    }
+    if (Object.values(studentPayload).some(v => v !== null && (!Number.isFinite(v) || v < 1 || v > 500000))) {
+      flash("Student prices must be blank or whole-peso amounts between 1 and 500,000.", true);
       return;
     }
     if (saveBtn) {
@@ -404,7 +427,7 @@
       saveBtn.textContent = "Saving...";
     }
     try {
-      const res = await window.ProFitAPI.patch("/staff/plans/", { plans: payload });
+      const res = await window.ProFitAPI.patch("/staff/plans/", { plans: payload, student_prices: studentPayload });
       if (res && res.plans) {
         paintPlanInputs(res.plans);
         broadcastPlanUpdate(res.plans);

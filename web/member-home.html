@@ -1322,6 +1322,10 @@
                 </div>
               </aside>
               <form class="fn-form" id="memberPayForm" novalidate>
+                <label class="pf-pay-check" for="memberPayStudent" style="margin:0 0 10px;padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.03);">
+                  <input type="checkbox" id="memberPayStudent">
+                  <span>I'm a student — apply <strong>Student rate</strong> (valid Student ID required)</span>
+                </label>
                 <div class="fn-field-row">
                   <div class="fn-field">
                     <label for="memberPayPlan">Plan</label>
@@ -2008,28 +2012,40 @@
           });
         }
 
+        function effectivePayPrice(plan) {
+          const isSt = Boolean($("memberPayStudent")?.checked);
+          if (isSt && plan && plan.student_price != null && Number(plan.student_price) > 0) {
+            return Number(plan.student_price);
+          }
+          return plan ? Number(plan.price) : 0;
+        }
+
         function updatePayAmount() {
           const select = $("memberPayPlan");
           const amount = $("memberPayAmount");
           if (!select || !amount) return;
           const plan = payPlans[select.value];
-          const formatted = plan ? payMoney(plan.price) : "—";
+          const formatted = plan ? payMoney(effectivePayPrice(plan)) : "—";
           amount.value = formatted;
           const amtSpan = $("memberPayConfirmAmtVal");
           if (amtSpan) amtSpan.textContent = plan ? formatted : "the plan amount";
         }
 
-        function fillPayPlans(next) {
-          Object.keys(payPlans).forEach(key => delete payPlans[key]);
-          Object.assign(payPlans, next || {});
+        function renderPayPlanOptions() {
           const select = $("memberPayPlan");
           if (!select) return;
           const current = select.value;
           select.innerHTML = Object.entries(payPlans)
-            .map(([key, plan]) => `<option value="${key}">${plan.label} — ${payMoney(plan.price)}</option>`)
+            .map(([key, plan]) => `<option value="${key}">${plan.label} — ${payMoney(effectivePayPrice(plan))}</option>`)
             .join("");
           if (current && payPlans[current]) select.value = current;
           updatePayAmount();
+        }
+
+        function fillPayPlans(next) {
+          Object.keys(payPlans).forEach(key => delete payPlans[key]);
+          Object.assign(payPlans, next || {});
+          renderPayPlanOptions();
         }
 
         async function loadPayPlans() {
@@ -2109,6 +2125,7 @@
         });
 
         $("memberPayPlan")?.addEventListener("change", updatePayAmount);
+        $("memberPayStudent")?.addEventListener("change", renderPayPlanOptions);
         $("memberPayReference")?.addEventListener("input", syncMemberPaySteps);
         $("memberPayProof")?.addEventListener("input", syncMemberPaySteps);
 
@@ -2152,9 +2169,10 @@
               plan: plan,
               reference_number: reference,
               proof_link: proof,
+              is_student: Boolean($("memberPayStudent")?.checked),
             });
             $("memberPayForm").reset();
-            updatePayAmount();
+            renderPayPlanOptions();
             showPayStatus("success", "Payment submitted. It is pending staff confirmation.");
             await load();
           } catch (e) {

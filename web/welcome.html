@@ -3800,6 +3800,15 @@
               data-countup="80" data-prefix="&#8369;">&#8369;80</span>) to an Annual membership and pay cash or by
             GCash.</p>
         </div>
+        <div id="wlTierBar" style="display:flex;flex-direction:column;align-items:center;gap:8px;margin:0 0 22px;">
+          <div role="tablist" aria-label="Membership rate type" style="display:inline-flex;padding:4px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);gap:4px;">
+            <button type="button" role="tab" id="wlTierRegular" aria-selected="true"
+              style="min-height:36px;padding:0 18px;border:0;border-radius:999px;background:#F5C518;color:#0B1530;font:700 13px/1 inherit;cursor:pointer;">Non-Student</button>
+            <button type="button" role="tab" id="wlTierStudent" aria-selected="false"
+              style="min-height:36px;padding:0 18px;border:0;border-radius:999px;background:transparent;color:inherit;font:700 13px/1 inherit;cursor:pointer;opacity:.82;">Student</button>
+          </div>
+          <small id="wlTierNote" style="min-height:18px;font-size:12.5px;color:#94a3b8;font-weight:500;visibility:hidden;display:inline-flex;align-items:center;gap:6px;"><i class="fa-regular fa-id-card" style="color:#F5C518;" aria-hidden="true"></i><span>Valid Student ID required upon payment</span></small>
+        </div>
         <div class="grid4 anim-plans">
 
           <div class="box plan">
@@ -3850,15 +3859,38 @@
       </div>
     </section>
     <script>(function () {
+        var currentPlans = null;
+        var isStudentTier = false;
+        function renderTierButtons() {
+          var regBtn = document.getElementById('wlTierRegular');
+          var stBtn = document.getElementById('wlTierStudent');
+          var note = document.getElementById('wlTierNote');
+          if (regBtn) {
+            regBtn.setAttribute('aria-selected', String(!isStudentTier));
+            regBtn.style.background = !isStudentTier ? '#F5C518' : 'transparent';
+            regBtn.style.color = !isStudentTier ? '#0B1530' : 'inherit';
+            regBtn.style.opacity = !isStudentTier ? '1' : '0.82';
+          }
+          if (stBtn) {
+            stBtn.setAttribute('aria-selected', String(isStudentTier));
+            stBtn.style.background = isStudentTier ? '#F5C518' : 'transparent';
+            stBtn.style.color = isStudentTier ? '#0B1530' : 'inherit';
+            stBtn.style.opacity = isStudentTier ? '1' : '0.82';
+          }
+          if (note) note.style.visibility = isStudentTier ? 'visible' : 'hidden';
+        }
         function applyPlans(plans) {
           if (!plans) return;
+          currentPlans = plans;
           document.querySelectorAll('[data-plan-price]').forEach(function (el) {
             var p = plans[el.dataset.planPrice];
-            if (p && p.price) {
-              var n = Math.round(Number(p.price));
+            if (!p) return;
+            var raw = (isStudentTier && p.student_price != null && Number(p.student_price) > 0) ? p.student_price : p.price;
+            if (raw) {
+              var n = Math.round(Number(raw));
               if (isFinite(n) && n > 0) {
                 el.dataset.countup = String(n);
-                if (el.dataset.counted === '1') el.textContent = '\u20b1' + n.toLocaleString('en-US');
+                el.textContent = '\u20b1' + n.toLocaleString('en-US');
               }
             }
           });
@@ -3873,6 +3905,10 @@
             }
           });
         }
+        var regBtn = document.getElementById('wlTierRegular');
+        var stBtn = document.getElementById('wlTierStudent');
+        if (regBtn) regBtn.addEventListener('click', function () { isStudentTier = false; renderTierButtons(); applyPlans(currentPlans); });
+        if (stBtn) stBtn.addEventListener('click', function () { isStudentTier = true; renderTierButtons(); applyPlans(currentPlans); });
         function fetchPlans() {
           try {
             fetch('/api/plans/', { cache: 'no-store' })

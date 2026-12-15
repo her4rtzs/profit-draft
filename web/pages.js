@@ -499,14 +499,32 @@
         gcashQrModal?.addEventListener("click", e => { if (e.target === gcashQrModal) closeGcashQrModal(); });
         document.addEventListener("keydown", e => { if (e.key === "Escape" && gcashQrModal && !gcashQrModal.hidden) closeGcashQrModal(); });
 
+        const studentChk = $("#payStudent");
+        const effectivePrice = key => {
+            const p = window.PLANS ? window.PLANS[key] : null;
+            if (!p) return planPrice(key);
+            if (studentChk?.checked && p.studentPrice != null && p.studentPrice > 0) return p.studentPrice;
+            return p.price;
+        };
+        const renderPayPlanOpts = () => {
+            if (!planSel) return;
+            const cur = planSel.value;
+            const keys = window.PLANS ? Object.keys(window.PLANS).filter(k => k !== "other") : ["daily", "monthly", "quarterly", "annual"];
+            planSel.innerHTML = keys.map(k => {
+                const p = window.PLANS[k];
+                return `<option value="${k}">${esc(p.label)} – ${peso(effectivePrice(k))}</option>`;
+            }).join("");
+            if (cur && keys.includes(cur)) planSel.value = cur;
+        };
         const syncAmount = () => {
             if (!amount || !planSel) return;
-            amount.value = peso(planPrice(planSel.value));
+            amount.value = peso(effectivePrice(planSel.value));
         };
         const syncFromMember = () => {
             if (!sel || !planSel) return;
             const m = DB.member(sel.value);
             if (m && m.plan) planSel.value = m.plan;
+            renderPayPlanOpts();
             syncAmount();
         };
 
@@ -516,11 +534,12 @@
         syncFromMember();
         sel?.addEventListener("change", syncFromMember);
         planSel?.addEventListener("change", syncAmount);
+        studentChk?.addEventListener("change", () => {
+            renderPayPlanOpts();
+            syncAmount();
+        });
         window.addEventListener("profit:plans-updated", () => {
-            if (!planSel) return;
-            const cur = planSel.value;
-            planSel.innerHTML = planOptions();
-            if (cur) planSel.value = cur;
+            renderPayPlanOpts();
             syncAmount();
         });
 
@@ -635,7 +654,8 @@
                 if (method === "GCASH" && !reference) return toast("Enter the GCash reference number.", true);
                 await window.ProFitAPI.post("/staff/payments/", {
                     member_id: m.serverId, plan: planSel.value, method: method,
-                    reference_number: reference
+                    reference_number: reference,
+                    is_student: Boolean($("#payStudent")?.checked)
                 });
                 if (!(await DB.sync(false))) throw new Error("Saved, but the list could not be refreshed. Reload the page.");
             } catch (err) {

@@ -4,6 +4,7 @@ from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db.models import Q
+from django.utils import timezone
 from rest_framework import serializers
 from rest_framework.exceptions import ValidationError
 from rest_framework.permissions import BasePermission, IsAuthenticated
@@ -202,7 +203,11 @@ def _validate_announcement_payload(raw_data, *, partial=False):
         else:
             f = serializers.DateField()
             try:
-                cleaned["event_date"] = f.to_internal_value(raw_ed)
+                parsed_ed = f.to_internal_value(raw_ed)
+                if parsed_ed < timezone.localdate():
+                    errors["event_date"] = ["Event date cannot be in the past."]
+                else:
+                    cleaned["event_date"] = parsed_ed
             except serializers.ValidationError:
                 errors["event_date"] = ["Enter a valid date (YYYY-MM-DD)."]
 

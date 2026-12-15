@@ -38,6 +38,14 @@ if (typeof window !== "undefined") {
                 PLANS[k].price = price;
                 changed = true;
             }
+            if (p && typeof p === "object" && "student_price" in p && PLANS[k]) {
+                const sp = p.student_price != null ? Number(p.student_price) : null;
+                const cleanSp = (Number.isFinite(sp) && sp > 0) ? sp : null;
+                if (PLANS[k].studentPrice !== cleanSp) {
+                    PLANS[k].studentPrice = cleanSp;
+                    changed = true;
+                }
+            }
         });
         if (changed) {
             window.dispatchEvent(new CustomEvent("profit:plans-updated", { detail: PLANS }));

@@ -4,6 +4,7 @@ The payment gateway is gone. These helpers only maintain the status of old
 ``Payment`` rows kept for history; nothing here calls an external API.
 """
 
+from django.db import connection
 from django.utils import timezone
 
 from apps.membership.models import MemberProfile
@@ -11,7 +12,36 @@ from apps.membership.services import renew_member
 from apps.notifications.models import Notification
 from apps.notifications.services import notify
 
-from .models import Payment, Subscription
+from .models import Payment, PaymentClaim, Subscription
+
+_BILLING_SCHEMA_CACHE = {}
+
+
+def has_claim_is_student_column() -> bool:
+    """True once billing/0007 (PaymentClaim.is_student) is applied."""
+    key = (connection.alias, str(connection.settings_dict.get("NAME") or ""), "paymentclaim.is_student")
+    if _BILLING_SCHEMA_CACHE.get(key) is True:
+        return True
+    try:
+        with connection.cursor() as cursor:
+            cols = {
+                c.name
+                for c in connection.introspection.get_table_description(
+                    cursor, PaymentClaim._meta.db_table
+                )
+            }
+        has_col = "is_student" in cols
+        if has_col:
+            _BILLING_SCHEMA_CACHE[key] = True
+        return has_col
+    except Exception:
+        return False
+
+
+def payment_claims_qs(queryset=None):
+    """Return a PaymentClaim queryset safe before and after billing/0007 is applied."""
+    qs = PaymentClaim.objects.all() if queryset is None else queryset
+    return qs if has_claim_is_student_column() else qs.defer("is_student")
 
 
 def mark_payment_paid(payment):

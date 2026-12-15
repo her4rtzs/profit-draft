@@ -45,11 +45,27 @@ def get_plan_prices_centavos():
     return prices
 
 
-def get_plan_price_centavos(plan):
-    """Return the live server-side price in centavos for one plan."""
+def get_student_plan_prices_centavos():
+    """Return optional student plan prices in centavos ({plan: int | None})."""
+    student_prices = {k: None for k in PLAN_PRICE_CENTAVOS}
+    try:
+        for row in PlanPrice.objects.all():
+            if row.plan in student_prices and row.student_price_centavos and row.student_price_centavos > 0:
+                student_prices[row.plan] = int(row.student_price_centavos)
+    except DatabaseError:
+        pass
+    return student_prices
+
+
+def get_plan_price_centavos(plan, *, is_student=False):
+    """Return the live server-side price in centavos for one plan (regular or student)."""
     prices = get_plan_prices_centavos()
     if plan not in prices:
         raise ValidationError("Unknown plan.")
+    if is_student:
+        student_val = get_student_plan_prices_centavos().get(plan)
+        if student_val and student_val > 0:
+            return student_val
     return prices[plan]
 
 
@@ -140,8 +156,8 @@ def void_desk_payment(*, payment, voided_by, reason):
     return locked
 
 
-def update_plan_prices(prices_pesos, *, updated_by=None):
-    """Persist Owner-updated plan prices (input in whole pesos, stored in centavos)."""
+def update_plan_prices(prices_pesos, *, student_prices_pesos=None, updated_by=None):
+    """Persist Owner-updated regular and optional student plan prices (whole pesos -> centavos)."""
     if not isinstance(prices_pesos, dict) or not prices_pesos:
         raise ValidationError("Provide at least one plan price to update.")
     cleaned = {}
@@ -157,12 +173,34 @@ def update_plan_prices(prices_pesos, *, updated_by=None):
             raise ValidationError(f"Price for {plan} must be between 1 and 500,000 pesos.")
         cleaned[plan] = pesos * 100
 
+    cleaned_student = {}
+    if isinstance(student_prices_pesos, dict):
+        for key, raw_val in student_prices_pesos.items():
+            plan = str(key or "").strip().lower()
+            if plan not in PLAN_PRICE_CENTAVOS:
+                raise ValidationError(f"Unknown plan: {plan}")
+            if raw_val in (None, ""):
+                cleaned_student[plan] = None
+                continue
+            try:
+                spesos = int(raw_val)
+            except (TypeError, ValueError) as exc:
+                raise ValidationError(f"Enter a whole peso student amount for {plan}.") from exc
+            if spesos < 1 or spesos > 500_000:
+                raise ValidationError(f"Student price for {plan} must be between 1 and 500,000 pesos.")
+            cleaned_student[plan] = spesos * 100
+
     with transaction.atomic():
         for plan, centavos in cleaned.items():
-            PlanPrice.objects.update_or_create(
-                plan=plan,
-                defaults={"price_centavos": centavos, "updated_by": updated_by},
-            )
+            defaults = {"price_centavos": centavos, "updated_by": updated_by}
+            if plan in cleaned_student:
+                defaults["student_price_centavos"] = cleaned_student[plan]
+            try:
+                PlanPrice.objects.update_or_create(plan=plan, defaults=defaults)
+            except DatabaseError as exc:
+                raise ValidationError(
+                    "Student price column is not in the database yet. Run 'python manage.py migrate' and try again."
+                ) from exc
     return get_plan_prices_centavos()
 
 
@@ -175,7 +213,7 @@ def _approved_claims():
     )
 
 
-def record_desk_payment(*, member, plan, method, recorded_by, paid_on=None, reference_number=None):
+def record_desk_payment(*, member, plan, method, recorded_by, paid_on=None, reference_number=None, is_student=False):
     """Record a settled desk payment and renew the membership in one transaction.
 
     The new period starts on the current expiry when the membership is still
@@ -205,7 +243,7 @@ def record_desk_payment(*, member, plan, method, recorded_by, paid_on=None, refe
             member=profile,
             plan=plan,
             method=method,
-            amount_centavos=get_plan_price_centavos(plan),
+            amount_centavos=get_plan_price_centavos(plan, is_student=bool(is_student)),
             reference_number=reference if method == ManualPayment.Method.GCASH else None,
             paid_on=paid_on or today,
             recorded_by=recorded_by,

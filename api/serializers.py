@@ -243,6 +243,7 @@ class RecordPaymentSerializer(serializers.Serializer):
     method = serializers.ChoiceField(choices=ManualPayment.Method.values)
     paid_on = serializers.DateField(required=False)
     reference_number = serializers.CharField(max_length=64, required=False, allow_blank=True)
+    is_student = serializers.BooleanField(required=False, default=False)
 
     def validate(self, attrs):
         if (

@@ -339,6 +339,7 @@ class StaffPaymentView(APIView):
                 recorded_by=request.user,
                 paid_on=data.get("paid_on"),
                 reference_number=data.get("reference_number"),
+                is_student=bool(data.get("is_student", False)),
             )
         except DjangoValidationError as exc:
             return _bad_request(exc)

@@ -103,6 +103,7 @@ class PlanPrice(models.Model):
 
     plan = models.CharField(max_length=20, unique=True)
     price_centavos = models.PositiveIntegerField()
+    student_price_centavos = models.PositiveIntegerField(null=True, blank=True)
     updated_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         null=True,
