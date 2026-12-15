@@ -13,7 +13,11 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.billing.models import Payment, PaymentClaim, Subscription
-from apps.billing.services import has_paid_registration_fee, payment_claims_qs
+from apps.billing.services import (
+    claim_includes_registration_fee,
+    has_paid_registration_fee,
+    payment_claims_qs,
+)
 from apps.finance.models import ManualPayment
 from apps.finance.services import has_manual_payment_void_columns, manual_payments_qs
 from apps.membership.models import Attendance, Enrollment, MemberProfile
@@ -258,11 +262,13 @@ class MemberMeView(APIView):
             PaymentClaim.Status.PENDING_REVIEW: "Pending",
             PaymentClaim.Status.APPROVED: "Confirmed",
             PaymentClaim.Status.REJECTED: "Rejected",
+            PaymentClaim.Status.VOIDED: "Voided",
         }
         payment_history = [{
             "_sort": p.created_at.timestamp(),
             "reference": f"PF-{p.pk:06d}",
             "date": timezone.localdate(p.created_at).isoformat(),
+            "createdAt": p.created_at.isoformat() if p.created_at else "",
             "method": "Online",
             "status": p.status,
             "reason": "",
@@ -275,10 +281,15 @@ class MemberMeView(APIView):
             "_sort": c.created_at.timestamp(),
             "reference": f"G-{c.pk:06d}",
             "date": timezone.localdate(c.created_at).isoformat(),
+            "createdAt": c.created_at.isoformat() if c.created_at else "",
             "method": "GCash",
             "status": claim_status.get(c.status, c.status),
-            "reason": c.reject_reason if c.status == PaymentClaim.Status.REJECTED else "",
-            "plan": c.plan.title() if c.plan else "Membership",
+            "reason": c.reject_reason if c.status in (PaymentClaim.Status.REJECTED, PaymentClaim.Status.VOIDED) else "",
+            "plan": (
+                f"{c.plan.title()} + Reg. Fee"
+                if c.plan and claim_includes_registration_fee(c)
+                else (c.plan.title() if c.plan else "Membership")
+            ),
             "durationDays": PLAN_DAYS.get(c.plan) if c.plan else None,
             "amount_centavos": c.amount_centavos,
             "amountFormatted": f"₱{c.amount_centavos / 100:,.2f}",
@@ -292,10 +303,11 @@ class MemberMeView(APIView):
             "_sort": mp.created_at.timestamp(),
             "reference": f"D-{mp.pk:06d}",
             "date": mp.paid_on.isoformat(),
+            "createdAt": mp.created_at.isoformat() if mp.created_at else "",
             "method": "GCash" if mp.method == ManualPayment.Method.GCASH else "Cash",
             "status": "Voided" if (has_void_cols and mp.status == ManualPayment.Status.VOIDED) else "Paid",
             "reason": mp.void_reason if (has_void_cols and mp.status == ManualPayment.Status.VOIDED) else "",
-            "plan": mp.plan.title() if mp.plan else "Membership",
+            "plan": "Registration Fee" if mp.plan == "registration_fee" else (mp.plan.replace("_", " ").title() if mp.plan else "Membership"),
             "durationDays": PLAN_DAYS.get(mp.plan) if mp.plan else None,
             "amount_centavos": mp.amount_centavos,
             "amountFormatted": f"₱{mp.amount_centavos / 100:,.2f}",

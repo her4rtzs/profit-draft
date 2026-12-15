@@ -44,6 +44,20 @@ def payment_claims_qs(queryset=None):
     return qs if has_claim_is_student_column() else qs.defer("is_student")
 
 
+def claim_includes_registration_fee(claim) -> bool:
+    """True if a PaymentClaim's server-computed amount includes the registration fee."""
+    if claim is None or not getattr(claim, "plan", ""):
+        return False
+    try:
+        from apps.finance.services import get_plan_price_centavos
+
+        has_st = has_claim_is_student_column()
+        is_st = bool(getattr(claim, "is_student", False)) if has_st else False
+        return claim.amount_centavos > get_plan_price_centavos(claim.plan, is_student=is_st)
+    except Exception:
+        return False
+
+
 def has_paid_registration_fee(member) -> bool:
     """True if the member has a settled cash registration fee or an approved GCash claim that included it."""
     if member is None:
@@ -60,14 +74,8 @@ def has_paid_registration_fee(member) -> bool:
     except Exception:
         pass
     try:
-        from apps.finance.services import get_plan_price_centavos
-
-        has_st = has_claim_is_student_column()
         for c in payment_claims_qs().filter(member=member, status=PaymentClaim.Status.APPROVED):
-            if not c.plan:
-                continue
-            is_st = bool(getattr(c, "is_student", False)) if has_st else False
-            if c.amount_centavos > get_plan_price_centavos(c.plan, is_student=is_st):
+            if claim_includes_registration_fee(c):
                 return True
     except Exception:
         pass

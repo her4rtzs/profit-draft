@@ -14,7 +14,11 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.billing.models import PaymentClaim
-from apps.billing.services import has_claim_is_student_column, payment_claims_qs
+from apps.billing.services import (
+    claim_includes_registration_fee,
+    has_claim_is_student_column,
+    payment_claims_qs,
+)
 from apps.finance.services import (
     PLAN_PRICE_CENTAVOS,
     get_addon_price_centavos,
@@ -69,6 +73,7 @@ def _claim_json(claim):
     return {
         "id": claim.pk,
         "plan": claim.plan,
+        "includes_registration_fee": claim_includes_registration_fee(claim),
         "is_student": bool(getattr(claim, "is_student", False)) if has_claim_is_student_column() else False,
         "reference_number": claim.reference_number,
         "proof_link": claim.proof_link,

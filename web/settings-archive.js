@@ -18,7 +18,7 @@
   if (!view || !menuEl || !detailEl || !listEl) return;
 
   let activeCat = "";
-  const data = { announcements: [], members: [], trainers: [], cashiers: [] };
+  const data = { announcements: [], members: [], trainers: [], cashiers: [], payments: [] };
 
   function esc(v) {
     return String(v ?? "")
@@ -48,6 +48,7 @@
       members: `${data.members.length} deactivated member account${data.members.length === 1 ? "" : "s"}`,
       trainers: `${data.trainers.length} deactivated trainer account${data.trainers.length === 1 ? "" : "s"}`,
       cashiers: `${data.cashiers.length} deactivated cashier account${data.cashiers.length === 1 ? "" : "s"}`,
+      payments: `${data.payments.length} voided payment${data.payments.length === 1 ? "" : "s"}`,
     };
     Object.keys(subs).forEach(k => {
       const el = document.getElementById(`stArchSub-${k}`);
@@ -63,6 +64,7 @@
         members: "No deactivated members.",
         trainers: "No deactivated trainers.",
         cashiers: "No deactivated cashiers.",
+        payments: "No voided payments.",
       };
       listEl.innerHTML = `<div class="st-arch-empty">${esc(labels[activeCat] || "Nothing archived here.")}</div>`;
       return;
@@ -71,7 +73,23 @@
     listEl.innerHTML = items.map(it => {
       if (activeCat === "announcements") {
         const dt = it.event_date ? `Event: ${it.event_date}` : "Archived notice";
+        if (activeCat === "payments") {
+        const amt = `₱${(Number(it.amount_centavos || 0) / 100).toLocaleString("en-PH", { maximumFractionDigits: 2 })}`;
+        const rawWhen = it.voided_at || it.reviewed_at || it.created_at || it.paid_on || "";
+        const dtObj = rawWhen ? new Date(rawWhen) : null;
+        const when = dtObj && !isNaN(dtObj.getTime()) && String(rawWhen).includes("T")
+          ? dtObj.toLocaleString("en-PH", { timeZone: "Asia/Manila", month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" })
+          : String(rawWhen).slice(0, 10);
+        const reason = it.void_reason || it.reject_reason || "No reason recorded";
         return `<div class="st-arch-row">
+          <div class="st-arch-copy">
+            <strong>${esc(it.ref || "Payment")} · ${esc(it.member_name || it.name || "Member")} · ${esc(amt)}</strong>
+            <small>${esc(when)}${when ? " · " : ""}Voided: ${esc(reason)}</small>
+          </div>
+          <a class="st-arch-btn" href="/payments#history">History</a>
+        </div>`;
+      }
+      return `<div class="st-arch-row">
           <div class="st-arch-copy">
             <strong>${esc(it.title || "Untitled announcement")}</strong>
             <small>${esc(dt)} · ${esc(it.audience || "everyone")}</small>
@@ -81,7 +99,23 @@
       }
       if (activeCat === "members") {
         const name = it.full_name || `${it.first_name || ""} ${it.last_name || ""}`.trim() || it.email || "Member";
+        if (activeCat === "payments") {
+        const amt = `₱${(Number(it.amount_centavos || 0) / 100).toLocaleString("en-PH", { maximumFractionDigits: 2 })}`;
+        const rawWhen = it.voided_at || it.reviewed_at || it.created_at || it.paid_on || "";
+        const dtObj = rawWhen ? new Date(rawWhen) : null;
+        const when = dtObj && !isNaN(dtObj.getTime()) && String(rawWhen).includes("T")
+          ? dtObj.toLocaleString("en-PH", { timeZone: "Asia/Manila", month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" })
+          : String(rawWhen).slice(0, 10);
+        const reason = it.void_reason || it.reject_reason || "No reason recorded";
         return `<div class="st-arch-row">
+          <div class="st-arch-copy">
+            <strong>${esc(it.ref || "Payment")} · ${esc(it.member_name || it.name || "Member")} · ${esc(amt)}</strong>
+            <small>${esc(when)}${when ? " · " : ""}Voided: ${esc(reason)}</small>
+          </div>
+          <a class="st-arch-btn" href="/payments#history">History</a>
+        </div>`;
+      }
+      return `<div class="st-arch-row">
           <div class="st-arch-copy">
             <strong>${esc(name)}</strong>
             <small>${esc(it.email || it.member_id || "Deactivated member")}</small>
@@ -90,12 +124,44 @@
         </div>`;
       }
       if (activeCat === "trainers") {
+        if (activeCat === "payments") {
+        const amt = `₱${(Number(it.amount_centavos || 0) / 100).toLocaleString("en-PH", { maximumFractionDigits: 2 })}`;
+        const rawWhen = it.voided_at || it.reviewed_at || it.created_at || it.paid_on || "";
+        const dtObj = rawWhen ? new Date(rawWhen) : null;
+        const when = dtObj && !isNaN(dtObj.getTime()) && String(rawWhen).includes("T")
+          ? dtObj.toLocaleString("en-PH", { timeZone: "Asia/Manila", month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" })
+          : String(rawWhen).slice(0, 10);
+        const reason = it.void_reason || it.reject_reason || "No reason recorded";
         return `<div class="st-arch-row">
+          <div class="st-arch-copy">
+            <strong>${esc(it.ref || "Payment")} · ${esc(it.member_name || it.name || "Member")} · ${esc(amt)}</strong>
+            <small>${esc(when)}${when ? " · " : ""}Voided: ${esc(reason)}</small>
+          </div>
+          <a class="st-arch-btn" href="/payments#history">History</a>
+        </div>`;
+      }
+      return `<div class="st-arch-row">
           <div class="st-arch-copy">
             <strong>${esc(it.name || it.email || "Trainer")}</strong>
             <small>${esc(it.specialization || it.email || "Deactivated trainer")}</small>
           </div>
           <button type="button" class="st-arch-btn" data-arch-act="reactivate-trainer" data-arch-id="${esc(it.id)}">Reactivate</button>
+        </div>`;
+      }
+      if (activeCat === "payments") {
+        const amt = `₱${(Number(it.amount_centavos || 0) / 100).toLocaleString("en-PH", { maximumFractionDigits: 2 })}`;
+        const rawWhen = it.voided_at || it.reviewed_at || it.created_at || it.paid_on || "";
+        const dtObj = rawWhen ? new Date(rawWhen) : null;
+        const when = dtObj && !isNaN(dtObj.getTime()) && String(rawWhen).includes("T")
+          ? dtObj.toLocaleString("en-PH", { timeZone: "Asia/Manila", month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" })
+          : String(rawWhen).slice(0, 10);
+        const reason = it.void_reason || it.reject_reason || "No reason recorded";
+        return `<div class="st-arch-row">
+          <div class="st-arch-copy">
+            <strong>${esc(it.ref || "Payment")} · ${esc(it.member_name || it.name || "Member")} · ${esc(amt)}</strong>
+            <small>${esc(when)}${when ? " · " : ""}Voided: ${esc(reason)}</small>
+          </div>
+          <a class="st-arch-btn" href="/payments#history">History</a>
         </div>`;
       }
       return `<div class="st-arch-row">
@@ -111,11 +177,13 @@
   async function loadAll() {
     try {
       const api = window.ProFitAPI;
-      const [anns, mems, trs, csh] = await Promise.allSettled([
+      const [anns, mems, trs, csh, pays, vClaims] = await Promise.allSettled([
         api.get("/staff/announcements/"),
         api.get("/staff/members/"),
         api.get("/staff/trainers/"),
         api.get("/staff/cashiers/"),
+        api.get("/staff/payments/"),
+        api.get("/staff/claims/?status=voided"),
       ]);
       data.announcements = anns.status === "fulfilled"
         ? arrOf(anns.value).filter(x => String(x.status || "").toLowerCase() === "archived")
@@ -129,6 +197,20 @@
       data.cashiers = csh.status === "fulfilled"
         ? arrOf(csh.value).filter(x => String(x.status_key || "").toLowerCase() === "deactivated" || x.is_active === false)
         : [];
+      const deskVoided = pays.status === "fulfilled"
+        ? arrOf(pays.value).filter(x => String(x.status || "").toLowerCase() === "voided")
+        : [];
+      const claimVoided = vClaims.status === "fulfilled"
+        ? arrOf(vClaims.value).map(c => ({
+            ...c,
+            ref: c.reference_number ? `GC-${c.reference_number}` : `GC-${c.id}`,
+          }))
+        : [];
+      data.payments = deskVoided.concat(claimVoided).sort((a, b) => {
+        const ta = Date.parse(a.voided_at || a.reviewed_at || a.created_at || 0) || 0;
+        const tb = Date.parse(b.voided_at || b.reviewed_at || b.created_at || 0) || 0;
+        return tb - ta;
+      });
       updateCounts();
       if (activeCat) renderCategory();
     } catch (_) {

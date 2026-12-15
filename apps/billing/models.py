@@ -80,6 +80,7 @@ class PaymentClaim(models.Model):
         PENDING_REVIEW = "pending_review", "Pending review"
         APPROVED = "approved", "Approved"
         REJECTED = "rejected", "Rejected"
+        VOIDED = "voided", "Voided"
 
     METHOD_GCASH = "GCASH"
 

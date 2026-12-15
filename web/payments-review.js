@@ -82,9 +82,15 @@
         const link = esc(c.proof_link);
         const member = esc(c.member_name);
         const reference = esc(c.reference_number);
-        const plan = esc(c.plan ? c.plan.charAt(0).toUpperCase() + c.plan.slice(1) : "Membership");
+        const basePlan = c.plan ? c.plan.charAt(0).toUpperCase() + c.plan.slice(1) : "Membership";
+        const plan = esc(c.includes_registration_fee ? `${basePlan} + Reg. Fee` : basePlan);
         const amount = "\u20b1" + esc((c.amount_centavos / 100).toFixed(2));
-        const submitted = esc(String(c.created_at).slice(0, 10));
+        const submittedDt = c.created_at ? new Date(c.created_at) : null;
+        const submitted = esc(
+          submittedDt && !isNaN(submittedDt.getTime())
+            ? submittedDt.toLocaleString("en-PH", { timeZone: "Asia/Manila", month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" })
+            : String(c.created_at || "").slice(0, 10)
+        );
         const waiting = Math.max(1, Math.min(7, Math.floor((Date.now() - new Date(submitted).getTime()) / 86400000) + 1));
         const dayWord = waiting === 1 ? "day" : "days";
         const initials = String(c.member_name || "").trim().split(/\s+/)

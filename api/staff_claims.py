@@ -14,14 +14,18 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.billing.models import PaymentClaim
-from apps.billing.services import has_claim_is_student_column, payment_claims_qs
+from apps.billing.services import (
+    claim_includes_registration_fee,
+    has_claim_is_student_column,
+    payment_claims_qs,
+)
 from apps.finance.services import PLAN_PRICE_CENTAVOS, get_plan_prices_centavos
 from apps.membership.models import MemberProfile
 from apps.membership.services import PLAN_DAYS, enroll_member
 from apps.notifications.models import Notification
 from apps.notifications.services import notify
 
-from .permissions import CanReviewClaims
+from .permissions import CanReviewClaims, IsActiveOwner
 
 
 def _plan_for_amount(amount_centavos):
@@ -54,6 +58,7 @@ def _claim_row(claim):
         "member_id": claim.member_id,
         "member_name": user.get_full_name() or user.username,
         "plan": claim.plan,
+        "includes_registration_fee": claim_includes_registration_fee(claim),
         "is_student": bool(getattr(claim, "is_student", False)) if has_claim_is_student_column() else False,
         "amount_centavos": claim.amount_centavos,
         "reference_number": claim.reference_number,
@@ -83,6 +88,10 @@ class StaffClaimListView(APIView):
             )
         elif raw_status == PaymentClaim.Status.REJECTED:
             claims = qs.filter(status=PaymentClaim.Status.REJECTED).order_by(
+                "-reviewed_at", "-created_at", "-id"
+            )
+        elif raw_status == PaymentClaim.Status.VOIDED:
+            claims = qs.filter(status=PaymentClaim.Status.VOIDED).order_by(
                 "-reviewed_at", "-created_at", "-id"
             )
         elif raw_status == "all":
@@ -169,3 +178,29 @@ class ClaimRejectView(APIView):
             link="member-home.html",
         )
         return Response({"status": "rejected"})
+
+
+class ClaimVoidView(APIView):
+    """POST /api/staff/claims/<pk>/void/ — Owner only. Marks an approved GCash claim voided with a reason."""
+
+    permission_classes = [IsActiveOwner]
+
+    def post(self, request, pk):
+        reason = str((request.data or {}).get("reason") or "").strip()
+        if not reason:
+            raise ValidationError("A reason is required to void a payment.")
+        if len(reason) > 300:
+            raise ValidationError("The reason must be 300 characters or fewer.")
+
+        with transaction.atomic():
+            claim = _locked_claim(pk)
+            if claim.status == PaymentClaim.Status.VOIDED:
+                raise ValidationError("Payment is already voided.")
+            if claim.status != PaymentClaim.Status.APPROVED:
+                raise ValidationError("Only approved GCash payments can be voided.")
+            claim.status = PaymentClaim.Status.VOIDED
+            claim.reject_reason = reason
+            claim.reviewed_by = request.user
+            claim.reviewed_at = timezone.now()
+            claim.save(update_fields=["status", "reject_reason", "reviewed_by", "reviewed_at"])
+        return Response(_claim_row(claim))

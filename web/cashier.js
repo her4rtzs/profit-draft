@@ -75,6 +75,7 @@
 
   function planLabel(planKey) {
     var key = String(planKey || '').toLowerCase();
+    if (key === 'registration_fee') return 'Registration Fee';
     return PLAN_LABELS[key] || (planKey ? String(planKey) : 'Unassigned');
   }
 
@@ -457,7 +458,7 @@
           '</td>' +
           '<td class="fn-center">' + planPill(p.plan) + '</td>' +
           '<td>' + esc(methodLabel(p.method, p.desk)) + '</td>' +
-          '<td>' + esc(p.paid_on || '—') + '</td>' +
+          '<td>' + esc(p.created_at ? new Date(p.created_at).toLocaleString('en-PH', { timeZone: 'Asia/Manila', month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }) : (p.paid_on || '—')) + '</td>' +
           '<td class="num"><span class="fn-amt">' + esc(fmtPeso(p.amount_centavos)) + '</span></td>' +
           '<td class="fn-right">' +
             '<button type="button" class="fn-btn-dark fn-btn-sm fn-feed-action" data-receipt-key="' + esc(key) + '">Receipt</button>' +
@@ -548,7 +549,9 @@
 
     var fields = {
       recRef: payment.ref || '—',
-      recDate: payment.paid_on || state.today || '—',
+      recDate: payment.created_at
+        ? new Date(payment.created_at).toLocaleString('en-PH', { timeZone: 'Asia/Manila', month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' })
+        : (payment.paid_on || state.today || '—'),
       recMember: payment.name || (memberObj && memberObj.name) || 'Member',
       recMemberCode: memberCode,
       recPlan: planLabel(payment.plan),

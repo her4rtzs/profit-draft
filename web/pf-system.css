@@ -7115,3 +7115,16 @@ html body[data-page="member-home"] .mb-hg-item label {
     min-height: 42px !important;
   }
 }
+
+@media (min-width: 901px) {
+  html body[data-page="payments"] .fn-table--hist {
+    table-layout: fixed;
+    width: 100%;
+  }
+
+  html body[data-page="payments"] .fn-table--hist th,
+  html body[data-page="payments"] .fn-table--hist td {
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+}

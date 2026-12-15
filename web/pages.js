@@ -10,6 +10,22 @@
     const params = new URLSearchParams(location.search);
     // Waits for the skeleton placeholders to hand over; falls back to immediate if data.js is absent.
     const afterSync = window.pfAfterSync || (fn => fn());
+    const fmtPayDateTime = p => {
+        if (p && p.createdAt) {
+            const d = new Date(p.createdAt);
+            if (!isNaN(d.getTime())) {
+                return d.toLocaleString("en-PH", {
+                    timeZone: "Asia/Manila",
+                    month: "short",
+                    day: "numeric",
+                    year: "numeric",
+                    hour: "numeric",
+                    minute: "2-digit",
+                });
+            }
+        }
+        return p && p.date ? fmtShort(p.date) : "—";
+    };
 
     // ---------- shared bits ----------
     let toastTimer;
@@ -59,7 +75,7 @@
         });
     }
 
-    const planLabel = k => (window.PLANS && PLANS[k]?.label) || k || "Plan";
+    const planLabel = k => (k === "registration_fee" ? "Registration Fee" : ((window.PLANS && PLANS[k]?.label) || k || "Plan"));
     const planDays = k => (window.PLANS && PLANS[k]?.days) || 30;
     const planPrice = k => (window.PLANS && PLANS[k]?.price) ?? 0;
 
@@ -102,10 +118,10 @@
         lock: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>`
     };
     const svgIcon = name => SVG_ICONS[name] || SVG_ICONS.receipt;
-    const planPill = k => {
+    const planPill = (k, suffix = "") => {
         const key = String(k || "").toLowerCase();
         const cls = ["daily", "monthly", "quarterly", "annual"].includes(key) ? key : "unassigned";
-        return `<span class="fn-plan-pill plan-${cls}">${esc(planLabel(k))}</span>`;
+        return `<span class="fn-plan-pill plan-${cls}">${esc(planLabel(k) + suffix)}</span>`;
     };
     const empty = (icon, text) => {
         const svgKey = icon === "fa-hourglass-half" ? "hourglass" : "receipt";
@@ -176,7 +192,7 @@
                     <div><small>Contact number</small><strong>${esc(m.phone || "Not provided")}</strong></div>
                     <div><small>Membership started</small><strong>${fmtDate(m.start)}</strong></div>
                     <div><small>Membership ends</small><strong>${fmtDate(m.end)}</strong></div>
-                    <div><small>Last payment</small><strong>${mine[0] ? `${peso(mine[0].amount)} on ${fmtShort(mine[0].date)}` : "No payments yet"}</strong></div>
+                    <div><small>Last payment</small><strong>${mine[0] ? `${peso(mine[0].amount)} · ${fmtPayDateTime(mine[0])}` : "No payments yet"}</strong></div>
                     <div><small>Total paid</small><strong>${peso(total)}</strong></div>
                     <div><small>Payments made</small><strong>${mine.length}</strong></div>
                 </div>`;
@@ -689,11 +705,16 @@
         };
         const histStatusSel = $("#histStatus");
         const histMethodSel = $("#histMethod");
+        let approvedClaimRows = [];
         const drawHist = () => {
             const q = ($("#histSearch")?.value || "").trim().toLowerCase();
             const stFilter = histStatusSel?.value || "all";
             const methodFilter = histMethodSel?.value || "all";
-            const all = DB.payments.slice().sort((a, b) => b.date - a.date);
+            const all = DB.payments.concat(approvedClaimRows).sort((a, b) => {
+                const ta = a.createdAt ? Date.parse(a.createdAt) : (a.date ? a.date.getTime() : 0);
+                const tb = b.createdAt ? Date.parse(b.createdAt) : (b.date ? b.date.getTime() : 0);
+                return (tb - ta) || String(b.ref || "").localeCompare(String(a.ref || ""));
+            });
             const list = all.filter(p => {
                 const pStatus = p.status === "voided" ? "voided" : "paid";
                 if (stFilter !== "all" && pStatus !== stFilter) return false;
@@ -701,7 +722,7 @@
                 if (methodFilter !== "all" && pMethod !== methodFilter) return false;
                 if (!q) return true;
                 const m = DB.member(p.memberId);
-                return `${m ? m.name : ""} ${p.ref} ${p.method} ${p.status === "voided" ? "voided " + (p.voidReason || "") : ""}`.toLowerCase().includes(q);
+                return `${m ? m.name : (p.memberName || "")} ${p.ref} ${p.method} ${p.status === "voided" ? "voided " + (p.voidReason || "") : ""}`.toLowerCase().includes(q);
             });
             const histCount = $("#histCount");
             if (histCount) histCount.textContent = `${list.length} of ${all.length} payment${all.length === 1 ? "" : "s"}`;
@@ -715,19 +736,20 @@
                 histRows.innerHTML = histPaged.slice.length ? histPaged.slice.map(p => {
                     const m = DB.member(p.memberId);
                     const isVoided = p.status === "voided";
+                    const canVoidItem = Boolean(p.desk || p.claimId);
                     const action = isVoided
                         ? `<span class="fn-locked-pill" title="${esc(p.voidReason || "Voided")}">${svgIcon("ban")}Voided</span>`
-                        : !p.desk
+                        : !canVoidItem
                             ? `<span class="fn-locked-pill">${svgIcon("lock")}Locked</span>`
                             : cashierMode
                                 ? `<span class="fn-locked-pill">${svgIcon("receipt")}Recorded</span>`
                                 : `<div class="pay-actions"><button type="button" class="pay-edit-btn pay-del-btn" data-void="${esc(p.id)}" aria-label="Void payment ${esc(p.ref)}" title="Void payment">${svgIcon("ban")}</button></div>`;
                     const refExtra = isVoided && p.voidReason ? `<small class="pay-note">Voided: ${esc(p.voidReason)}</small>` : "";
-                    const mobName = m ? m.name : p.memberId;
+                    const mobName = m ? m.name : (p.memberName || p.memberId);
                     const mobBadge = isVoided
                         ? `<span class="badge inactive">Voided</span>`
                         : `<span class="badge paid">Paid</span>`;
-                    const canVoid = p.desk && !isVoided && !cashierMode;
+                    const canVoid = canVoidItem && !isVoided && !cashierMode;
                     const mobVoidBtn = canVoid
                         ? `<button type="button" class="pay-edit-btn pay-del-btn fn-mob-pay-void" data-void="${esc(p.id)}" aria-label="Void payment ${esc(p.ref)}" title="Void payment">${svgIcon("ban")}</button>`
                         : "";
@@ -739,7 +761,7 @@
                             </div>
                             <div class="fn-mob-pay-mid">
                                 <div class="fn-mob-pay-meta">
-                                    <span>${esc(planLabel(p.plan))}</span><span aria-hidden="true">&middot;</span><span>${esc(p.method)}</span><span aria-hidden="true">&middot;</span><span>${fmtShort(p.date)}</span>
+                                    <span>${esc(planLabel(p.plan) + (p.includesRegFee ? " + Reg. Fee" : ""))}</span><span aria-hidden="true">&middot;</span><span>${esc(p.method)}</span><span aria-hidden="true">&middot;</span><span>${esc(fmtPayDateTime(p))}</span>
                                 </div>
                                 ${mobVoidBtn}
                             </div>
@@ -752,7 +774,7 @@
                             </div>
                         </div>
                     </td>`;
-                    return `<tr${isVoided ? ' style="opacity:0.65;"' : ""}><td><div class="fn-ref-stack"><span class="fn-ref">${esc(p.ref)}</span>${refExtra}</div></td><td>${m ? memberCell(m) : esc(p.memberId)}</td><td class="fn-center">${planPill(p.plan)}</td><td>${esc(p.method)}</td><td>${fmtShort(p.date)}</td><td class="num"><span class="fn-amt">${peso(p.amount)}</span></td><td class="fn-right">${action}</td>${mobCard}</tr>`;
+                    return `<tr${isVoided ? ' style="opacity:0.65;"' : ""}><td><div class="fn-ref-stack"><span class="fn-ref">${esc(p.ref)}</span>${refExtra}</div></td><td>${m ? memberCell(m) : esc(p.memberName || p.memberId)}</td><td>${planPill(p.plan, p.includesRegFee ? " + Reg. Fee" : "")}</td><td>${esc(p.method)}</td><td>${esc(fmtPayDateTime(p))}</td><td class="num"><span class="fn-amt">${peso(p.amount)}</span></td><td class="fn-right">${action}</td>${mobCard}</tr>`;
                 }).join("") : `<tr><td colspan="7">${empty("fa-receipt", q || stFilter !== "all" || methodFilter !== "all" ? "No payment matches your filters." : "No payments recorded yet.")}</td></tr>`;
             }
             window.ProFitPager?.render($("#histPager"), histPaged.page, histPaged.totalPages, next => {
@@ -761,6 +783,33 @@
             });
         };
         window.addEventListener("profit-auth-ready", drawHist);
+        (async () => {
+            if (!window.ProFitAPI) return;
+            try {
+                const data = await window.ProFitAPI.get("/staff/claims/?status=all");
+                const items = Array.isArray(data?.items) ? data.items : [];
+                approvedClaimRows = items
+                    .filter(c => c.status === "approved" || c.status === "voided")
+                    .map(c => ({
+                        id: `claim-${c.id}`,
+                        claimId: c.id,
+                        ref: c.reference_number ? `GC-${c.reference_number}` : `GC-${c.id}`,
+                        desk: false,
+                        memberId: c.member_id ? `M${202600 + Number(c.member_id)}` : "",
+                        memberName: c.member_name || "Member",
+                        plan: c.plan || "monthly",
+                        includesRegFee: Boolean(c.includes_registration_fee),
+                        method: "GCash",
+                        methodCode: "GCASH",
+                        amount: Number(c.amount_centavos || 0) / 100,
+                        date: fromISO(c.reviewed_at || c.created_at) || TODAY,
+                        createdAt: c.reviewed_at || c.created_at || "",
+                        status: c.status === "voided" ? "voided" : "paid",
+                        voidReason: c.reject_reason || "",
+                    }));
+                drawHist();
+            } catch {}
+        })();
         $("#histSearch")?.addEventListener("input", () => { histPage = 1; drawHist(); });
         histStatusSel?.addEventListener("change", () => { histPage = 1; drawHist(); });
         histMethodSel?.addEventListener("change", () => { histPage = 1; drawHist(); });
@@ -779,12 +828,12 @@
         $("#histRows")?.addEventListener("click", e => {
             const btn = e.target.closest("[data-void]");
             if (!btn) return;
-            voiding = DB.payments.find(p => String(p.id) === btn.dataset.void);
+            voiding = DB.payments.concat(approvedClaimRows).find(p => String(p.id) === btn.dataset.void);
             if (!voiding) return;
             const m = DB.member(voiding.memberId);
             const info = $("#payVoidInfo");
             if (info) {
-                info.textContent = `${voiding.ref} · ${m ? m.name : ""} · ${peso(voiding.amount)} · ${fmtShort(voiding.date)} — Marked Voided in history and excluded from revenue totals. The member's expiry date does not change.`;
+                info.textContent = `${voiding.ref} · ${m ? m.name : (voiding.memberName || "")} · ${peso(voiding.amount)} · ${fmtPayDateTime(voiding)} — Marked Voided in history and excluded from revenue totals. The member's expiry date does not change.`;
             }
             if (voidReason) voidReason.value = "";
             if (voidModal) voidModal.hidden = false;
@@ -805,8 +854,17 @@
             const target = voiding;
             if (voidConfirm) voidConfirm.disabled = true;
             try {
-                await window.ProFitAPI.post(`/staff/payments/${target.id}/void/`, { reason });
-                if (!(await DB.sync(false))) throw new Error("Voided, but the list could not be refreshed. Reload the page.");
+                if (target.claimId) {
+                    await window.ProFitAPI.post(`/staff/claims/${target.claimId}/void/`, { reason });
+                    const row = approvedClaimRows.find(r => r.claimId === target.claimId);
+                    if (row) {
+                        row.status = "voided";
+                        row.voidReason = reason;
+                    }
+                } else {
+                    await window.ProFitAPI.post(`/staff/payments/${target.id}/void/`, { reason });
+                    if (!(await DB.sync(false))) throw new Error("Voided, but the list could not be refreshed. Reload the page.");
+                }
                 closeVoid();
                 drawHist();
                 drawToday();
@@ -924,7 +982,7 @@
                         <div class="fn-mob-pay-body">
                             <div class="fn-mob-pay-info">
                                 <div class="fn-mob-pay-meta">
-                                    <span>${esc(planLabel(p.plan))}</span><span aria-hidden="true">&middot;</span><span>${esc(p.method)}</span><span aria-hidden="true">&middot;</span><span>${fmtShort(p.date)}</span>
+                                    <span>${esc(planLabel(p.plan) + (p.includesRegFee ? " + Reg. Fee" : ""))}</span><span aria-hidden="true">&middot;</span><span>${esc(p.method)}</span><span aria-hidden="true">&middot;</span><span>${esc(fmtPayDateTime(p))}</span>
                                 </div>
                                 <div class="fn-mob-pay-ref-row">
                                     <span class="fn-ref">${esc(p.ref)}</span>
@@ -936,10 +994,10 @@
                     </div>
                 </td>`;
                 return `<tr${st.key !== "paid" ? ' style="opacity:0.72;"' : ""}>
-                    <td>${fmtShort(p.date)}</td>
+                    <td>${esc(fmtPayDateTime(p))}</td>
                     <td><div class="fn-ref-stack"><span class="fn-ref">${esc(p.ref)}</span>${refExtra}</div></td>
                     <td><strong class="plain">${esc(nameOf(p))}</strong></td>
-                    <td class="fn-center">${planPill(p.plan)}</td>
+                    <td>${planPill(p.plan, p.includesRegFee ? " + Reg. Fee" : "")}</td>
                     <td>${esc(p.method)}</td>
                     <td class="fn-center"><span class="badge ${st.cls}">${st.label}</span></td>
                     <td class="num"><span class="fn-amt">${peso(p.amount)}</span></td>
@@ -1043,8 +1101,8 @@
 
         $("#exportCsv").addEventListener("click", () => {
             const q = v => `"${String(v).replace(/"/g, '""')}"`;
-            const lines = [["Date", "Reference", "Member ID", "Member", "Plan", "Method", "Status", "Amount"].join(",")]
-                .concat(filtered().map(p => [toISO(p.date), p.ref, p.memberId, nameOf(p), planLabel(p.plan), p.method, statusOfTx(p).label, p.amount].map(q).join(",")));
+            const lines = [["Date & Time", "Reference", "Member ID", "Member", "Plan", "Method", "Status", "Amount"].join(",")]
+                .concat(filtered().map(p => [fmtPayDateTime(p), p.ref, p.memberId, nameOf(p), planLabel(p.plan) + (p.includesRegFee ? " + Reg. Fee" : ""), p.method, statusOfTx(p).label, p.amount].map(q).join(",")));
             const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8" });
             const a = document.createElement("a");
             a.href = URL.createObjectURL(blob);
@@ -1214,9 +1272,11 @@
                     memberId: c.member_id ? `M${202600 + Number(c.member_id)}` : "",
                     memberName: c.member_name || "Member",
                     plan: c.plan || "monthly",
+                    includesRegFee: Boolean(c.includes_registration_fee),
                     method: "GCash",
                     amount: Number(c.amount_centavos || 0) / 100,
                     date: fromISO(c.reviewed_at || c.created_at) || TODAY,
+                    createdAt: c.reviewed_at || c.created_at || "",
                     status: c.status === "approved" ? "paid" : (c.status || "pending_review"),
                     rejectReason: c.reject_reason || "",
                 }));

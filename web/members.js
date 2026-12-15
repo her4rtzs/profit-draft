@@ -26,6 +26,7 @@
     return s;
   };
   const planLabel = k => {
+    if (String(k || "").toLowerCase() === "registration_fee") return "Registration Fee";
     const nk = normalizePlanKey(k);
     if (nk === "unassigned") return "Unassigned";
     return PLANS[nk]?.label || k || "Unassigned";
@@ -640,8 +641,11 @@
           ${payments.length ? `<button type="button" class="md-link-btn" data-subtab="payments">View all</button>` : ""}
         </div>
         ${recentPay.length
-        ? `<div class="pp-table-wrap"><table class="pp-table md-mini-tbl"><thead><tr><th>Date</th><th>Plan</th><th>Method</th><th class="num">Amount</th></tr></thead><tbody>
-              ${recentPay.map(p => `<tr><td>${esc(fmt(p.date))}</td><td>${esc(planLabel(p.plan) || "—")}</td><td>${esc(p.method)}</td><td class="num">${money(p.amount)}</td></tr>`).join("")}
+        ? `<div class="pp-table-wrap"><table class="pp-table md-mini-tbl"><thead><tr><th>Date &amp; Time</th><th>Plan</th><th>Method</th><th class="num">Amount</th></tr></thead><tbody>
+              ${recentPay.map(p => {
+                const when = p.createdAt ? fmtDateTime(p.createdAt) : fmt(p.date);
+                return `<tr><td>${esc(when)}</td><td>${esc(planLabel(p.plan) || "—")}</td><td>${esc(p.method)}</td><td class="num">${money(p.amount)}</td></tr>`;
+              }).join("")}
             </tbody></table></div>`
         : `<p class="pp-muted" style="margin:0">No payments recorded yet.</p>`}
       </section>
@@ -649,11 +653,12 @@
   }
   function paymentsHTML(payments, total) {
     return `<section class="pp-card"><div class="pp-card-head"><h3>Payment history</h3><span class="pp-muted">Total paid ${money(total)}</span></div>
-      ${payments.length ? `<div class="pp-table-wrap"><table class="pp-table"><thead><tr><th>Reference</th><th>Date</th><th>Plan</th><th>Method</th><th class="num">Amount</th></tr></thead><tbody>
+      ${payments.length ? `<div class="pp-table-wrap"><table class="pp-table"><thead><tr><th>Reference</th><th>Date &amp; Time</th><th>Plan</th><th>Method</th><th class="num">Amount</th></tr></thead><tbody>
         ${payments.map(p => {
       const pk = String(p.plan || "").toLowerCase();
       const pCls = ["daily", "monthly", "quarterly", "annual"].includes(pk) ? pk : "unassigned";
-      return `<tr><td>${esc(p.ref)}</td><td>${esc(fmt(p.date))}</td><td><span class="pp-plan-pill plan-${pCls}">${esc(planLabel(p.plan) || "Unassigned")}</span></td><td>${esc(p.method)}</td><td class="num">${money(p.amount)}</td></tr>`;
+      const when = p.createdAt ? fmtDateTime(p.createdAt) : fmt(p.date);
+      return `<tr><td>${esc(p.ref)}</td><td>${esc(when)}</td><td><span class="pp-plan-pill plan-${pCls}">${esc(planLabel(p.plan) || "Unassigned")}</span></td><td>${esc(p.method)}</td><td class="num">${money(p.amount)}</td></tr>`;
     }).join("")}
         </tbody></table></div>` : emptyBlock("fa-receipt", "No payments yet", "Record a renewal to add the first payment.")}</section>`;
   }

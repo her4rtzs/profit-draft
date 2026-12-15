@@ -22,7 +22,7 @@ from .plans import (
     StaffServiceRateDetailView,
     StaffServiceRateListCreateView,
 )
-from .staff_claims import ClaimApproveView, ClaimRejectView, StaffClaimListView
+from .staff_claims import ClaimApproveView, ClaimRejectView, ClaimVoidView, StaffClaimListView
 from rest_framework.routers import SimpleRouter
 
 from .trainers import (
@@ -144,6 +144,7 @@ urlpatterns = [
     path("staff/claims/", StaffClaimListView.as_view(), name="staff-claims"),
     path("staff/claims/<int:pk>/approve/", ClaimApproveView.as_view(), name="staff-claim-approve"),
     path("staff/claims/<int:pk>/reject/", ClaimRejectView.as_view(), name="staff-claim-reject"),
+    path("staff/claims/<int:pk>/void/", ClaimVoidView.as_view(), name="staff-claim-void"),
     path("staff/reports/summary/", StaffSummaryView.as_view(), name="staff-summary"),
     path("staff/reports/revenue/", StaffRevenueAnalyticsView.as_view(), name="staff-revenue-analytics"),
     path("notifications/", NotificationListView.as_view(), name="notifications"),
