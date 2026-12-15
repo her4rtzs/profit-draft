@@ -3886,3 +3886,12 @@ Move the Membership Type hover tooltip box above the donut instead of below it o
 
 
 ... [truncated for diff preview]
+
+## 2026-12-15 18:25 (Asia/Manila): Guide creating a live demo Owner account
+### What I asked for
+Create an extra Owner account on the live production site for user account demo testing.
+### What the agent decided and why
+- Recommended creating the user via the live portal's **Cashiers -> Add Cashier -> Generate Temporary Password** flow first, then changing `role` from `CASHIER` to `OWNER` (and adjusting name/`must_change_password`) in the **Prod** Supabase `accounts_user` table, instead of signing up via `/join` (which creates an extra trial `MemberProfile`) or inserting a row manually in Supabase (which lacks Argon2 password hashing).
+- Did not touch or run commands against the production database, keeping Prod changes strictly point-and-click by the owner per `AGENTS.md`.
+### Decision-log skill
+To provision an extra `OWNER` account in production without CLI access to Prod or a public UI role selector, create the user via **Add Cashier (Temporary Password)** so Django handles password hashing and avoids creating a `MemberProfile`, then promote `role` to `OWNER` in Supabase Table Editor.
