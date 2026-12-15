@@ -110,11 +110,15 @@
         tabs.find(el => el.dataset.tab === next)?.focus();
       });
     });
+    const validNames = [...new Set([
+      ...names,
+      ...[...document.querySelectorAll("[data-panel]")].map(p => p.dataset.panel).filter(Boolean)
+    ])];
     const hash = location.hash.slice(1);
-    select(names.includes(hash) ? hash : names[0], false);
+    select(validNames.includes(hash) ? hash : names[0], false);
     window.addEventListener("hashchange", () => {
       const h = location.hash.slice(1);
-      if (names.includes(h)) select(h, false);
+      if (validNames.includes(h)) select(h, false);
     });
     selectTab = select;
   }
@@ -2200,11 +2204,38 @@
           </div>
           <i class="fa-solid fa-chevron-right st-help-ig-end" aria-hidden="true"></i>
         </a>
-        <div class="st-help-ig-item">
+        <div class="st-help-ig-item" style="flex-direction:column;align-items:stretch;gap:12px;">
           <div class="st-help-ig-lead">
             <i class="fa-solid fa-location-dot" aria-hidden="true"></i>
             <div class="st-help-ig-copy"><strong>Gym Address</strong><small>Luksuhin - Mangas Rd, Alfonso, 4123 Cavite</small></div>
           </div>
+          <div style="border-radius:14px;overflow:hidden;border:1px solid var(--border,rgba(255,255,255,.12));background:rgba(0,0,0,.2);">
+            <iframe id="mbGymMapFrame" title="Functional Fitness Gym location map" loading="lazy"
+              referrerpolicy="no-referrer-when-downgrade"
+              src="https://maps.google.com/maps?q=Functional+Fitness+Gym,+Luksuhin+-+Mangas+Rd,+Alfonso,+Cavite&ll=14.1166754,120.8668605&z=16&output=embed"
+              style="display:block;width:100%;height:240px;border:0;"></iframe>
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <button type="button" id="mbLocateMeBtn"
+                style="min-height:38px;padding:0 14px;border-radius:10px;border:0;background:#F5C518;color:#0B1530;font:700 12.5px/1 'Plus Jakarta Sans',Inter,system-ui,sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:7px;">
+                <i class="fa-solid fa-location-crosshairs" aria-hidden="true"></i>
+                <span>Use my location</span>
+              </button>
+              <button type="button" id="mbMapFullBtn"
+                style="min-height:38px;padding:0 14px;border-radius:10px;border:1px solid var(--border,rgba(255,255,255,.16));background:transparent;color:inherit;font:600 12.5px/1 'Plus Jakarta Sans',Inter,system-ui,sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:7px;">
+                <i class="fa-solid fa-expand" aria-hidden="true"></i>
+                <span>Full view</span>
+              </button>
+            </div>
+            <a id="mbOpenMapsLink" target="_blank" rel="noopener noreferrer"
+              href="https://www.google.com/maps/place/Functional+Fitness+Gym/@14.1166754,120.8642856,17z/data=!3m1!4b1!4m6!3m5!1s0x33bd9d201aa750a5:0xc6e95a0ffa05b93a!8m2!3d14.1166754!4d120.8668605!16s%2Fg%2F11t6zfj07l"
+              style="min-height:38px;padding:0 14px;border-radius:10px;border:1px solid var(--border,rgba(255,255,255,.16));color:inherit;text-decoration:none;font:600 12.5px/1 'Plus Jakarta Sans',Inter,system-ui,sans-serif;display:inline-flex;align-items:center;gap:7px;">
+              <i class="fa-solid fa-up-right-from-square" aria-hidden="true"></i>
+              <span>Open in Google Maps</span>
+            </a>
+          </div>
+          <small id="mbLocateStatus" style="font-size:12px;color:var(--muted,#94a3b8);display:none;"></small>
         </div>
       </div>
       <div class="st-help-tabbed-body">
@@ -2238,6 +2269,77 @@
         </div>
       </div>
     </section>`;
+
+    // Member Help & Support: device geolocation route
+    const mbLocBtn = root.querySelector("#mbLocateMeBtn");
+    const mbFullBtn = root.querySelector("#mbMapFullBtn");
+    const mbMapFrame = root.querySelector("#mbGymMapFrame");
+    const mbMapsLink = root.querySelector("#mbOpenMapsLink");
+    const mbLocStatus = root.querySelector("#mbLocateStatus");
+    if (mbFullBtn && mbMapFrame) {
+      mbFullBtn.addEventListener("click", () => {
+        let ov = document.getElementById("pfMapFullOverlay");
+        if (!ov) {
+          ov = document.createElement("div");
+          ov.id = "pfMapFullOverlay";
+          ov.setAttribute("role", "dialog");
+          ov.setAttribute("aria-modal", "true");
+          ov.setAttribute("aria-label", "Full screen gym map");
+          ov.style.cssText = "position:fixed;inset:0;z-index:99999;background:rgba(4,8,18,.92);display:flex;flex-direction:column;padding:14px;gap:10px;";
+          ov.innerHTML = `<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;color:#fff;">
+            <strong style="font-size:15px;">Functional Fitness Gym Map</strong>
+            <button type="button" id="pfMapFullClose" aria-label="Close full map" style="min-height:36px;padding:0 14px;border-radius:10px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08);color:#fff;font-weight:700;cursor:pointer;">Close &times;</button>
+          </div>
+          <iframe id="pfMapFullFrame" title="Full screen Functional Fitness Gym map" style="flex:1;width:100%;border:0;border-radius:14px;background:#fff;"></iframe>`;
+          document.body.appendChild(ov);
+          ov.querySelector("#pfMapFullClose").addEventListener("click", () => { ov.style.display = "none"; });
+        }
+        ov.querySelector("#pfMapFullFrame").src = mbMapFrame.src;
+        ov.style.display = "flex";
+      });
+    }
+    if (mbLocBtn && mbMapFrame) {
+      const GYM_LAT = 14.1166754, GYM_LNG = 120.8668605;
+      mbLocBtn.addEventListener("click", () => {
+        if (!navigator.geolocation) {
+          if (mbLocStatus) { mbLocStatus.style.display = "block"; mbLocStatus.textContent = "Your browser does not support device location."; }
+          return;
+        }
+        const oldHtml = mbLocBtn.innerHTML;
+        mbLocBtn.disabled = true;
+        mbLocBtn.textContent = "Locating...";
+        if (mbLocStatus) { mbLocStatus.style.display = "block"; mbLocStatus.textContent = "Requesting permission to use your device location (not saved on our server)."; }
+        navigator.geolocation.getCurrentPosition(
+          pos => {
+            const lat = pos.coords.latitude.toFixed(6);
+            const lng = pos.coords.longitude.toFixed(6);
+            const dirUrl = `https://www.google.com/maps/dir/?api=1&origin=${lat},${lng}&destination=${GYM_LAT},${GYM_LNG}`;
+            mbMapFrame.src = `https://maps.google.com/maps?saddr=${lat},${lng}&daddr=${GYM_LAT},${GYM_LNG}&output=embed`;
+            if (mbMapsLink) {
+              mbMapsLink.href = dirUrl;
+              mbMapsLink.querySelector("span").textContent = "Open directions";
+            }
+            if (mbLocStatus) {
+              mbLocStatus.style.display = "block";
+              mbLocStatus.textContent = `Showing route from your device (${lat}, ${lng}) to Functional Fitness Gym.`;
+            }
+            mbLocBtn.disabled = false;
+            mbLocBtn.innerHTML = oldHtml;
+          },
+          err => {
+            if (mbLocStatus) {
+              mbLocStatus.style.display = "block";
+              mbLocStatus.textContent = err && err.code === 1
+                ? "Location permission denied. Allow location access in your browser settings to see your distance."
+                : "Could not get your device location right now.";
+            }
+            mbLocBtn.disabled = false;
+            mbLocBtn.innerHTML = oldHtml;
+          },
+          { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 }
+        );
+      });
+    }
 
     // Side section jump-nav scrollspy
     if (typeof window.__pfMbSettingsScrollCleanup === "function") {

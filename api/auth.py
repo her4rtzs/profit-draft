@@ -593,10 +593,17 @@ def _append_query_preserving_hash(url: str, params: dict[str, str]) -> str:
 def _post_google_redirect_for(user):
     if getattr(user, "requires_first_login_gate", False):
         return "/accounts/onboarding/"
-    if getattr(user, "role", "") in ("CASHIER", "TRAINER") and not (
-        getattr(user, "onboarding_data", None) or {}
-    ).get("completed"):
+    role = getattr(user, "role", "")
+    user_ob = getattr(user, "onboarding_data", None) or {}
+    if role in ("CASHIER", "TRAINER") and not user_ob.get("completed"):
         return "/onboarding"
+    if role == "MEMBER":
+        from apps.membership.models import MemberProfile
+
+        profile = MemberProfile.objects.filter(user=user).only("onboarding_data").first()
+        member_ob = (getattr(profile, "onboarding_data", None) or {}) if profile else {}
+        if profile and not (member_ob.get("completed") or user_ob.get("completed")):
+            return "/onboarding"
     return role_home_url(user)
 
 

@@ -3929,3 +3929,55 @@ Fix the mobile responsiveness of the Health & goals card on `/dashboard#overview
 - On phones (`<= 640px`), arranged `.mb-hg-metrics` as a compact `2`-column grid (`BMI` + `TARGET DATE` side-by-side, `WEIGHT GOAL` full-width below) with tighter padding in `web/pf-system.css` and bumped `pf-system.css?v=59` in `web/member-home.html`.
 ### Decision-log skill
 Always pin checkbox dimensions (`width`, `height`, `min-width`, `min-height`) when a portal stylesheet sets broad `input` sizing rules.
+
+## 2026-12-15 22:54 (Asia/Manila): Style global #pfPushPrompt alerts card across all portals
+### What I asked for
+Fix the unstyled "Get alerts / Allow alerts" notification prompt rendering cut off behind the sidebar at the bottom-left across all portals.
+### What the agent decided and why
+- Added global `#pfPushPrompt` card styles directly in `web/pf-system.css` (fixed bottom-right on desktop, full-width above the bottom nav on phones, ProFit yellow **Allow alerts** button) so it never relies solely on `api.js` inline style injection.
+### Decision-log skill
+Keep critical fixed-position global prompt styles in the shared stylesheet (`web/pf-system.css`) as well as any JS injector so cached scripts never render unstyled UI.
+
+## 2026-12-15 22:58 (Asia/Manila): Member onboarding username step & Google login redirect
+### What I asked for
+Confirm that walk-in members enrolled by Owner or Cashier still go through onboarding on first login and can set their username there.
+### What the agent decided and why
+- Confirmed email/password login already redirects un-onboarded members (`onboarding_completed === false`) to `/onboarding` via `web/login.html` and `web/auth.js`.
+- Updated `_post_google_redirect_for()` in `api/auth.py` to also redirect un-onboarded `MEMBER` accounts to `/onboarding`.
+- Added the required **Choose a username** field to the Member `avatar` step in `web/onboarding.js` (`?v=5`) whenever the member doesn't have a non-email username yet, saving it via `PATCH /api/auth/profile/` on finish.
+### Decision-log skill
+Keep email/password and Google login redirect checks in sync for every role's onboarding completion flag.
+
+## 2026-12-15 23:01 (Asia/Manila): Add Gym Map and device location route in Settings
+### What I asked for
+Show the gym map inside Settings → Help & Support → Gym Address (like the landing page) and let users see their own device location relative to the gym.
+### What the agent decided and why
+- Embedded the same Google Maps iframe from `web/welcome.html` (`loading="lazy"`) inside the **Gym Address** item in `web/settings.html`.
+- Added a **Use my location** button using browser `navigator.geolocation.getCurrentPosition()` (client-side only; nothing sent to or saved on the server) that switches the map to directions from the device to Functional Fitness Gym and updates **Open in Google Maps** to **Open directions**.
+### Decision-log skill
+Keep device geolocation purely client-side with an explicit button tap so user coordinates are never stored on the server or requested unexpectedly on page load.
+
+## 2026-12-15 23:03 (Asia/Manila): Member Settings Gym Map & preserve hash tab on refresh
+### What I asked for
+Show the gym map inside Member Portal Settings (`/dashboard#settings` → Help & Support → Gym Address) and stop refreshing the page from jumping back to Dashboard.
+### What the agent decided and why
+- Added the Google Maps embed and **Use my location** device-route button inside the Member Portal's `Help & Support → Gym Address` section in `web/member-tabs.js` (`?v=33`).
+- Updated `initHomeTabs()` in `web/member-tabs.js` to validate `location.hash` against all `[data-panel]` elements (including `#settings` and `#payments`, which aren't sidebar buttons) so refreshing any tab stays right there instead of resetting to `#overview`.
+### Decision-log skill
+Validate URL hash routes against all rendered panels rather than only visible sidebar buttons so hidden-nav panels survive browser refreshes.
+
+## 2026-12-15 23:05 (Asia/Manila): Add Use my location button to landing page map
+### What I asked for
+Add the same device location route feature to the landing page (`web/welcome.html`) map modal.
+### What the agent decided and why
+- Added `#wlLocateMeBtn` (**Use my location**, ProFit yellow) and `#wlLocateStatus` inside `.wl-map-bar` in `web/welcome.html` using client-side `navigator.geolocation.getCurrentPosition()` (nothing stored on the server) to switch the map iframe to directions from the device and update the link to **Open directions**.
+### Decision-log skill
+Reuse the exact same client-side geolocation pattern across Settings and Welcome maps for consistent behavior and privacy guarantees.
+
+## 2026-12-15 23:06 (Asia/Manila): Add Full view modal for Settings gym maps
+### What I asked for
+Allow viewing the Gym Address map in full screen inside Settings.
+### What the agent decided and why
+- Added a **Full view** button (`#stMapFullBtn` / `#mbMapFullBtn`) next to **Use my location** in both `web/settings.html` and `web/member-tabs.js` (`?v=34`) that opens a full-screen overlay syncing the live map `src` (including the user's route).
+### Decision-log skill
+Copy the live iframe `src` when opening a full-screen map overlay so route directions stay intact without re-prompting geolocation.

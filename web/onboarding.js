@@ -215,15 +215,43 @@
     }
 
     if (key === "avatar") {
+      const needsUsername = !state.username || String(state.username).includes("@");
       mainEl.innerHTML = `
         <h1>Pick your avatar</h1>
         <p class="ob-sub">Choose one of six faceless avatars. You can upload a photo later in your profile.</p>
-        ${avatarGridHtml()}`;
+        ${avatarGridHtml()}
+        ${needsUsername ? `<div style="height:16px"></div>
+        <div class="ob-field">
+          <label for="obMemUsername">Choose a username</label>
+          <input type="text" id="obMemUsername" value="${esc(String(state.username || "").includes("@") ? "" : state.username)}" placeholder="e.g. juan.delacruz" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="30">
+          <span class="ob-err" id="obMemUsernameErr"></span>
+        </div>` : ""}`;
       footEl.innerHTML = `<button type="button" class="ob-btn" id="obNextBtn">${state.returnToReview ? "Back to review" : "Next"}</button>`;
       mainEl.querySelectorAll("[data-ava]").forEach(btn => {
-        btn.addEventListener("click", () => { state.avatarId = btn.dataset.ava; render(); });
+        btn.addEventListener("click", () => {
+          const unEl = $("obMemUsername");
+          if (unEl) state.username = unEl.value.trim().toLowerCase();
+          state.avatarId = btn.dataset.ava;
+          render();
+        });
       });
-      $("obNextBtn").addEventListener("click", advance);
+      $("obNextBtn").addEventListener("click", () => {
+        const unEl = $("obMemUsername");
+        if (unEl) {
+          const unVal = unEl.value.trim().toLowerCase();
+          if (!unVal || !/^[a-z0-9._]{3,30}$/.test(unVal)) {
+            $("obMemUsernameErr").textContent = !unVal
+              ? "Enter a username."
+              : "Use 3 to 30 letters, numbers, dot, or underscore.";
+            unEl.classList.add("is-invalid");
+            return;
+          }
+          $("obMemUsernameErr").textContent = "";
+          unEl.classList.remove("is-invalid");
+          state.username = unVal;
+        }
+        advance();
+      });
       return;
     }
 
@@ -672,6 +700,9 @@
     globalErr.textContent = "";
     try {
       if (state.role === "MEMBER") {
+        if (state.username && !String(state.username).includes("@")) {
+          await window.ProFitAPI.patch("/auth/profile/", { username: state.username });
+        }
         await window.ProFitAPI.patch("/member/me/", {
           name: state.name,
           phone: state.phone,

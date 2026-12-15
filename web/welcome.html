@@ -4286,11 +4286,13 @@
           <div class="wl-map-bar">
             <button type="button" id="wlMapFullBtn"><i class="fa-solid fa-expand" aria-hidden="true"></i> Full
               view</button>
-            <a href="https://www.google.com/maps/place/Functional+Fitness+Gym/@14.1166754,120.8642856,17z/data=!3m1!4b1!4m6!3m5!1s0x33bd9d201aa750a5:0xc6e95a0ffa05b93a!8m2!3d14.1166754!4d120.8668605!16s%2Fg%2F11t6zfj07l"
+            <button type="button" id="wlLocateMeBtn" style="background:#F5C518;color:#0B1530;border-color:transparent;font-weight:700;"><i class="fa-solid fa-location-crosshairs" aria-hidden="true"></i> Use my location</button>
+            <a id="wlMapsLink" href="https://www.google.com/maps/place/Functional+Fitness+Gym/@14.1166754,120.8642856,17z/data=!3m1!4b1!4m6!3m5!1s0x33bd9d201aa750a5:0xc6e95a0ffa05b93a!8m2!3d14.1166754!4d120.8668605!16s%2Fg%2F11t6zfj07l"
               target="_blank" rel="noopener noreferrer">
               <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i> Google Maps
             </a>
           </div>
+          <small id="wlLocateStatus" style="display:none;padding:6px 12px 10px;font-size:12px;color:#94a3b8;"></small>
         </div>
       </div>
     </div>
@@ -4302,6 +4304,51 @@
       var mapBtn = document.getElementById('wlMapToggle');
       var mapBox = document.getElementById('wlMapBox');
       var fullBtn = document.getElementById('wlMapFullBtn');
+      var locBtn = document.getElementById('wlLocateMeBtn');
+      var mapsLink = document.getElementById('wlMapsLink');
+      var locStatus = document.getElementById('wlLocateStatus');
+      if (locBtn && mapBox) {
+        var GYM_LAT = 14.1166754, GYM_LNG = 120.8668605;
+        locBtn.addEventListener('click', function () {
+          var frame = mapBox.querySelector('iframe');
+          if (!navigator.geolocation) {
+            if (locStatus) { locStatus.style.display = 'block'; locStatus.textContent = 'Your browser does not support device location.'; }
+            return;
+          }
+          var oldHtml = locBtn.innerHTML;
+          locBtn.disabled = true;
+          locBtn.textContent = 'Locating...';
+          if (locStatus) { locStatus.style.display = 'block'; locStatus.textContent = 'Requesting permission to use your device location (not saved on our server).'; }
+          navigator.geolocation.getCurrentPosition(
+            function (pos) {
+              var lat = pos.coords.latitude.toFixed(6);
+              var lng = pos.coords.longitude.toFixed(6);
+              if (frame) frame.src = 'https://maps.google.com/maps?saddr=' + lat + ',' + lng + '&daddr=' + GYM_LAT + ',' + GYM_LNG + '&output=embed';
+              if (mapsLink) {
+                mapsLink.href = 'https://www.google.com/maps/dir/?api=1&origin=' + lat + ',' + lng + '&destination=' + GYM_LAT + ',' + GYM_LNG;
+                mapsLink.innerHTML = '<i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i> Open directions';
+              }
+              if (locStatus) {
+                locStatus.style.display = 'block';
+                locStatus.textContent = 'Showing route from your device (' + lat + ', ' + lng + ') to Functional Fitness Gym.';
+              }
+              locBtn.disabled = false;
+              locBtn.innerHTML = oldHtml;
+            },
+            function (err) {
+              if (locStatus) {
+                locStatus.style.display = 'block';
+                locStatus.textContent = (err && err.code === 1)
+                  ? 'Location permission denied. Allow location access in your browser settings to see your distance.'
+                  : 'Could not get your device location right now.';
+              }
+              locBtn.disabled = false;
+              locBtn.innerHTML = oldHtml;
+            },
+            { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 }
+          );
+        });
+      }
       if (!cModal) return;
       function loadMapFrame() {
         var iframe = mapBox ? mapBox.querySelector('iframe') : null;
