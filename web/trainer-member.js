@@ -63,11 +63,8 @@
   function feedbackSectionHtml(t) {
     if (!t) return "";
     const myExisting = feedbackItems.find(f => f.direction === "member_to_trainer");
-    if (selectedRating === 0 && myExisting && myExisting.rating) {
-      selectedRating = Number(myExisting.rating) || 0;
-    }
     const stars = [1, 2, 3, 4, 5].map(n =>
-      `<button type="button" data-fb-star="${n}" aria-label="Rate ${n} star${n > 1 ? "s" : ""}" style="background:none;border:none;font-size:22px;line-height:1;cursor:pointer;padding:2px 4px;color:${n <= selectedRating ? "#F5C518" : "rgba(255,255,255,.28)"}">${n <= selectedRating ? "★" : "☆"}</button>`
+      `<button type="button" data-fb-star="${n}" aria-label="Rate ${n} star${n > 1 ? "s" : ""}" style="background:none;border:none;font-size:26px;line-height:1;cursor:pointer;padding:2px 5px;color:${n <= selectedRating ? "#F5C518" : "rgba(255,255,255,.28)"}">${n <= selectedRating ? "★" : "☆"}</button>`
     ).join("");
     const dedupedItems = [];
     let seenMine = false;
@@ -85,7 +82,7 @@
         const dt = f.created_at ? new Date(f.created_at).toLocaleDateString("en-PH", { month: "short", day: "numeric" }) : "";
         return `<div style="padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.03);">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:3px;font-size:12px;">
-              <strong>${isFromMember ? "Your rating" : `From ${esc(f.trainer_name || "your trainer")}`}${st}</strong>
+              <strong>${isFromMember ? "Your last rating" : `From ${esc(f.trainer_name || "your trainer")}`}${st}</strong>
               <span style="opacity:.65;">${esc(dt)}</span>
             </div>
             <div style="font-size:13px;opacity:.92;white-space:pre-wrap;">${esc(f.comment)}</div>
@@ -95,21 +92,26 @@
     return `<div class="mt-section" id="trainerFeedbackSection" style="display:grid;gap:12px;">
       <div class="mt-section-head">
         <div>
-          <h4>Feedback</h4>
-          <small>Rate ${esc(t.name)} or read workout notes from your trainer</small>
+          <h4>Trainer Feedback</h4>
+          <small>Share your experience with ${esc(t.name)} or read notes from your trainer.</small>
         </div>
       </div>
       <form id="trainerFeedbackForm" novalidate style="display:grid;gap:10px;width:100%;">
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
-          <label for="trainerFbComment" style="font-size:12.5px;font-weight:700;opacity:.9;">${myExisting ? "Update your rating" : "Rate your trainer"}</label>
-          <div style="display:flex;align-items:center;gap:2px;" role="group" aria-label="Star rating">${stars}</div>
+        <div style="padding:14px;border-radius:12px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.025);display:grid;gap:8px;justify-items:center;text-align:center;">
+          <span style="font-size:13px;font-weight:700;">${myExisting ? "Update your rating" : "Rate your trainer"}</span>
+          <div style="display:flex;align-items:center;gap:4px;" role="group" aria-label="Star rating">${stars}</div>
+          <small id="trainerFbStarHint" style="font-size:12px;opacity:.7;">${selectedRating ? `You selected ${selectedRating} / 5 stars` : "Tap a star to rate your trainer"}</small>
         </div>
-        <textarea id="trainerFbComment" rows="3" maxlength="1000" placeholder="Share what's working or what you'd like to focus on..." style="width:100%;box-sizing:border-box;padding:12px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.14);background:rgba(10,14,23,.55);color:inherit;font:inherit;font-size:13.5px;line-height:1.45;resize:vertical;">${esc(myExisting ? myExisting.comment : "")}</textarea>
+        <label for="trainerFbComment" style="font-size:12.5px;font-weight:700;opacity:.9;">Notes for your trainer</label>
+        <textarea id="trainerFbComment" rows="3" maxlength="1000" placeholder="What worked well? What could improve in your next session?" style="width:100%;box-sizing:border-box;padding:12px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.14);background:rgba(10,14,23,.55);color:inherit;font:inherit;font-size:13.5px;line-height:1.45;resize:vertical;"></textarea>
         <div style="display:flex;justify-content:flex-end;">
-          <button class="mt-btn-primary" type="submit">${myExisting ? "Update rating" : "Send feedback"}</button>
+          <button class="mt-btn-primary" id="trainerFbSubmit" type="submit" ${selectedRating < 1 ? "disabled" : ""}>${myExisting ? "Update Feedback" : "Submit Feedback"}</button>
         </div>
       </form>
-      <div style="display:grid;gap:8px;padding-top:4px;border-top:1px solid rgba(255,255,255,.08);">${listHtml}</div>
+      <div style="display:grid;gap:8px;padding-top:6px;border-top:1px solid rgba(255,255,255,.08);">
+        <span style="font-size:12px;font-weight:700;color:#F5C518;">Feedback History</span>
+        ${listHtml}
+      </div>
     </div>`;
   }
 
@@ -155,12 +157,38 @@
            <div class="mt-sched-grid">
              ${sessions.slice(0, 4).map(s => {
         const day = s.day ? String(s.day).slice(0, 3) : "Day";
+        const todayShort = new Date().toLocaleDateString("en-US", { timeZone: "Asia/Manila", weekday: "short" });
+        const todayIso = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Manila" });
+        const sessDate = s.session_date || s.date || "";
+        const isToday = sessDate ? sessDate === todayIso : day.toLowerCase() === todayShort.toLowerCase();
+        const rawSt = String(s.status || "").toLowerCase();
+        let stLabel = "Upcoming";
+        let stBg = "rgba(34,197,94,.16)";
+        let stColor = "#22c55e";
+        if (rawSt === "cancelled" || s.is_cancelled || s.cancelled) {
+          stLabel = "Cancelled";
+          stBg = "rgba(239,68,68,.16)";
+          stColor = "#f87171";
+        } else if (rawSt === "completed" || (sessDate && sessDate < todayIso)) {
+          stLabel = "Completed";
+          stBg = "rgba(148,163,184,.16)";
+          stColor = "#94a3b8";
+        }
         const timeLabel = fmtTime(s.time);
-        const meta = [timeLabel, s.mins ? `${s.mins} min` : "", s.room || ""].filter(Boolean).join(" · ");
+        const subMeta = [s.mins ? `${s.mins} min` : "", s.room || ""].filter(Boolean).join(" · ");
         return `<div class="mt-sched-slot">
-                 <span class="mt-sched-day">${esc(day)}</span>
+                 <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                   <span style="display:inline-flex;align-items:center;gap:6px;">
+                     <span class="mt-sched-day">${esc(day)}</span>
+                     ${isToday ? '<span style="padding:2px 7px;border-radius:999px;background:#F5C518;color:#0B1530;font-size:10px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;">TODAY</span>' : ""}
+                   </span>
+                   ${timeLabel ? `<span style="font-size:12px;font-weight:700;opacity:.92;">${esc(timeLabel)}</span>` : ""}
+                 </div>
                  <strong class="mt-sched-name">${esc(s.name || "Training Session")}</strong>
-                 <small class="mt-sched-time">${esc(meta || "At the gym")}</small>
+                 <small class="mt-sched-time">${esc(subMeta || "At the gym")}</small>
+                 <div style="margin-top:4px;">
+                   <span style="display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:${stBg};color:${stColor};">${stLabel}</span>
+                 </div>
                </div>`;
       }).join("")}
            </div>
@@ -211,18 +239,18 @@
         </div>
       </div>
 
-      <div class="mt-meta-grid">
-        <div class="mt-meta-cell">
-          <span class="mt-meta-k">Contact number</span>
-          <span class="mt-meta-v">${telHref ? `<a href="${esc(telHref)}">${esc(t.phone)}</a>` : `<span class="mt-muted">Not provided yet</span>`}</span>
+      <div class="mt-meta-grid" style="gap:10px;">
+        <div class="mt-meta-cell" style="padding:10px 12px;">
+          <span class="mt-meta-k">Phone</span>
+          <span class="mt-meta-v">${telHref ? `<a href="${esc(telHref)}">${esc(t.phone)}</a>` : `<span class="mt-muted">Not set</span>`}</span>
         </div>
-        <div class="mt-meta-cell">
-          <span class="mt-meta-k">Email address</span>
-          <span class="mt-meta-v">${t.email ? `<a href="mailto:${esc(t.email)}">${esc(t.email)}</a>` : `<span class="mt-muted">Not provided</span>`}</span>
+        <div class="mt-meta-cell" style="padding:10px 12px;">
+          <span class="mt-meta-k">Email</span>
+          <span class="mt-meta-v">${t.email ? `<a href="mailto:${esc(t.email)}">${esc(t.email)}</a>` : `<span class="mt-muted">Not set</span>`}</span>
         </div>
-        <div class="mt-meta-cell">
+        <div class="mt-meta-cell" style="padding:10px 12px;">
           <span class="mt-meta-k">Availability</span>
-          <span class="mt-meta-v">${esc(t.availability || "Ask at the front desk")}</span>
+          <span class="mt-meta-v">${esc(t.availability || "Ask front desk")}</span>
         </div>
       </div>` : ""}
 
@@ -289,6 +317,10 @@
     }
     if (!e.target.matches("#trainerReq")) return;
     e.preventDefault();
+    const isChangeReq = Boolean(document.getElementById("trainerReqCancel"));
+    if (isChangeReq && !window.confirm("Send a request to change your assigned trainer? Your current trainer stays assigned until the gym confirms.")) {
+      return;
+    }
     const pick = document.getElementById("trainerPick").value;
     const body = { note: document.getElementById("trainerNote").value.trim() };
     if (pick) body.trainer_id = Number(pick);
@@ -315,6 +347,10 @@
         b.textContent = on ? "★" : "☆";
         b.style.color = on ? "#F5C518" : "rgba(255,255,255,.28)";
       });
+      const hint = document.getElementById("trainerFbStarHint");
+      if (hint) hint.textContent = selectedRating ? `You selected ${selectedRating} / 5 stars` : "Tap a star to rate your trainer";
+      const subBtn = document.getElementById("trainerFbSubmit");
+      if (subBtn) subBtn.disabled = selectedRating < 1;
       return;
     }
     if (e.target.closest("[data-pick-rec]")) {

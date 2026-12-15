@@ -146,13 +146,32 @@
     return `${h}:${min} ${ampm}`;
   }
 
+  function compactDayRanges(days) {
+    const order = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+    const ordered = [...new Set((days || []).filter(d => order.includes(d)))].sort((a, b) => order.indexOf(a) - order.indexOf(b));
+    if (!ordered.length) return "No days selected";
+    const ranges = [];
+    let start = ordered[0], prev = ordered[0];
+    for (let i = 1; i < ordered.length; i++) {
+      const d = ordered[i];
+      if (order.indexOf(d) === order.indexOf(prev) + 1) {
+        prev = d;
+      } else {
+        ranges.push(start === prev ? start : `${start}–${prev}`);
+        start = prev = d;
+      }
+    }
+    ranges.push(start === prev ? start : `${start}–${prev}`);
+    return ranges.join(", ");
+  }
+
   function updateAvailSummary() {
     const el = document.getElementById("trAvailSummary");
     if (!el) return;
     const days = getModalAvailDays();
     const s = document.getElementById("trAvailStart")?.value || "06:00";
     const e = document.getElementById("trAvailEnd")?.value || "22:00";
-    const daysText = days.length ? days.join(", ") : "No days selected";
+    const daysText = compactDayRanges(days);
     const span = el.querySelector("span");
     if (span) span.textContent = `${daysText} · ${formatClockTime(s)} to ${formatClockTime(e)}`;
     el.classList.toggle("is-empty", !days.length);

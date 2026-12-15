@@ -49,11 +49,13 @@ def claim_includes_registration_fee(claim) -> bool:
     if claim is None or not getattr(claim, "plan", ""):
         return False
     try:
-        from apps.finance.services import get_plan_price_centavos
+        from apps.finance.services import get_addon_price_centavos, get_plan_price_centavos
 
         has_st = has_claim_is_student_column()
         is_st = bool(getattr(claim, "is_student", False)) if has_st else False
-        return claim.amount_centavos > get_plan_price_centavos(claim.plan, is_student=is_st)
+        plan_price = get_plan_price_centavos(claim.plan, is_student=is_st)
+        reg_fee = get_addon_price_centavos("registration_fee", is_student=is_st)
+        return reg_fee > 0 and claim.amount_centavos >= plan_price + reg_fee
     except Exception:
         return False
 

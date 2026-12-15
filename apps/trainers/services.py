@@ -716,11 +716,32 @@ def validate_availability_hours(start_str: str, end_str: str):
     return s, e
 
 
+_WEEKDAY_ORDER = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+
+
+def compact_day_ranges(days: list[str]) -> str:
+    """Compress consecutive weekday names into ranges (e.g. Mon, Tue, Wed -> Mon–Wed)."""
+    order = {d: i for i, d in enumerate(_WEEKDAY_ORDER)}
+    ordered = sorted({d for d in (days or []) if d in order}, key=lambda d: order[d])
+    if not ordered:
+        return ", ".join(days or [])
+    ranges = []
+    start = prev = ordered[0]
+    for d in ordered[1:]:
+        if order[d] == order[prev] + 1:
+            prev = d
+        else:
+            ranges.append(start if start == prev else f"{start}–{prev}")
+            start = prev = d
+    ranges.append(start if start == prev else f"{start}–{prev}")
+    return ", ".join(ranges)
+
+
 def format_availability_label(days: list[str], start_str: str, end_str: str) -> str:
     """Build a concise human-readable summary string from structured availability."""
     parts = []
     if days:
-        parts.append(", ".join(days))
+        parts.append(compact_day_ranges(days))
     if start_str and end_str and _HHMM_RE.match(start_str) and _HHMM_RE.match(end_str):
         parts.append(f"{_fmt_12h(start_str)} - {_fmt_12h(end_str)}")
     return " · ".join(parts)[:160]

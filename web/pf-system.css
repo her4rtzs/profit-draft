@@ -7127,4 +7127,8 @@ html body[data-page="member-home"] .mb-hg-item label {
     padding-left: 14px;
     padding-right: 14px;
   }
+
+  html body[data-page="member-home"] #membershipTabBody .pf-meta-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  }
 }

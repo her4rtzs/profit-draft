@@ -3895,3 +3895,55 @@ Balance column widths on `/payments#history` so Member, Plan, Method, and Date P
 - Bumped `sw.js` to `profit-assets-v77` / `profit-pages-v9`.
 ### Decision-log skill
 Use `<colgroup>` percentages with desktop `table-layout: fixed` when a multi-column table mixes wide references/timestamps with narrow badges so columns stay evenly spaced.
+
+## 2026-12-16 03:24 (Asia/Manila): Fix false Reg. Fee label on ₱89 legacy claim and 4-column Membership KPI row
+### What I asked for
+Fix the layout/data issues shown on `/dashboard#membership` (`G-000004` ₱89.00 falsely labeled `Daily + Reg. Fee`, and the 4th `STATUS & PAYMENT` card wrapping onto a second row).
+### What the agent decided and why
+- Tightened `claim_includes_registration_fee()` in `apps/billing/services.py` to check `claim.amount_centavos >= plan_price + reg_fee` (with `reg_fee > 0`) instead of `> plan_price`, so legacy price differences (like old ₱89 Daily vs ₱80) no longer trigger `+ Reg. Fee`.
+- Set `#membershipTabBody .pf-meta-grid` to `grid-template-columns: repeat(4, minmax(0, 1fr))` on desktop (`@media (min-width: 901px)`) in `web/pf-system.css` (`?v=62` in `web/member-home.html`) so all 4 top cards sit in one balanced row.
+- Bumped `sw.js` to `profit-assets-v80` / `profit-pages-v12`.
+### Decision-log skill
+Check `amount >= plan_price + reg_fee` (not merely `> plan_price`) when inferring an add-on from total centavos so historical plan price changes never cause false positives.
+
+## 2026-12-16 03:38 (Asia/Manila): Polish My trainer schedule & feedback layout
+### What I asked for
+Match the My trainer section on `/dashboard#membership` to the polished layout mockup (`TODAY` pill + right-aligned time on schedule cards, `Your rating` + `Submit feedback` / `Your last rating` labels).
+### What the agent decided and why
+- Updated `web/trainer-member.js` (`?v=12` in `web/member-home.html`) to render a gold `TODAY` pill (using `Asia/Manila` weekday) and right-aligned session time on `.mt-sched-slot` cards, plus `Your rating`, `What worked well, and what should change next session?`, `Submit feedback` / `Update feedback`, and `Your last rating` labels.
+- Bumped `sw.js` to `profit-assets-v81` / `profit-pages-v13`.
+### Decision-log skill
+Keep session card metadata scannable by placing day + `TODAY` pill on the left and time on the right, with duration and room on the bottom line.
+
+## 2026-12-16 03:45 (Asia/Manila): Upgrade My trainer UI, schedule status badges, star picker, and change confirmation
+### What I asked for
+Make trainer contact details more compact, add Upcoming/Completed/Cancelled status to schedule cards, make 5 stars clickable with ProFit yellow highlight, disable Submit Feedback until rated, add a confirmation step for Request Change, and keep two-way feedback history.
+### What the agent decided and why
+- Updated `web/trainer-member.js` (`?v=13` in `web/member-home.html`):
+  - Compacted `.mt-meta-grid` (`gap: 10px`, `padding: 10px 12px`, `Phone / Email / Availability`).
+  - Added `Upcoming` / `Completed` / `Cancelled` status pill on each `.mt-sched-slot` card.
+  - Upgraded the rating box with centered `Rate your trainer` label, clickable `26px` ProFit yellow stars, dynamic `#trainerFbStarHint`, `Notes for your trainer` label, `#trainerFbSubmit` disabled until a star is selected, and two-way `Feedback History` below (`member_to_trainer` + `trainer_to_member`).
+  - Added a `window.confirm` step before submitting a trainer-change request.
+- Bumped `sw.js` to `profit-assets-v82` / `profit-pages-v14`.
+### Decision-log skill
+Disable rating submission until at least one star is picked and gate trainer-change requests behind a confirmation step to prevent accidental submissions.
+
+## 2026-12-16 03:48 (Asia/Manila): Compress consecutive trainer availability days into ranges
+### What I asked for
+Format consecutive trainer availability days as ranges (e.g. `Mon–Sat` or `Mon–Wed`) instead of listing `Mon, Tue, Wed, Thu, Fri, Sat`.
+### What the agent decided and why
+- Added `compact_day_ranges()` in `apps/trainers/services.py` and used it inside `format_availability_label()` (grouping consecutive weekdays into `Mon–Sat`, `Mon–Wed, Fri`, etc.).
+- Updated `_trainer_json()` in `api/trainers.py` to prefer `services.format_availability_label(avail_days, avail_start, avail_end)` whenever structured `avail_days` exist so existing saved trainers immediately show the compact range without re-saving.
+- Added matching `compactDayRanges()` in `web/trainers-staff.js` (`?v=36` in `web/trainers.html`) and bumped `sw.js` to `profit-assets-v83` / `profit-pages-v15`.
+### Decision-log skill
+Compute compact day-range labels from structured `available_days` at serialization time so existing records update automatically.
+
+## 2026-12-16 03:56 (Asia/Manila): Keep member-to-trainer ratings strictly anonymous and deduplicated
+### What I asked for
+Prevent athlete-specific modals (`/trainer/members`) from exposing which athlete submitted a rating/comment, and deduplicate old duplicate `vdsvsd` rows.
+### What the agent decided and why
+- Updated `TrainerFeedbackView.get()` in `api/trainers.py`:
+  - When `role == Role.TRAINER` and `?member_id=` is passed, filter strictly to `direction=TRAINER_TO_MEMBER` so the Trainer only sees workout notes they sent to that athlete (never exposing the athlete's rating inside their named modal).
+  - Deduplicated `MEMBER_TO_TRAINER` rows by `(trainer_id, member_id)` (keeping only the latest row) and anonymized `member_id` / `member_name` / `author_name` when `role == Role.TRAINER`.
+### Decision-log skill
+Never expose `member_to_trainer` ratings on a per-member filtered endpoint (`?member_id=`); keep anonymous ratings isolated to trainer-wide summaries (`/trainer/profile` and `/trainers`).

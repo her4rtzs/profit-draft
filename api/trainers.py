@@ -178,7 +178,11 @@ def _trainer_json(t):
     avail_days = list(getattr(t, "available_days", None) or []) if has_cfg else []
     avail_start = str(getattr(t, "available_start", "") or "") if has_cfg else ""
     avail_end = str(getattr(t, "available_end", "") or "") if has_cfg else ""
-    avail_label = t.availability or services.format_availability_label(avail_days, avail_start, avail_end)
+    avail_label = (
+        services.format_availability_label(avail_days, avail_start, avail_end)
+        if avail_days
+        else (t.availability or "")
+    )
     try:
         offered_qs = list(t.offered_services.filter(is_active=True))
         offered_ids = [s.pk for s in offered_qs]
@@ -2171,7 +2175,10 @@ class TrainerFeedbackView(APIView):
             mid = request.query_params.get("member_id")
             if mid:
                 try:
-                    qs = qs.filter(member_id=int(mid))
+                    qs = qs.filter(
+                        member_id=int(mid),
+                        direction=TrainerFeedback.Direction.TRAINER_TO_MEMBER,
+                    )
                 except (TypeError, ValueError):
                     return Response({"detail": "Invalid member_id."}, status=400)
         elif role == Role.OWNER:
@@ -2191,7 +2198,22 @@ class TrainerFeedbackView(APIView):
             return Response({"detail": "Forbidden."}, status=403)
 
         try:
-            items = [_serialize_feedback(fb) for fb in qs[:50]]
+            seen_m2t = set()
+            items = []
+            for fb in qs[:100]:
+                if fb.direction == TrainerFeedback.Direction.MEMBER_TO_TRAINER:
+                    key = (fb.trainer_id, fb.member_id)
+                    if key in seen_m2t:
+                        continue
+                    seen_m2t.add(key)
+                row = _serialize_feedback(fb)
+                if role == Role.TRAINER and fb.direction == TrainerFeedback.Direction.MEMBER_TO_TRAINER:
+                    row["member_id"] = None
+                    row["member_name"] = "Anonymous"
+                    row["author_name"] = "Anonymous"
+                items.append(row)
+                if len(items) >= 50:
+                    break
         except Exception:
             items = []
         return Response({"items": items})
