@@ -23,6 +23,37 @@
   .pf-cp button:disabled{opacity:.6;cursor:progress}
   .pf-cp-item{cursor:pointer}`;
 
+  function readCurrentUser() {
+    try {
+      return (
+        (window.ProFitAuth && window.ProFitAuth.user) ||
+        JSON.parse(sessionStorage.getItem("profit-verified-session") || "null") ||
+        JSON.parse(localStorage.getItem("profit-offline-user") || "null") ||
+        null
+      );
+    } catch {
+      return null;
+    }
+  }
+
+  let isSetMode = false;
+
+  function applyMode(setMode) {
+    isSetMode = Boolean(setMode);
+    const title = dialog.querySelector("#pfCpTitle");
+    const sub = dialog.querySelector(".pf-cp-sub");
+    const curWrap = dialog.querySelector("[data-current-wrap]");
+    const curInput = dialog.querySelector("input[name='current']");
+    if (title) title.textContent = isSetMode ? "Set a password" : "Change password";
+    if (sub) {
+      sub.textContent = isSetMode
+        ? "You signed in with Google. Set a password so you can also sign in with email."
+        : `Use at least ${MIN} characters. Avoid common passwords.`;
+    }
+    if (curWrap) curWrap.hidden = isSetMode;
+    if (curInput) curInput.required = !isSetMode;
+  }
+
   function build() {
     const style = document.createElement("style");
     style.textContent = css;
@@ -31,8 +62,8 @@
     dialog.className = "pf-cp";
     dialog.setAttribute("aria-labelledby", "pfCpTitle");
     dialog.innerHTML = `<form method="dialog" novalidate>
-      <div><h3 id="pfCpTitle">Change password</h3><p>Use at least ${MIN} characters. Avoid common passwords.</p></div>
-      <label>Current password<span class="pf-cp-field"><input type="password" name="current" autocomplete="current-password" required><button type="button" class="pf-cp-eye" aria-label="Show password" tabindex="-1"><i class="fa-regular fa-eye" aria-hidden="true"></i></button></span></label>
+      <div><h3 id="pfCpTitle">Change password</h3><p class="pf-cp-sub">Use at least ${MIN} characters. Avoid common passwords.</p></div>
+      <label data-current-wrap>Current password<span class="pf-cp-field"><input type="password" name="current" autocomplete="current-password" required><button type="button" class="pf-cp-eye" aria-label="Show password" tabindex="-1"><i class="fa-regular fa-eye" aria-hidden="true"></i></button></span></label>
       <label>New password<span class="pf-cp-field"><input type="password" name="next" autocomplete="new-password" required minlength="${MIN}"><button type="button" class="pf-cp-eye" aria-label="Show password" tabindex="-1"><i class="fa-regular fa-eye" aria-hidden="true"></i></button></span></label>
       <label>Confirm new password<span class="pf-cp-field"><input type="password" name="confirm" autocomplete="new-password" required><button type="button" class="pf-cp-eye" aria-label="Show password" tabindex="-1"><i class="fa-regular fa-eye" aria-hidden="true"></i></button></span></label>
       <div class="pf-cp-msg" role="alert" aria-live="polite"></div>
@@ -59,15 +90,27 @@
     form.addEventListener("submit", async e => {
       e.preventDefault();
       const current = form.current.value, next = form.next.value, confirm = form.confirm.value;
-      if (!current || !next) return say("Fill in every field.", "err");
+      if ((!isSetMode && !current) || !next) return say("Fill in every field.", "err");
       if (next.length < MIN) return say(`The new password needs at least ${MIN} characters.`, "err");
       if (next !== confirm) return say("The new passwords do not match.", "err");
-      if (next === current) return say("Choose a password that is different from the current one.", "err");
+      if (!isSetMode && next === current) return say("Choose a password that is different from the current one.", "err");
       submit.disabled = true; say("Saving…");
       try {
-        await window.ProFitAPI.post("/auth/change-password", { current_password: current, new_password: next });
-        form.reset();
-        say("Password changed. Use it the next time you sign in.", "ok");
+        if (isSetMode) {
+          const res = await window.ProFitAPI.post("/auth/set-password/", { new_password: next, confirm_password: confirm });
+          const updated = (res && res.user) || null;
+          if (updated) {
+            if (window.ProFitAuth && window.ProFitAuth.user) window.ProFitAuth.user = Object.assign({}, window.ProFitAuth.user, updated);
+            try { sessionStorage.setItem("profit-verified-session", JSON.stringify(updated)); } catch {}
+          }
+          form.reset();
+          applyMode(false);
+          say("Password saved. You can now sign in with email and password too.", "ok");
+        } else {
+          await window.ProFitAPI.post("/auth/change-password", { current_password: current, new_password: next });
+          form.reset();
+          say("Password changed. Use it the next time you sign in.", "ok");
+        }
         setTimeout(() => { if (dialog.open) dialog.close(); }, 1400);
       } catch (err) {
         say(err.message || "The password could not be changed.", "err");
@@ -88,8 +131,20 @@
       b.setAttribute("aria-label", "Show password");
       b.innerHTML = '<i class="fa-regular fa-eye" aria-hidden="true"></i>';
     });
+    const curUser = readCurrentUser();
+    applyMode(Boolean(curUser && curUser.has_password === false));
     if (typeof dialog.showModal === "function") dialog.showModal(); else dialog.setAttribute("open", "");
-    form.current.focus();
+    (isSetMode ? form.next : form.current).focus();
+    // Double-check live session in case cached user is stale
+    if (window.ProFitAPI && (!curUser || typeof curUser.has_password !== "boolean")) {
+      window.ProFitAPI.get("/auth/me/", { silent: true }).then(me => {
+        const u = (me && me.user) || me;
+        if (u && typeof u.has_password === "boolean" && dialog.open) {
+          applyMode(u.has_password === false);
+          (isSetMode ? form.next : form.current).focus();
+        }
+      }).catch(() => {});
+    }
   }
 
   window.PFChangePassword = { open };

@@ -16,7 +16,7 @@ const IS_LOCAL_DEV =
     self.location.hostname === '127.0.0.1' ||
     self.location.hostname === '[::1]');
 
-const ASSETS_CACHE = 'profit-assets-v66';
+const ASSETS_CACHE = 'profit-assets-v67';
 const PAGES_CACHE = 'profit-pages-v3';
 const PUBLIC_PAGES_CACHE = 'profit-public-pages-v6';
 const KEEP_CACHES = new Set([ASSETS_CACHE, PAGES_CACHE, PUBLIC_PAGES_CACHE]);

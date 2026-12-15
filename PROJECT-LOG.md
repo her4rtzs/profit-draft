@@ -4120,3 +4120,13 @@ Explain why the pushed Health & goals CSS fix (and other UI fixes) still looked 
 - Bumped `ASSETS_CACHE` from `'profit-assets-v65'` to `'profit-assets-v66'` and `PAGES_CACHE` from `'profit-pages-v2'` to `'profit-pages-v3'` in `web/sw.js` so all browsers immediately fetch the updated `pf-system.css`, `notifications-live.js`, `api.js`, and `onboarding.js` after the next deploy.
 ### Decision-log skill
 Whenever modifying precached files in `web/` (especially `pf-system.css`, `api.js`, `onboarding.js`, `notifications-live.js`), always bump `ASSETS_CACHE` in `web/sw.js` — query-string `?v=` bumps alone are bypassed by `ignoreSearch: true`.
+
+## 2026-12-16 02:23 (Asia/Manila): Support Google sign-up users in Set Password modal
+### What I asked for
+Fix Change Password modal for users who signed up with Google (Gmail) and have no current password.
+### What the agent decided and why
+- Reused the existing backend `POST /api/auth/set-password/` endpoint and `has_password` flag from `api/auth.py`.
+- Updated `web/change-password.js` (shared across Owner, Cashier, Trainer, and Member) to detect `has_password === false` (with a live `/api/auth/me/` fallback if cached session lacks `has_password`), switch the modal to **Set a password**, hide **Current password**, submit to `/auth/set-password/`, and refresh cached `user.has_password`.
+- Bumped `ASSETS_CACHE` to `'profit-assets-v67'` in `web/sw.js` so live browsers pick up the updated JS.
+### Decision-log skill
+Check for existing backend endpoints (`set-password`) before writing new ones, and always bump `ASSETS_CACHE` in `web/sw.js` when editing shared precached JS files.
