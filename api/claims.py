@@ -17,6 +17,7 @@ from apps.billing.models import PaymentClaim
 from apps.billing.services import has_claim_is_student_column, payment_claims_qs
 from apps.finance.services import (
     PLAN_PRICE_CENTAVOS,
+    get_addon_price_centavos,
     get_plan_price_centavos,
     normalize_gcash_reference,
     reference_in_use,
@@ -29,7 +30,7 @@ from .permissions import TrialAllowedMemberAccess
 
 ALLOWED_HOSTS = {"drive.google.com", "docs.google.com"}
 MAX_PENDING_CLAIMS = 3
-SUBMIT_FIELDS = {"plan", "reference_number", "proof_link", "is_student"}
+SUBMIT_FIELDS = {"plan", "reference_number", "proof_link", "is_student", "include_registration_fee"}
 
 
 class ClaimSubmitSerializer(serializers.Serializer):
@@ -39,6 +40,7 @@ class ClaimSubmitSerializer(serializers.Serializer):
     )
     proof_link = serializers.URLField(max_length=500)
     is_student = serializers.BooleanField(required=False, default=False)
+    include_registration_fee = serializers.BooleanField(required=False, default=False)
 
     def validate_reference_number(self, value):
         try:
@@ -58,7 +60,7 @@ class ClaimSubmitSerializer(serializers.Serializer):
         extra = set(self.initial_data) - SUBMIT_FIELDS
         if extra:
             raise serializers.ValidationError(
-                "Only plan, reference_number, proof_link and is_student can be submitted."
+                "Only plan, reference_number, proof_link, is_student and include_registration_fee can be submitted."
             )
         return attrs
 
@@ -100,6 +102,7 @@ class MemberClaimView(APIView):
         serializer.is_valid(raise_exception=True)
         plan = serializer.validated_data["plan"]
         is_student = bool(serializer.validated_data.get("is_student", False))
+        include_reg_fee = bool(serializer.validated_data.get("include_registration_fee", False))
         reference = serializer.validated_data["reference_number"]
         if reference_in_use(reference):
             raise serializers.ValidationError(
@@ -117,10 +120,13 @@ class MemberClaimView(APIView):
                         {"detail": "You can have at most 3 payments under review."},
                         status=400,
                     )
+                server_amount = get_plan_price_centavos(plan, is_student=is_student)
+                if include_reg_fee:
+                    server_amount += get_addon_price_centavos("registration_fee", is_student=is_student)
                 create_kwargs = {
                     "member": member,
                     "plan": plan,
-                    "amount_centavos": get_plan_price_centavos(plan, is_student=is_student),
+                    "amount_centavos": server_amount,
                     "reference_number": reference,
                 }
                 if has_claim_is_student_column():

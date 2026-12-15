@@ -13,7 +13,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.billing.models import Payment, PaymentClaim, Subscription
-from apps.billing.services import payment_claims_qs
+from apps.billing.services import has_paid_registration_fee, payment_claims_qs
 from apps.finance.models import ManualPayment
 from apps.finance.services import has_manual_payment_void_columns, manual_payments_qs
 from apps.membership.models import Attendance, Enrollment, MemberProfile
@@ -332,6 +332,7 @@ class MemberMeView(APIView):
                 "durationDays": duration_days,
                 "remainingDays": remaining_days,
                 "paymentStatus": latest_payment_status,
+                "registrationFeePaid": has_paid_registration_fee(profile),
             },
             # attendance: YYYY-MM-DD strings (localdate) — no UTC shift on the client
             "attendance": [{"date": d.isoformat(), "location": "Gym check-in"} for d in visits_for_display],

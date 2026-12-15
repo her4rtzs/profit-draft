@@ -44,6 +44,36 @@ def payment_claims_qs(queryset=None):
     return qs if has_claim_is_student_column() else qs.defer("is_student")
 
 
+def has_paid_registration_fee(member) -> bool:
+    """True if the member has a settled cash registration fee or an approved GCash claim that included it."""
+    if member is None:
+        return False
+    try:
+        from apps.finance.models import ManualPayment
+        from apps.finance.services import has_manual_payment_void_columns
+
+        mp_qs = ManualPayment.objects.filter(member=member, plan="registration_fee")
+        if has_manual_payment_void_columns():
+            mp_qs = mp_qs.exclude(status=ManualPayment.Status.VOIDED)
+        if mp_qs.exists():
+            return True
+    except Exception:
+        pass
+    try:
+        from apps.finance.services import get_plan_price_centavos
+
+        has_st = has_claim_is_student_column()
+        for c in payment_claims_qs().filter(member=member, status=PaymentClaim.Status.APPROVED):
+            if not c.plan:
+                continue
+            is_st = bool(getattr(c, "is_student", False)) if has_st else False
+            if c.amount_centavos > get_plan_price_centavos(c.plan, is_student=is_st):
+                return True
+    except Exception:
+        pass
+    return False
+
+
 def mark_payment_paid(payment):
     """Mark a historical payment PAID; a settled payment is left untouched."""
     if payment.status in (Payment.Status.PAID, Payment.Status.FAILED):

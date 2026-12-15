@@ -1328,6 +1328,16 @@
                   <input type="checkbox" id="memberPayStudent">
                   <span>I'm a student — apply <strong>Student rate</strong> (valid Student ID required)</span>
                 </label>
+                <label class="pf-pay-check" for="memberPayRegFee" id="memberPayRegFeeWrap"
+                  style="margin:0 0 10px;padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.03);">
+                  <input type="checkbox" id="memberPayRegFee">
+                  <span>Include one-time <strong>New Member Registration Fee</strong> (<strong id="memberPayRegFeeAmt">&#8369;300.00</strong>)</span>
+                </label>
+                <div id="memberPayRegFeePaidBadge" hidden
+                  style="margin:0 0 10px;padding:10px 12px;border-radius:10px;border:1px solid rgba(34,197,94,.35);background:rgba(34,197,94,.08);color:#22c55e;font-size:13px;font-weight:600;display:none;align-items:center;gap:8px;">
+                  <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
+                  <span>One-time Registration Fee: Paid</span>
+                </div>
                 <div class="fn-field-row">
                   <div class="fn-field">
                     <label for="memberPayPlan">Plan</label>
@@ -1887,6 +1897,16 @@
           setLoadingState(false);
           const eh = v => String(v ?? "&mdash;").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
           const raw = data.membership || {};
+          const regPaid = Boolean(raw.registrationFeePaid);
+          const regWrap = $("memberPayRegFeeWrap");
+          const regChk = $("memberPayRegFee");
+          const regBadge = $("memberPayRegFeePaidBadge");
+          if (regWrap) regWrap.hidden = regPaid;
+          if (regChk && regPaid) regChk.checked = false;
+          if (regBadge) {
+            regBadge.hidden = !regPaid;
+            regBadge.style.display = regPaid ? "flex" : "none";
+          }
           const endIso = raw.endDate || raw.expiry || (raw.expiresAt ? localDateStr(raw.expiresAt) : null);
           const todayIso = todayKey();
           const daysBetween = (a, b) => {
@@ -2014,6 +2034,16 @@
           });
         }
 
+        let payRegFee = { price: 300, student_price: 200 };
+
+        function effectiveRegFee() {
+          const isSt = Boolean($("memberPayStudent")?.checked);
+          if (isSt && payRegFee.student_price != null && Number(payRegFee.student_price) > 0) {
+            return Number(payRegFee.student_price);
+          }
+          return Number(payRegFee.price || 0);
+        }
+
         function effectivePayPrice(plan) {
           const isSt = Boolean($("memberPayStudent")?.checked);
           if (isSt && plan && plan.student_price != null && Number(plan.student_price) > 0) {
@@ -2026,8 +2056,13 @@
           const select = $("memberPayPlan");
           const amount = $("memberPayAmount");
           if (!select || !amount) return;
+          const regFeeVal = effectiveRegFee();
+          const regFeeAmtEl = $("memberPayRegFeeAmt");
+          if (regFeeAmtEl) regFeeAmtEl.textContent = payMoney(regFeeVal);
           const plan = payPlans[select.value];
-          const formatted = plan ? payMoney(effectivePayPrice(plan)) : "—";
+          const includeReg = Boolean($("memberPayRegFee")?.checked);
+          const total = plan ? effectivePayPrice(plan) + (includeReg ? regFeeVal : 0) : 0;
+          const formatted = plan ? payMoney(total) : "—";
           amount.value = formatted;
           const amtSpan = $("memberPayConfirmAmtVal");
           if (amtSpan) amtSpan.textContent = plan ? formatted : "the plan amount";
@@ -2053,6 +2088,14 @@
         async function loadPayPlans() {
           try {
             const data = await ProFitAPI.get("/plans/");
+            if (data && data.addons && data.addons.registration_fee) {
+              payRegFee = {
+                price: Number(data.addons.registration_fee.price ?? 300),
+                student_price: data.addons.registration_fee.student_price != null
+                  ? Number(data.addons.registration_fee.student_price)
+                  : null,
+              };
+            }
             fillPayPlans(data.plans);
           } catch (e) {
             const select = $("memberPayPlan");
@@ -2128,6 +2171,7 @@
 
         $("memberPayPlan")?.addEventListener("change", updatePayAmount);
         $("memberPayStudent")?.addEventListener("change", renderPayPlanOptions);
+        $("memberPayRegFee")?.addEventListener("change", updatePayAmount);
         $("memberPayReference")?.addEventListener("input", syncMemberPaySteps);
         $("memberPayProof")?.addEventListener("input", syncMemberPaySteps);
 
@@ -2172,6 +2216,7 @@
               reference_number: reference,
               proof_link: proof,
               is_student: Boolean($("memberPayStudent")?.checked),
+              include_registration_fee: Boolean($("memberPayRegFee")?.checked),
             });
             $("memberPayForm").reset();
             renderPayPlanOptions();

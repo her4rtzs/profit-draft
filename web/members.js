@@ -729,6 +729,10 @@
               <span>LAST CHECK-IN</span>
               <strong>${last ? esc(fmt(last.date)) : "None yet"}</strong>
             </div>
+            <div class="md-meta-item">
+              <span>REGISTRATION FEE</span>
+              <strong style="color:${m.registration_fee_paid ? "#22c55e" : "var(--muted,#94a3b8)"}">${m.registration_fee_paid ? "Paid ✓" : "Not paid"}</strong>
+            </div>
           </div>
           <button class="pp-btn md-side-btn${state.subtab === "checkins" ? " is-active" : ""}" type="button" data-subtab="${state.subtab === "checkins" ? "overview" : "checkins"}">${state.subtab === "checkins" ? "Back to overview" : "View all check-ins"}</button>
         </aside>

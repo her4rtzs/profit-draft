@@ -4130,3 +4130,23 @@ Fix Change Password modal for users who signed up with Google (Gmail) and have n
 - Bumped `ASSETS_CACHE` to `'profit-assets-v67'` in `web/sw.js` so live browsers pick up the updated JS.
 ### Decision-log skill
 Check for existing backend endpoints (`set-password`) before writing new ones, and always bump `ASSETS_CACHE` in `web/sw.js` when editing shared precached JS files.
+
+## 2026-12-16 02:29 (Asia/Manila): Add optional Registration Fee to GCash payment claim
+### What I asked for
+Show the one-time New Member Registration Fee option on the Member GCash payment form (`/dashboard#membership`).
+### What the agent decided and why
+- Added optional `include_registration_fee` boolean to `ClaimSubmitSerializer` / `SUBMIT_FIELDS` in `api/claims.py` (no schema migration needed) and added `get_addon_price_centavos("registration_fee", is_student=is_student)` strictly server-side to `amount_centavos`.
+- Added `#memberPayRegFee` checkbox in `web/member-home.html` right below **I'm a student**, synced live with `/api/plans/` (`data.addons.registration_fee`) and Student rate toggling, updating both **Amount to send** and the confirmation checkbox text.
+### Decision-log skill
+Compute optional fees (like Registration Fee) strictly server-side inside `PaymentClaim` creation so `amount_centavos` can never be tampered with by the client.
+
+## 2026-12-16 02:35 (Asia/Manila): Show Registration Fee paid status in Owner and Member portals
+### What I asked for
+Let the Owner (and staff) see if a member's Registration Fee is paid, and show the same proof in the Member portal.
+### What the agent decided and why
+- Added zero-migration helper `has_paid_registration_fee(member)` in `apps/billing/services.py` checking non-voided `ManualPayment(plan="registration_fee")` rows or approved `PaymentClaim` rows whose `amount_centavos` exceeds the server plan price.
+- Exposed `registration_fee_paid` on `StaffMemberSerializer` (`api/serializers.py`) and rendered **`REGISTRATION FEE: Paid ✓ / Not paid`** on `/members#detail` (`web/members.js?v=31`).
+- Exposed `registrationFeePaid` on `GET /api/member/me/` (`api/member.py`), and on `/dashboard#membership` (`web/member-home.html`) showed a green **`One-time Registration Fee: Paid`** badge while hiding/unchecking `#memberPayRegFee` so members do not accidentally pay it twice.
+- Bumped `ASSETS_CACHE` to `'profit-assets-v68'` in `web/sw.js`.
+### Decision-log skill
+Reuse one server-side predicate (`has_paid_registration_fee`) across both staff and member serializers so status badges stay consistent without needing a new DB column.

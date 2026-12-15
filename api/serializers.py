@@ -46,6 +46,7 @@ class StaffMemberSerializer(serializers.ModelSerializer):
     photo = serializers.SerializerMethodField()
     trainer = serializers.SerializerMethodField()
     plan = serializers.SerializerMethodField()
+    registration_fee_paid = serializers.SerializerMethodField()
 
     class Meta:
         model = MemberProfile
@@ -62,8 +63,14 @@ class StaffMemberSerializer(serializers.ModelSerializer):
             "date_joined",
             "expiry_date",
             "trainer",
+            "registration_fee_paid",
         ]
-        read_only_fields = ["is_active", "photo", "membership_status", "plan", "date_joined", "expiry_date", "trainer"]
+        read_only_fields = ["is_active", "photo", "membership_status", "plan", "date_joined", "expiry_date", "trainer", "registration_fee_paid"]
+
+    def get_registration_fee_paid(self, obj):
+        from apps.billing.services import has_paid_registration_fee
+
+        return has_paid_registration_fee(obj)
 
     def get_name(self, obj):
         return obj.user.get_full_name() or obj.user.username
