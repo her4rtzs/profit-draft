@@ -3914,14 +3914,14 @@
               data-countup="80" data-prefix="&#8369;">&#8369;80</span>) to an Annual membership and pay cash or by
             GCash.</p>
         </div>
-        <div id="wlTierBar" style="display:flex;flex-direction:column;align-items:center;gap:8px;margin:0 0 22px;">
+        <div id="wlTierBar" style="display:flex;flex-direction:column;align-items:center;gap:8px;margin:0 0 16px;">
           <div role="tablist" aria-label="Membership rate type" style="display:inline-flex;padding:4px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);gap:4px;">
             <button type="button" role="tab" id="wlTierRegular" aria-selected="true"
               style="min-height:36px;padding:0 18px;border:0;border-radius:999px;background:#F5C518;color:#0B1530;font:700 13px/1 inherit;cursor:pointer;">Non-Student</button>
             <button type="button" role="tab" id="wlTierStudent" aria-selected="false"
               style="min-height:36px;padding:0 18px;border:0;border-radius:999px;background:transparent;color:inherit;font:700 13px/1 inherit;cursor:pointer;opacity:.82;">Student</button>
           </div>
-          <small id="wlTierNote" style="min-height:18px;font-size:12.5px;color:#94a3b8;font-weight:500;visibility:hidden;display:inline-flex;align-items:center;gap:6px;"><i class="fa-regular fa-id-card" style="color:#F5C518;" aria-hidden="true"></i><span>Valid Student ID required upon payment</span></small>
+          <small id="wlTierNote" style="font-size:12.5px;color:#94a3b8;font-weight:500;display:none;align-items:center;gap:6px;"><i class="fa-regular fa-id-card" style="color:#F5C518;" aria-hidden="true"></i><span>Valid Student ID required upon payment</span></small>
         </div>
         <div class="grid4 anim-plans">
 
@@ -3976,8 +3976,7 @@
           <span style="font-size:13.5px;opacity:.9;">One-time New Member Registration Fee: <strong style="color:#F5C518;" data-addon-price="registration_fee">&#8369;300</strong></span>
         </div>
       </div>
-    </section>
-    <script>(function () {
+      <script>(function () {
         var currentPlans = null;
         var currentAddons = null;
         var isStudentTier = false;
@@ -3997,7 +3996,7 @@
             stBtn.style.color = isStudentTier ? '#0B1530' : 'inherit';
             stBtn.style.opacity = isStudentTier ? '1' : '0.82';
           }
-          if (note) note.style.visibility = isStudentTier ? 'visible' : 'hidden';
+          if (note) note.style.display = isStudentTier ? 'inline-flex' : 'none';
         }
         function applyPlans(plans) {
           if (!plans) return;
@@ -4064,6 +4063,7 @@
           }
         });
       })();</script>
+    </section>
 
     <section class="s" id="about">
       <div class="wrap story">

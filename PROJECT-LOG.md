@@ -4034,3 +4034,19 @@ Send notifications when a member rates a trainer (so trainers and owners can see
 - Added in-app notifications via existing `notify`/`notify_many`: when a member posts or updates a rating, the trainer gets an anonymized notification linking to `/trainer/profile` and active Owners get one linking to `/trainers`. When a trainer posts feedback to a member, the member gets a notification linking to `/dashboard#membership`.
 ### Decision-log skill
 Always check for leftover unguarded code right before a `try:` block when refactoring endpoints, and deduplicate read summaries by natural key (`member_id`) when old test duplicates may still exist in the DB.
+
+## 2026-12-16 01:34 (Asia/Manila): Remove awkward gap under Non-Student toggle on landing page
+### What I asked for
+Remove the big empty vertical space between the Non-Student / Student toggle and the plan cards on the landing page when Non-Student is selected.
+### What the agent decided and why
+- Changed `#wlTierNote` in `web/welcome.html` from `visibility: hidden` (which still reserved vertical height + gap) to `display: none` when Non-Student is active and `display: inline-flex` when Student is active, and tightened `#wlTierBar` bottom margin from `22px` to `16px`.
+### Decision-log skill
+Use `display: none` instead of `visibility: hidden` for optional hint lines above card grids unless preventing a tiny shift matters more than avoiding an awkward blank gap.
+
+## 2026-12-16 01:37 (Asia/Manila): Fix double gap between Plans and Our Story sections on landing page
+### What I asked for
+Remove the big vertical gap below the Registration Fee banner before the Our Story photo on mobile (and desktop) in the landing page.
+### What the agent decided and why
+- Moved the inline pricing `<script>` inside `<section class="s" id="plans">` in `web/welcome.html` instead of leaving it between `#plans` and `#about`, so the existing `.s + .s` rule (`padding-top: 16px` / `12px` mobile) matches `#about` again instead of stacking double section padding.
+### Decision-log skill
+Never place `<script>` tags between adjacent sibling elements styled with CSS `+` combinators (like `.s + .s`); keep section-scoped scripts inside their `<section>`.
