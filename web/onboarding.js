@@ -124,7 +124,7 @@
   }
   function validPhoneDigits(raw) {
     const d = String(raw || "").replace(/\D/g, "");
-    return d.length >= 10 && d.length <= 13;
+    return /^09\d{9}$/.test(d) || /^9\d{9}$/.test(d) || /^639\d{9}$/.test(d);
   }
 
   function advance() {
@@ -227,6 +227,7 @@
           <span class="ob-err" id="obMemUsernameErr"></span>
         </div>` : ""}`;
       footEl.innerHTML = `<button type="button" class="ob-btn" id="obNextBtn">${state.returnToReview ? "Back to review" : "Next"}</button>`;
+      window.ProFitPhone?.enhanceAll(mainEl);
       mainEl.querySelectorAll("[data-ava]").forEach(btn => {
         btn.addEventListener("click", () => {
           const unEl = $("obMemUsername");
@@ -277,6 +278,7 @@
           <span class="ob-err" id="obPhoneErr"></span>
         </div>`;
       footEl.innerHTML = `<button type="button" class="ob-btn" id="obNextBtn">${state.returnToReview ? "Back to review" : "Next"}</button>`;
+      window.ProFitPhone?.enhanceAll(mainEl);
       mainEl.querySelectorAll("[data-ava]").forEach(btn => {
         btn.addEventListener("click", () => {
           state.name = $("obName").value.trim();
@@ -310,7 +312,7 @@
           $("obUsername").classList.remove("is-invalid");
         }
         if (phoneVal && !validPhoneDigits(phoneVal)) {
-          $("obPhoneErr").textContent = "Enter a valid mobile number (10 to 13 digits).";
+          $("obPhoneErr").textContent = "Enter a 10-digit PH mobile number (e.g. 917 123 4567).";
           $("obPhone").classList.add("is-invalid");
           ok = false;
         } else {
@@ -320,7 +322,7 @@
         if (!ok) return;
         state.name = nameVal;
         state.username = unVal;
-        state.phone = phoneVal;
+        state.phone = (phoneVal && window.ProFitPhone) ? window.ProFitPhone.toStored(phoneVal) : phoneVal;
         advance();
       });
       return;
@@ -460,6 +462,7 @@
           <span class="ob-err" id="obPhoneErr"></span>
         </div>`;
       footEl.innerHTML = `<button type="button" class="ob-btn" id="obNextBtn">${state.returnToReview ? "Back to review" : "Next"}</button>`;
+      window.ProFitPhone?.enhanceAll(mainEl);
       $("obNextBtn").addEventListener("click", () => {
         const nameVal = $("obName").value.trim();
         const phoneVal = $("obPhone").value.trim();
@@ -473,7 +476,7 @@
           $("obName").classList.remove("is-invalid");
         }
         if (!validPhoneDigits(phoneVal)) {
-          $("obPhoneErr").textContent = "Enter a valid mobile number (10 to 13 digits).";
+          $("obPhoneErr").textContent = "Enter a 10-digit PH mobile number (e.g. 917 123 4567).";
           $("obPhone").classList.add("is-invalid");
           ok = false;
         } else {
@@ -482,7 +485,7 @@
         }
         if (!ok) return;
         state.name = nameVal;
-        state.phone = phoneVal;
+        state.phone = (phoneVal && window.ProFitPhone) ? window.ProFitPhone.toStored(phoneVal) : phoneVal;
         advance();
       });
       return;
@@ -607,6 +610,7 @@
       footEl.innerHTML = `
         <button type="button" class="ob-btn is-ghost" id="obSkipBtn">Skip</button>
         <button type="button" class="ob-btn" id="obNextBtn">${state.returnToReview ? "Back to review" : "Review"}</button>`;
+      window.ProFitPhone?.enhanceAll(mainEl);
       $("obSkipBtn").addEventListener("click", () => {
         state.emergencyName = ""; state.emergencyPhone = "";
         advance();
@@ -615,12 +619,14 @@
         const en = $("obEmgName").value.trim();
         const ep = $("obEmgPhone").value.trim();
         if (ep && !validPhoneDigits(ep)) {
-          $("obEmgPhoneErr").textContent = "Enter a valid phone number (10 to 13 digits).";
+          $("obEmgPhoneErr").textContent = "Enter a 10-digit PH mobile number (e.g. 917 123 4567).";
+          $("obEmgPhone").classList.add("is-invalid");
           return;
         }
+        $("obEmgPhone").classList.remove("is-invalid");
         $("obEmgPhoneErr").textContent = "";
         state.emergencyName = en;
-        state.emergencyPhone = ep;
+        state.emergencyPhone = (ep && window.ProFitPhone) ? window.ProFitPhone.toStored(ep) : ep;
         advance();
       });
       return;

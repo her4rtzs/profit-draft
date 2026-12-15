@@ -4050,3 +4050,55 @@ Remove the big vertical gap below the Registration Fee banner before the Our Sto
 - Moved the inline pricing `<script>` inside `<section class="s" id="plans">` in `web/welcome.html` instead of leaving it between `#plans` and `#about`, so the existing `.s + .s` rule (`padding-top: 16px` / `12px` mobile) matches `#about` again instead of stacking double section padding.
 ### Decision-log skill
 Never place `<script>` tags between adjacent sibling elements styled with CSS `+` combinators (like `.s + .s`); keep section-scoped scripts inside their `<section>`.
+
+## 2026-12-16 01:44 (Asia/Manila): Fix Member Detail left card spacing and note live vs local
+### What I asked for
+Fix the big vertical gap inside the Member Detail page (left summary card pushing "View all check-ins" to the bottom).
+### What the agent decided and why
+- Added `align-items: start` on `.md-layout`, `align-self: start; height: auto;` on `.md-side`, and `margin-top: 12px` on `.md-side-btn` in `web/pf-system.css` (cache-busted `pf-system.css?v=59` in `web/members.html`) so the left summary card stops stretching to match the Edit form.
+- Noted that the screenshot URL is the live site (`https://www.functionalfitnessgym.site/members#detail`), so the CSS changes need to be pushed/deployed to show up there.
+### Decision-log skill
+Always check the browser URL in screenshots (live vs `127.0.0.1:8000`) so users immediately know whether they need to test locally or deploy.
+
+## 2026-12-16 01:47 (Asia/Manila): Equal height Member Detail columns without pushing button down
+### What I asked for
+Keep the left summary card and right column equal height on `/members#detail`, without pushing "View all check-ins" far down.
+### What the agent decided and why
+- Changed `.md-layout` to `align-items: stretch !important;` and `.md-side` to `align-self: stretch !important; display: flex !important; flex-direction: column !important; justify-content: flex-start !important;` in `web/pf-system.css` (`?v=60` in `web/members.html`) so both columns line up at the bottom while keeping `View all check-ins` right under `LAST CHECK-IN` (`margin-top: 12px`).
+### Decision-log skill
+Use `align-items: stretch` on the grid wrapper paired with `justify-content: flex-start` inside the shorter flex column to get equal-height cards without stranding the button at the bottom.
+
+## 2026-12-16 01:49 (Asia/Manila): Align Trainer Bio default height with Phone number
+### What I asked for
+Make the Bio textarea default height match the Phone number input in the Edit Trainer modal on `/trainers`.
+### What the agent decided and why
+- Changed `#trBio` from `rows="2"` to `rows="1"` in `web/trainers.html` (`pf-system.css?v=60`) and matched `.tr-info-grid #trPhone`, `.tr-info-grid .pf-phone-wrap`, and `.tr-info-grid #trBio` to `height: 44px; min-height: 44px;` in `web/pf-system.css` while keeping `resize: vertical` so coaches/owners can still expand the bio if needed.
+### Decision-log skill
+Set explicit matching `height` and `min-height` on side-by-side input/textarea pairs so they stay aligned by default while preserving `resize: vertical`.
+
+## 2026-12-16 01:54 (Asia/Manila): Strict PH mobile validation in onboarding
+### What I asked for
+Validate mobile numbers properly in `/onboarding` (screenshot showed `0983294924`, only 10 digits starting with `09`, slipping through).
+### What the agent decided and why
+- Tightened `validPhoneDigits()` in `web/onboarding.js` (`?v=6` in `web/onboarding.html`) from loose `10..13` digits to strict PH mobile formats (`09XXXXXXXXX`, `9XXXXXXXXX`, or `639XXXXXXXXX`) and updated the error messages (including `obEmgPhone` + `is-invalid` highlight).
+- Noted that the screenshot is on the live site (`functionalfitnessgym.site/onboarding`), so the fix applies there after pushing/deploying.
+### Decision-log skill
+Validate PH mobile numbers by prefix+length (`09` + 9 digits, `9` + 9 digits, or `639` + 9 digits) instead of a generic digit count range.
+
+## 2026-12-16 01:56 (Asia/Manila): Style Health & goals card on Member Dashboard
+### What I asked for
+Fix the broken/unstyled UI of the **Health & goals** card on the Member Dashboard (`/dashboard`).
+### What the agent decided and why
+- Added complete dark/light-mode responsive grid and tile styling for `#overviewHealthCard` (`.mb-hg-grid`, `.mb-hg-metrics`, `.mb-hg-stat`, `.mb-hg-goals-col`, `.mb-hg-link`) in `web/pf-system.css` (`?v=61` in `web/member-home.html`) while leaving `.mb-hg-item input[type="checkbox"]` at `18px × 18px`.
+- Noted that the screenshot is on the live site (`functionalfitnessgym.site/dashboard`), so the styled card appears on local now and on live after pushing/deploying.
+### Decision-log skill
+Check for unstyled container classes whenever adding a new dashboard bento card, and style buttons like `.mb-hg-link` explicitly to avoid browser default button chrome.
+
+## 2026-12-16 01:57 (Asia/Manila): Standardize +63 prefix on all mobile number inputs
+### What I asked for
+Make all mobile number inputs across the app use the `+63` prefix just like the Trainer modal.
+### What the agent decided and why
+- Extended `window.ProFitPhone.enhanceAll()` in `web/api.js` (`?v=13`) to include `#obPhone`, `#obEmgPhone`, and `#gymPhoneInput`, covering the remaining mobile inputs alongside `#ePhone`, `#eePhone`, `#eeEmgPhone`, `#pfPhone`, `#pfEmgPhone`, `#profilePhone`, `#trPhone`, `#inpPhone` (and `join.html`'s existing `.jn-phone-wrap`).
+- Called `window.ProFitPhone?.enhanceAll(mainEl)` in `web/onboarding.js` (`?v=7`) after rendering `#obPhone` / `#obEmgPhone`, normalized stored values with `toStored()`, updated error copy to match the `+63` box, and added matching `.pf-phone-wrap` / `.pf-phone-prefix` styles in `web/onboarding.html`.
+### Decision-log skill
+Keep one shared phone-input helper (`window.ProFitPhone`) and register every `type="tel"` field in its selector list so formatting, prefix, and validation stay uniform across all portals.

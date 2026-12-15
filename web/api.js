@@ -1267,7 +1267,7 @@
   };
   const enhanceAll = (root = document) => {
     if (!root || typeof root.querySelectorAll !== "function") return;
-    root.querySelectorAll("#ePhone, #eePhone, #eeEmgPhone, #pfPhone, #pfEmgPhone, #profilePhone, #trPhone, #inpPhone").forEach(enhance);
+    root.querySelectorAll("#ePhone, #eePhone, #eeEmgPhone, #pfPhone, #pfEmgPhone, #profilePhone, #trPhone, #inpPhone, #obPhone, #obEmgPhone, #gymPhoneInput").forEach(enhance);
   };
   window.ProFitPhone = { formatLocal, digitsOf, toStored, isValid, enhance, enhanceAll };
   if (document.readyState === "loading") {
